@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:fillViewport="true">
+
+    <LinearLayout
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:gravity="center_horizontal"
+         android:padding="20dp"
+         android:orientation="vertical"
+         android:id="@+id/rootMain"
+         android:layoutDirection="rtl">
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_marginBottom="16dp"
+             android:gravity="center"
+             android:textSize="20sp"
+             android:textColor="@android:color/white"
+             android:text="الرئيسية"
+             android:textStyle="bold" />
+
+        <ImageView
+             android:layout_height="150dp"
+             android:layout_width="150dp"
+             android:layout_marginBottom="12dp"
+             android:contentDescription="شعار"
+             android:src="@drawable/logo"
+             android:id="@+id/logoImage" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_marginBottom="24dp"
+             android:textSize="28sp"
+             android:textColor="#FFFFFF"
+             android:id="@+id/tvTitle"
+             android:text="KasMan"
+             android:textStyle="bold" />
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:layout_marginBottom="12dp"
+             android:gravity="center"
+             android:orientation="horizontal">
+
+            <Button
+                 android:layout_height="100dp"
+                 android:layout_width="0dp"
+                 android:background="@drawable/btn_gradient_blue"
+                 android:elevation="8dp"
+                 android:layout_margin="6dp"
+                 android:textColor="#FFFFFF"
+                 android:layout_weight="1"
+                 android:id="@+id/btnDashboard"
+                 android:text="إدارة الميكروتك"
+                 android:textStyle="bold"
+                 android:drawableTop="@drawable/ic_router" 
+android:padding="8dp"
+
+/>
+
+            <Button
+                 android:layout_height="100dp"
+                 android:layout_width="0dp"
+                 android:background="@drawable/btn_gradient_cyan"
+                 android:elevation="8dp"
+                 android:layout_margin="6dp"
+                 android:textColor="#FFFFFF"
+                 android:layout_weight="1"
+                 android:id="@+id/btnAddUser"
+                 android:text="إضافة كروت جديدة"
+                 android:textStyle="bold"
+                 android:drawableTop="@drawable/ic_card" 
+                 android:padding="8dp"
+
+/>
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:layout_marginBottom="24dp"
+             android:gravity="center"
+             android:orientation="horizontal">
+
+            <Button
+                 android:layout_height="100dp"
+                 android:layout_width="0dp"
+                 android:background="@drawable/btn_gradient_purple"
+                 android:elevation="8dp"
+                 android:layout_margin="6dp"
+                 android:textColor="#FFFFFF"
+                 android:layout_weight="1"
+                 android:id="@+id/btnTools"
+                 android:text="أدوات"
+                 android:textStyle="bold"
+                 android:drawableTop="@drawable/ic_tools"
+                 android:padding="8dp"
+
+ />
+
+            <Button
+                 android:layout_height="100dp"
+                 android:layout_width="0dp"
+                 android:background="@drawable/btn_gradient_orange"
+                 android:elevation="8dp"
+                 android:layout_margin="6dp"
+                 android:textColor="#FFFFFF"
+                 android:layout_weight="1"
+                 android:id="@+id/btnSettings"
+                 android:text="الإعدادات / تسجيل الخروج"
+                 android:textStyle="bold"
+                 android:drawableTop="@drawable/ic_settings"
+                  android:padding="8dp"
+
+/>
+
+        </LinearLayout>
+
+                <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:gravity="center"
+             android:padding="10dp"
+             android:textSize="14sp"
+             android:textColor="#FFFFFF"
+             android:text="إعداد وتصميم المهندس: قاسم صالح مثنى المطّار"
+             android:textStyle="bold" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:gravity="center"
+             android:padding="5dp"
+             android:textSize="12sp"
+             android:textColor="#FFFFFF"
+             android:text="لتواصل والأستفسار يرجى الاتصال على الرقم: 738732700"
+             android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#50FFFFFF"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="10dp"/>
+
+        <TextView
+            android:id="@+id/tvMainActivationStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="جاري التحقق من الاشتراك..."
+            android:textSize="15sp"
+            android:textColor="#FFFFFF"
+            android:padding="10dp"
+            android:background="@android:color/transparent"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>

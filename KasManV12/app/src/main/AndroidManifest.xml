@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+
+    <application
+        android:allowBackup="true"
+        android:label="KasManST7"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SkyManV2">
+
+        <activity android:name=".MainActivity" />
+       <activity android:name=".usermanager.UMCardsActivity" />
+        <activity android:name=".ChangePasswordActivity" />
+        <activity android:name=".SettingsActivity" />
+        <activity android:name=".MikrotikLoginActivity" />
+        <activity android:name=".HotspotUsersActivity" />
+        <activity android:name=".SavedNetworksActivity" />
+        <activity android:name=".ConnectedUsersActivity" />
+        <activity android:name=".ToolsActivity" />
+        <activity android:name=".AddUserActivity" />
+        <activity android:name=".DashboardActivity" />
+        <activity android:name=".BackupFilesActivity" />
+        <activity android:name=".HotspotCardsActivity" />
+        <activity android:name=".AddHotspotUserActivity" />
+        <activity android:name=".GenerateCardsActivity" />
+       <activity android:name=".usermanager.GenerateUMCardsActivity" />
+        <activity android:name=".ImportCardsActivity" />
+       <activity android:name=".usermanager.ImportUMCardsActivity" />
+        <activity android:name=".AddCardsActivity" />
+       <activity android:name=".usermanager.AddUMCards" />
+        <activity android:name=".usermanager.UserManagerActivity" />
+<activity android:name=".ArchiveHotspotActivity" />
+
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>

@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157EED"
+     android:fillViewport="true">
+
+    <LinearLayout
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:padding="16dp"
+         android:orientation="vertical">
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:gravity="center_vertical"
+             android:background="#157EED"
+             android:padding="12dp"
+             android:orientation="horizontal">
+
+            <ImageView
+                 android:layout_height="24dp"
+                 android:layout_width="24dp"
+                 android:src="@drawable/ic_arrow_back"
+                 android:contentDescription="رجوع"
+                 android:tint="@android:color/white"
+                 android:id="@+id/btnBack" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:textSize="20sp"
+                 android:textColor="@android:color/white"
+                 android:layout_weight="1"
+                 android:id="@+id/tvHeaderTitle"
+                 android:text="إضافة الكروت"
+                 android:textStyle="bold" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:visibility="gone"
+                 android:textSize="14sp"
+                 android:textColor="@android:color/white"
+                 android:id="@+id/tvStatusConnected"
+                 android:text="متصل ✅" />
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:gravity="center"
+             android:orientation="horizontal">
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:background="@drawable/btn_gradient_orange"
+                 android:clickable="true"
+                 android:layout_margin="8dp"
+                 android:padding="16dp"
+                 android:orientation="vertical"
+                 android:layout_weight="1"
+                 android:focusable="true"
+                 android:id="@+id/btnAddUsermanager">
+
+                <ImageView
+                     android:layout_height="48dp"
+                     android:layout_width="48dp"
+                     android:src="@drawable/pm"
+                     android:contentDescription="كروت يوزر منجر" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginTop="8dp"
+                     android:text="كروت يوز منجر"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:background="@drawable/btn_gradient_cyan"
+                 android:clickable="true"
+                 android:layout_margin="8dp"
+                 android:padding="16dp"
+                 android:orientation="vertical"
+                 android:layout_weight="1"
+                 android:focusable="true"
+                 android:id="@+id/btnAddHotCards">
+
+                <ImageView
+                     android:layout_height="48dp"
+                     android:layout_width="48dp"
+                     android:src="@drawable/hotspot"
+                     android:contentDescription="كروت هوتسبوت" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginTop="8dp"
+                     android:text="كروت هوتسبوت"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:gravity="center"
+             android:orientation="horizontal">
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:background="@drawable/btn_gradient_green"
+                 android:clickable="true"
+                 android:layout_margin="8dp"
+                 android:padding="16dp"
+                 android:orientation="vertical"
+                 android:layout_weight="1"
+                 android:focusable="true"
+                 android:id="@+id/btnAddPPP">
+
+                <ImageView
+                     android:layout_height="48dp"
+                     android:layout_width="48dp"
+                     android:src="@drawable/load_balancer"
+                     android:contentDescription="مستخدمين بروباند" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginTop="8dp"
+                     android:text="مستخدمين بروباند"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:background="@drawable/btn_gradient_purple"
+                 android:clickable="true"
+                 android:layout_margin="8dp"
+                 android:padding="16dp"
+                 android:orientation="vertical"
+                 android:layout_weight="1"
+                 android:focusable="true"
+                 android:id="@+id/btnCardsAdd">
+
+                <ImageView
+                     android:layout_height="48dp"
+                     android:layout_width="48dp"
+                     android:src="@drawable/dc"
+                     android:contentDescription="كروت عامه" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginTop="8dp"
+                     android:text="كروت عامه"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:gravity="center"
+             android:orientation="horizontal">
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:background="@drawable/btn_gradient_dark"
+                 android:clickable="true"
+                 android:layout_margin="8dp"
+                 android:padding="16dp"
+                 android:orientation="vertical"
+                 android:layout_weight="1"
+                 android:focusable="true"
+                 android:id="@+id/btnPrintCards">
+
+                <ImageView
+                     android:layout_height="48dp"
+                     android:layout_width="48dp"
+                     android:src="@drawable/bcard"
+                     android:contentDescription="طباعة كروت" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginTop="8dp"
+                     android:text="طباعة كروت"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="0dp"
+                 android:gravity="center"
+                 android:background="@drawable/btn_gradient_red"
+                 android:clickable="true"
+                 android:layout_margin="8dp"
+                 android:padding="16dp"
+                 android:orientation="vertical"
+                 android:layout_weight="1"
+                 android:focusable="true"
+                 android:id="@+id/btnLogout">
+
+                <ImageView
+                     android:layout_height="48dp"
+                     android:layout_width="48dp"
+                     android:src="@drawable/out1"
+                     android:contentDescription="تسجيل الخروج" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginTop="8dp"
+                     android:text="تسجيل الخروج"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

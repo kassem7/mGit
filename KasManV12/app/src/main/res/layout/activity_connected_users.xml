@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#157eed"
+    android:layoutDirection="rtl">
+
+    <include layout="@layout/header_simple" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="المستخدمون المتصلون حاليًا"
+            android:textColor="@android:color/white"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:layout_marginBottom="8dp" />
+            
+        <TextView
+            android:id="@+id/tvConnectedUsersCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="عدد المتصلين: 0"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+             android:id="@+id/tvSelectedConnectedCount"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:text="عدد المحددة: 0"
+             android:textColor="@android:color/white"
+             android:textSize="14sp"
+             android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/searchBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="بحث بالاسم أو IP أو MAC..."
+            android:inputType="text"
+            android:background="@android:color/white"
+            android:padding="12dp"
+            android:layout_marginBottom="8dp"
+            android:textSize="14sp" />
+            
+        <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:orientation="horizontal"
+             android:layout_marginBottom="8dp">
+
+            <Button
+                 android:id="@+id/btnSelectAllConnected"
+                 android:layout_width="0dp"
+                 android:layout_height="wrap_content"
+                 android:layout_weight="1"
+                 android:text="تحديد الكل" />
+
+            <Button
+                 android:id="@+id/btnDisconnectSelected"
+                 android:layout_width="0dp"
+                 android:layout_height="wrap_content"
+                 android:layout_weight="1"
+                 android:layout_marginStart="8dp"
+                 android:text="قطع اتصال المحدد" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerViewConnectedUsers"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="8dp" />
+            
+        <TextView
+            android:id="@+id/tvNoConnectedUsers"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="32dp"
+            android:text="لا يوجد متصلون حاليًا."
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnRefreshConnectedUsers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="تحديث القائمة"
+            android:layout_marginTop="8dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

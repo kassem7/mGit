@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:padding="16dp"
+     android:orientation="vertical">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <TextView
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_marginBottom="16dp"
+         android:scrollbars="vertical"
+         android:background="#FFFFFF"
+         android:elevation="2dp"
+         android:padding="8dp"
+         android:textSize="14sp"
+         android:textColor="#333333"
+         android:id="@+id/tvInfo"
+         android:text="يمكنك استيراد كروت الهوتسبوت من ملفات CSV، TXT أو Excel. تأكد من أن الملف يحتوي على الأعمدة: اسم المستخدم، كلمة السر، مدة الصلاحية، حجم البيانات، اسم الشبكة، التعليق، ملاحظة الميكروتك، البروفايل." />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_marginBottom="12dp"
+         android:elevation="4dp"
+         android:padding="12dp"
+         android:backgroundTint="#900900"
+         android:textColor="#FFFFFF"
+         android:id="@+id/btnImportCsv"
+         android:text="استيراد من CSV" />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_marginBottom="12dp"
+         android:elevation="4dp"
+         android:padding="12dp"
+         android:backgroundTint="#4CAF50"
+         android:textColor="#FFFFFF"
+         android:id="@+id/btnImportTxt"
+         android:text="استيراد من TXT" />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:elevation="4dp"
+         android:padding="12dp"
+         android:backgroundTint="#FF9800"
+         android:textColor="#FFFFFF"
+         android:id="@+id/btnImportExcel"
+         android:text="استيراد من Excel" />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_marginBottom="12dp"
+         android:elevation="4dp"
+         android:padding="12dp"
+         android:backgroundTint="#9C27B0"
+         android:textColor="#FFFFFF"
+         android:id="@+id/btnImportScript"
+         android:text="استيراد من Script Mikrotik" />
+
+    <androidx.recyclerview.widget.RecyclerView
+         android:layout_height="0dp"
+         android:layout_width="match_parent"
+         android:background="#F5F5F5"
+         android:padding="4dp"
+         android:layout_marginTop="12dp"
+         android:layout_weight="1"
+         android:id="@+id/recyclerPreview" />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:elevation="4dp"
+         android:padding="12dp"
+         android:backgroundTint="#3F51B5"
+         android:textColor="#FFFFFF"
+         android:layout_marginTop="12dp"
+         android:id="@+id/btnUploadCards"
+         android:text="رفع الكروت على Mikrotik" />
+
+</LinearLayout>

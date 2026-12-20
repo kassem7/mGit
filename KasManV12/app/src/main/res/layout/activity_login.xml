@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:gravity="center"
+     android:background="#157eed"
+     android:padding="32dp"
+     android:orientation="vertical"
+     android:layoutDirection="rtl">
+
+    <ImageView
+         android:layout_height="120dp"
+         android:layout_width="120dp"
+         android:layout_marginBottom="24dp"
+         android:src="@drawable/locka"
+         android:contentDescription="قفل الدخول" />
+
+    <TextView
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
+         android:layout_marginBottom="24dp"
+         android:gravity="center"
+         android:textSize="22sp"
+         android:textColor="#FFFFFF"
+         android:text="أدخل كلمة المرور"
+         android:textStyle="bold" />
+
+    <EditText
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_marginBottom="24dp"
+         android:background="@android:drawable/edit_text"
+         android:hint="كلمة المرور"
+         android:padding="12dp"
+         android:inputType="textPassword"
+         android:id="@+id/etPassword" />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:elevation="4dp"
+         android:backgroundTint="#0a4"
+         android:textColor="#FFFFFF"
+         android:id="@+id/btnLogin"
+         android:text="دخول" />
+
+    <TextView
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
+         android:gravity="center"
+         android:padding="30dp"
+         android:textSize="12sp"
+         android:textColor="@android:color/white"
+         android:text="إعداد وتصميم المهندس: قاسم صالح مثنى المطّار"
+         android:textStyle="bold" />
+
+    <TextView
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
+         android:gravity="center"
+         android:padding="30dp"
+         android:textSize="12sp"
+         android:textColor="@android:color/white"
+         android:text="لتواصل والاستفسار وتفعيل البرنامج يرجى الاتصال على :                           738732700"
+         android:textStyle="bold" />
+
+</LinearLayout>

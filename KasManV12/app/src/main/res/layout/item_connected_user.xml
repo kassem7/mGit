@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:layout_margin="4dp"
+    android:gravity="center_vertical"
+    android:background="@drawable/item_bg">
+
+    <CheckBox
+        android:id="@+id/checkboxSelectConnected"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:focusable="false"
+        android:focusableInTouchMode="false" />
+
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_status_active"
+        android:contentDescription="حالة الاتصال" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp">
+
+        <TextView
+            android:id="@+id/tvConnectedUserName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="User Name"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#000" />
+
+        <TextView
+            android:id="@+id/tvConnectedUserIp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="IP Address: 192.168.88.254"
+            android:textSize="14sp"
+            android:textColor="#555" />
+            
+        <TextView
+            android:id="@+id/tvConnectedUserUptime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Uptime: 0d 0h 10m 25s"
+            android:textSize="14sp"
+            android:textColor="#555" />
+        
+       <TextView
+    android:id="@+id/tvMacAddress"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="MAC: 00:00:00:00:00:00"
+    android:textSize="12sp"
+    android:textColor="#777"
+    android:layout_marginTop="2dp" />
+
+
+        <TextView
+            android:id="@+id/tvStarlinkPath"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Path: Starlink 1"
+            android:textSize="13sp"
+            android:textColor="#157eed"
+            android:textStyle="bold"
+            android:layout_marginTop="2dp"
+            android:visibility="gone" /> 
+
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnDisconnect"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_delete"
+        android:contentDescription="قطع الاتصال"
+        android:tint="#FF3B30" />
+
+</LinearLayout>

@@ -1,0 +1,206 @@
+package com.kassem.skymanv2;
+
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import me.legrange.mikrotik.ApiConnection;
+import me.legrange.mikrotik.MikrotikApiException;
+import javax.net.SocketFactory;
+
+public class AddHotspotUserActivity extends AppCompatActivity {
+
+    private String ip, username, password, port;
+    private ApiConnection connection;
+    private ImageView btnBack;
+    private TextView tvHeaderTitle;
+    private EditText etNewUserName, etNewUserPassword, etNewUserLimit, etNewUserComment, etNewUserDays;
+    private Spinner spNewUserProfile, spNewUserUnit;
+    private Button btnAddNewUser;
+
+    private List<String> profileNames = new ArrayList<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_add_hotspot_user);
+
+        // ربط عناصر الواجهة
+        
+        etNewUserName = findViewById(R.id.etNewUserName);
+        etNewUserPassword = findViewById(R.id.etNewUserPassword);
+        spNewUserProfile = findViewById(R.id.spNewUserProfile);
+        etNewUserDays = findViewById(R.id.etNewUserDays);
+        etNewUserLimit = findViewById(R.id.etNewUserLimit);
+        spNewUserUnit = findViewById(R.id.spNewUserUnit);
+        etNewUserComment = findViewById(R.id.etNewUserComment);
+        btnAddNewUser = findViewById(R.id.btnAddNewUser);
+
+        // إعداد الهيدر
+       btnBack = findViewById(R.id.btnBack);
+        tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
+        if (tvHeaderTitle != null) 
+            tvHeaderTitle.setText("إضافة مستخدم جديد");
+        
+        if (btnBack != null) 
+            btnBack.setOnClickListener(v -> finish());
+        
+            // إضافة سطر التفعيل المختصر هنا
+    ActivationManager.setupHeaderStatus(this);
+
+        // إعداد Spinner لوحدات الحجم (GB, MB)
+        ArrayAdapter<String> unitAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, new String[]{"GB", "MB"});
+        unitAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spNewUserUnit.setAdapter(unitAdapter);
+
+        // استرجاع بيانات الاتصال
+        ip = getIntent().getStringExtra("ip");
+        username = getIntent().getStringExtra("username");
+        password = getIntent().getStringExtra("password");
+        port = getIntent().getStringExtra("port");
+
+        // محاولة الاتصال وجلب البروفايلات
+        connectAndGetProfiles();
+
+        // زر الإضافة
+        btnAddNewUser.setOnClickListener(v -> addNewHotspotUser());
+    }
+
+    private void connectAndGetProfiles() {
+        new Thread(() -> {
+            try {
+                int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
+                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection.login(username, password);
+
+                List<Map<String, String>> profiles = connection.execute("/ip/hotspot/user/profile/print");
+                profileNames.clear();
+                for (Map<String, String> profile : profiles) {
+                    profileNames.add(profile.get("name"));
+                }
+
+                runOnUiThread(() -> {
+                    ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, profileNames);
+                    profileAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    spNewUserProfile.setAdapter(profileAdapter);
+                    Toast.makeText(this, "تم جلب البروفايلات بنجاح", Toast.LENGTH_SHORT).show();
+                });
+
+            } catch (MikrotikApiException e) {
+                e.printStackTrace();
+                runOnUiThread(() -> Toast.makeText(this, "فشل الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                e.printStackTrace();
+                runOnUiThread(() -> Toast.makeText(this, "خطأ أثناء الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void addNewHotspotUser() {
+        String name = etNewUserName.getText().toString().trim();
+        String pass = etNewUserPassword.getText().toString().trim();
+        String profile = (String) spNewUserProfile.getSelectedItem();
+        String daysStr = etNewUserDays.getText().toString().trim();
+        String limitStr = etNewUserLimit.getText().toString().trim();
+        String unit = (String) spNewUserUnit.getSelectedItem();
+        String comment = etNewUserComment.getText().toString().trim();
+
+        if (TextUtils.isEmpty(name) || TextUtils.isEmpty(profile)) {
+            Toast.makeText(this, "يرجى تعبئة الحقول الأساسية (اسم المستخدم والبروفايل)", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final long limitBytes;
+        if (!TextUtils.isEmpty(limitStr)) {
+            try {
+                double amount = Double.parseDouble(limitStr);
+                if ("GB".equalsIgnoreCase(unit)) {
+                    limitBytes = (long) (amount * 1024L * 1024L * 1024L);
+                } else {
+                    limitBytes = (long) (amount * 1024L * 1024L);
+                }
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "قيمة الحجم غير صحيحة", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } else {
+            limitBytes = 0;
+        }
+
+        final String limitUptime;
+        if (!TextUtils.isEmpty(daysStr)) {
+            try {
+                int days = Integer.parseInt(daysStr);
+                limitUptime = days + "d";
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "قيمة الأيام غير صحيحة", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } else {
+            limitUptime = null;
+        }
+
+        new Thread(() -> {
+            try {
+                if (connection == null || !connection.isConnected()) {
+                    int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
+                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection.login(username, password);
+                }
+
+                StringBuilder command = new StringBuilder("/ip/hotspot/user/add");
+                command.append(" name=").append(name);
+                
+                if (!TextUtils.isEmpty(pass)) {
+                    command.append(" password=").append(pass);
+                }
+                
+                command.append(" profile=").append(profile);
+                if (limitBytes > 0) {
+                    command.append(" limit-bytes-total=").append(limitBytes);
+                }
+                if (limitUptime != null) {
+                    command.append(" limit-uptime=").append(limitUptime);
+                }
+                if (!TextUtils.isEmpty(comment)) {
+                    command.append(" comment=").append(comment);
+                }
+
+                connection.execute(command.toString());
+
+                runOnUiThread(() -> {
+                    Toast.makeText(AddHotspotUserActivity.this, "تم إضافة المستخدم بنجاح: " + name, Toast.LENGTH_LONG).show();
+                    finish();
+                });
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                runOnUiThread(() -> Toast.makeText(AddHotspotUserActivity.this, "فشل في إضافة المستخدم: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        try {
+            if (connection != null && connection.isConnected()) {
+                connection.close();
+            }
+        } catch (Exception ignored) {}
+    }
+}

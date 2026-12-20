@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:padding="0dp"
+     android:orientation="vertical">
+
+    <include layout="@layout/header_simple" />
+
+    <LinearLayout
+        android:background="#157eed"
+        android:padding="20dp"
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <EditText
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:hint="عنوان IP"
+             android:inputType="text"
+             android:id="@+id/etIp" />
+
+        <EditText
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:hint="اسم المستخدم"
+             android:inputType="text"
+             android:id="@+id/etUsername" />
+
+        <EditText
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:hint="كلمة المرور"
+             android:inputType="textPassword"
+             android:id="@+id/etPassword" />
+             
+        <EditText
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:hint="البورت (افتراضي: 8728)"
+             android:inputType="number"
+             android:id="@+id/etPort" />
+
+        <EditText
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:hint="اسم الشبكة"
+             android:inputType="text"
+             android:id="@+id/etNetworkName" />
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:id="@+id/btnSave"
+             android:text="حفظ" />
+    </LinearLayout>
+</LinearLayout>

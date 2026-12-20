@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:orientation="vertical"
+     android:layoutDirection="rtl">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <ScrollView
+         android:layout_height="match_parent"
+         android:layout_width="match_parent">
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:padding="16dp"
+             android:orientation="vertical">
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="24dp"
+                 android:textSize="22sp"
+                 android:textColor="@android:color/white"
+                 android:text="خيارات إضافة الكروت"
+                 android:textStyle="bold" />
+
+            <Spinner
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="24dp"
+                 android:background="@drawable/search_box_bg"
+                 android:padding="12dp"
+                 android:spinnerMode="dropdown"
+                 android:id="@+id/spinnerProfiles">
+
+            </Spinner>
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="عدد الصفحات" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="ادخل عدد الصفحات المراد طبعها"
+                 android:padding="12dp"
+                 android:inputType="number"
+                 android:id="@+id/etNumberOfPages" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:textColor="#FFFFFF"
+                 android:layout_marginTop="10dp"
+                 android:id="@+id/tvPerRowStatus"
+                 android:text="عدد الكروت بالعرض: 4" />
+
+            <SeekBar
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:max="10"
+                 android:progress="5"
+                 android:id="@+id/sbCardsPerRow" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:textColor="#FFFFFF"
+                 android:layout_marginTop="10dp"
+                 android:id="@+id/tvPerColumnStatus"
+                 android:text="عدد الكروت بالطول: 14" />
+
+            <SeekBar
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:max="20"
+                 android:progress="20"
+                 android:id="@+id/sbCardsPerColumn" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:textColor="#FFEB3B"
+                 android:layout_marginTop="5dp"
+                 android:id="@+id/tvTotalCardsStatus"
+                 android:text=" إجمالي الكروت في الصفحة: 100"
+                 android:textStyle="bold" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="حرف قبل الرمز _ اختياري"
+                 android:layout_marginTop="8dp"
+                 android:inputType="text"
+                 android:id="@+id/etUsernamePrefix" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="طول الرمز" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="طول الرمز"
+                 android:padding="12dp"
+                 android:inputType="number"
+                 android:id="@+id/etUsernameLength" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="خيارات كلمة المرور" />
+
+            <RadioGroup
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:orientation="horizontal"
+                 android:id="@+id/radioGroupPassword">
+
+                <RadioButton
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:checked="true"
+                     android:id="@+id/rbNoPassword"
+                     android:text="بدون كلمة سر" />
+
+                <RadioButton
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginStart="16dp"
+                     android:id="@+id/rbRandomPassword"
+                     android:text="كلمة سر عشوائية" />
+
+                <RadioButton
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textColor="@android:color/white"
+                     android:layout_marginStart="16dp"
+                     android:id="@+id/rbSamePassword"
+                     android:text="كلمة سر مشابهة" />
+
+            </RadioGroup>
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:visibility="gone"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="طول كلمة المرور"
+                 android:padding="12dp"
+                 android:inputType="number"
+                 android:id="@+id/etPasswordLength" />
+
+            <TextView
+    android:layout_height="wrap_content"
+    android:layout_width="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:textColor="@android:color/white"
+    android:text="اختر خلفية الكرت" />
+
+<com.google.android.material.textfield.TextInputLayout
+    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="16dp"
+    app:boxBackgroundColor="#FFFFFF"
+    app:boxCornerRadiusBottomEnd="12dp"
+    app:boxCornerRadiusBottomStart="12dp"
+    app:boxCornerRadiusTopEnd="12dp"
+    app:boxCornerRadiusTopStart="12dp"
+    app:hintEnabled="false">
+
+    <AutoCompleteTextView
+        android:id="@+id/autoCompleteBackground"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="none"
+        android:hint="اضغط لاختيار القالب..."
+        android:padding="12dp"
+        android:textSize="14sp" />
+
+</com.google.android.material.textfield.TextInputLayout>
+
+
+
+            <CheckBox
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_margin="10dp"
+                 android:textColor="#FFFFFF"
+                 android:checked="false"
+                 android:id="@+id/cbOnlyUserSymbol"
+                 android:text="قالب جاهز (طباعة الرمز على القالب فقط)" />
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="12dp"
+                 android:orientation="horizontal">
+
+                <Button
+                     android:layout_height="wrap_content"
+                     android:layout_width="0dp"
+                     android:layout_marginEnd="4dp"
+                     android:textSize="12sp"
+                     android:backgroundTint="#4CAF50"
+                     android:textColor="@android:color/white"
+                     android:layout_weight="1"
+                     android:id="@+id/btnUploadCustomTemplate"
+                     android:text="إضافة قالب" />
+
+                <Button
+                     android:layout_height="wrap_content"
+                     android:layout_width="0dp"
+                     android:textSize="12sp"
+                     android:backgroundTint="#F44336"
+                     android:textColor="@android:color/white"
+                     android:layout_marginStart="4dp"
+                     android:layout_weight="1"
+                     android:id="@+id/btnDeleteCustomTemplate"
+                     android:text="حذف القالب" />
+
+            </LinearLayout>
+
+            <androidx.cardview.widget.CardView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="24dp"
+                 android:layout_marginEnd="8dp"
+                 app:cardElevation="8dp"
+                 android:layout_marginStart="8dp"
+                 app:cardCornerRadius="12dp">
+
+                <ImageView
+                     android:layout_height="200dp"
+                     android:layout_width="match_parent"
+                     android:scaleType="fitCenter"
+                     android:background="#f5f5f5"
+                     android:padding="4dp"
+                     android:id="@+id/ivCardPreview" />
+
+            </androidx.cardview.widget.CardView>
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:textColor="#FFFFFF"
+                 android:layout_marginTop="10dp"
+                 android:text="تعديل حجم الخط:" />
+
+            <SeekBar
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:max="40"
+                 android:progress="12"
+                 android:id="@+id/sbFontSize" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:textColor="#FFFFFF"
+                 android:layout_marginTop="10dp"
+                 android:text="تحريك الرمز يمين او يسار" />
+
+            <SeekBar
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:max="100"
+                 android:progress="50"
+                 android:id="@+id/sbPosX" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:textColor="#FFFFFF"
+                 android:layout_marginTop="10dp"
+                 android:text="فوق او تحت" />
+
+            <SeekBar
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:max="100"
+                 android:progress="50"
+                 android:id="@+id/sbPosY" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="الصلاحية بالأيام" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="أدخل عدد الأيام"
+                 android:padding="12dp"
+                 android:inputType="number"
+                 android:id="@+id/etValidityDays" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="حجم البيانات (GB)" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="أدخل الحجم بالجيجا"
+                 android:padding="12dp"
+                 android:inputType="numberDecimal"
+                 android:id="@+id/etDataLimit" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="اسم الشبكة (اختياري)" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="مثال: سكاي نت يظهر على البطاقه"
+                 android:padding="12dp"
+                 android:inputType="text"
+                 android:id="@+id/etNetworkName" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="السعر (اختياري)" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="16dp"
+                 android:gravity="top"
+                 android:background="@drawable/search_box_bg"
+                 android:hint=" السعر يظهر على البطاقه عند الطباعه مثال  ٣٠٠٠ ريال"
+                 android:padding="12dp"
+                 android:minLines="2"
+                 android:inputType="textMultiLine"
+                 android:id="@+id/etComment" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="24dp"
+                 android:background="@drawable/search_box_bg"
+                 android:hint="تعليق داخلي للميكروتك"
+                 android:padding="12dp"
+                 android:inputType="text"
+                 android:id="@+id/etMikroComment" />
+
+            <Button
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:backgroundTint="#0A2"
+                 android:textColor="@android:color/white"
+                 android:id="@+id/btnGenerateCards"
+                 android:text="إنشاء الكروت وطباعتها" />
+
+            <Button
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:backgroundTint="#877d35"
+                 android:textColor="@android:color/white"
+                 android:id="@+id/btnGenerateCardsTest"
+                 android:text="تجربة الطباعة خارج الميكروتك" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

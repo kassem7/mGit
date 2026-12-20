@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:orientation="vertical"
+     android:layoutDirection="rtl">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <LinearLayout
+         android:layout_height="match_parent"
+         android:layout_width="match_parent"
+         android:padding="24dp"
+         android:orientation="vertical">
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:layout_marginBottom="16dp"
+             android:gravity="center_vertical"
+             android:background="@drawable/rounded_button"
+             android:padding="12dp"
+             android:orientation="horizontal"
+             android:backgroundTint="#0a5eb0"
+             android:id="@+id/layoutChangePassword">
+
+            <ImageView
+                 android:layout_height="24dp"
+                 android:layout_width="24dp"
+                 android:src="@drawable/lock"
+                 android:layout_marginEnd="12dp"
+                 android:layout_marginStart="8dp" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:textSize="18sp"
+                 android:textColor="#FFFFFF"
+                 android:id="@+id/btnChangePassword"
+                 android:text="تغيير كلمة المرور"
+                 android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:gravity="center_vertical"
+             android:background="@drawable/rounded_button_red"
+             android:padding="12dp"
+             android:orientation="horizontal"
+             android:id="@+id/layoutLogout">
+
+            <ImageView
+                 android:layout_height="24dp"
+                 android:layout_width="24dp"
+                 android:src="@drawable/iclogout"
+                 android:layout_marginEnd="12dp"
+                 android:layout_marginStart="8dp" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:textSize="18sp"
+                 android:textColor="#FFFFFF"
+                 android:id="@+id/btnLogout"
+                 android:text="تسجيل الخروج"
+                 android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

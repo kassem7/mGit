@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_height="match_parent"
+    android:layout_width="match_parent"
+    android:background="#157eed"
+    android:orientation="vertical"
+    android:layoutDirection="rtl">
+
+    <include layout="@layout/header_simple" />
+
+    <ScrollView
+        android:layout_height="match_parent"
+        android:layout_width="match_parent">
+
+        <LinearLayout
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:padding="16dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:textSize="20sp"
+                android:textColor="@android:color/white"
+                android:text="إضافة مستخدم User Manager جديد"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="نظام الحساب (الاسم وكلمة السر):"
+                android:textColor="@android:color/white"
+                android:layout_marginBottom="8dp"
+                android:textStyle="bold"/>
+
+            <RadioGroup
+                android:id="@+id/rgAccountType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:background="#20FFFFFF"
+                android:padding="8dp"
+                android:layout_marginBottom="16dp">
+
+                <RadioButton
+                    android:id="@+id/rbUserAndPass"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.2"
+                    android:text="اسم وكلمة سر"
+                    android:checked="true"
+                    android:textColor="@android:color/white" />
+
+                <RadioButton
+                    android:id="@+id/rbUserOnly"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.8"
+                    android:text="اسم فقط"
+                    android:textColor="@android:color/white" />
+
+                <RadioButton
+                    android:id="@+id/rbUserSamePass"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="متشابهين"
+                    android:textColor="@android:color/white" />
+            </RadioGroup>
+
+            <EditText
+                android:id="@+id/etNewUserName"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="12dp"
+                android:background="@android:drawable/edit_text"
+                android:hint="اسم المستخدم"
+                android:inputType="text"
+                android:padding="12dp" />
+
+            <EditText
+                android:id="@+id/etNewUserPassword"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="12dp"
+                android:background="@android:drawable/edit_text"
+                android:hint="كلمة المرور"
+                android:inputType="textPassword"
+                android:padding="12dp" />
+
+            <TextView
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="@android:color/white"
+                android:text="اختيار البروفايل (سيتم جلب الصلاحية تلقائياً):" />
+
+            <Spinner
+                android:id="@+id/spNewUserProfile"
+                android:layout_height="45dp"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="12dp"
+                android:background="@android:drawable/btn_dropdown" />
+
+            <TextView
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="@android:color/white"
+                android:text="مدة الصلاحية بالأيام" />
+
+            <EditText
+    android:id="@+id/etNewUserDays"
+    android:layout_height="wrap_content"
+    android:layout_width="match_parent"
+    android:layout_marginBottom="12dp"
+    android:background="@android:drawable/edit_text"
+   
+    android:hint="سيتم الجلب تلقائياً"
+    android:inputType="number"
+    android:padding="12dp"
+    android:enabled="false"
+    android:focusable="false"
+    android:textColor="@android:color/white" />
+
+
+
+
+            <TextView
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="@android:color/white"
+                android:text="حد الباقة (اختياري)" />
+
+            <LinearLayout
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="12dp"
+                android:orientation="horizontal">
+
+                <EditText
+    android:id="@+id/etNewUserLimit"
+    android:layout_height="wrap_content"
+    android:layout_width="0dp"
+    android:background="@android:drawable/edit_text"
+    android:hint="سيتم الجلب تلقائياً"
+    android:layout_weight="1"
+    android:inputType="numberDecimal"
+    android:padding="12dp"
+    android:enabled="false"
+   
+    android:focusable="false"
+    android:textColor="@android:color/white" />
+
+                <Spinner
+                    android:id="@+id/spNewUserUnit"
+                    android:layout_height="match_parent"
+                    android:layout_width="wrap_content"
+                    android:layout_marginRight="8dp" />
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="@android:color/white"
+                android:text="ملاحظة أو تعليق" />
+
+            <EditText
+                android:id="@+id/etNewUserComment"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="24dp"
+                android:gravity="top"
+                android:background="@android:drawable/edit_text"
+                android:hint="اكتب تعليقك هنا..."
+                android:minLines="2"
+                android:inputType="textMultiLine"
+                android:padding="12dp" />
+
+            <Button
+                android:id="@+id/btnAddNewUser"
+                android:layout_height="55dp"
+                android:layout_width="match_parent"
+                android:text="إضافة المستخدم للميكروتك"
+                android:backgroundTint="#00C853"
+                android:textColor="@android:color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- دائرة حمراء -->
+    <path
+        android:fillColor="#95A5A6"
+        android:pathData="M12,2A10,10 0 1,0 12,22A10,10 0 1,0 12,2Z"/>
+    <!-- علامة X -->
+    <path
+        android:fillColor="#b44444"
+        android:pathData="M15.59,8.41L14.17,7L12,9.17L9.83,7L8.41,8.41L10.59,10.59L8.41,12.76L9.83,14.17L12,12L14.17,14.17L15.59,12.76L13.41,10.59L15.59,8.41Z"/>
+</vector>

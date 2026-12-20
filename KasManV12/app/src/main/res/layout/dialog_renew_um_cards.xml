@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_height="wrap_content"
+     android:layout_width="match_parent"
+     android:background="#FDFBFF"
+     android:padding="16dp"
+     android:orientation="vertical">
+
+    <TextView
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
+         android:layout_marginBottom="20dp"
+         android:textSize="18sp"
+         android:textColor="#4A148C"
+         android:text="تجديد الاشتراك - اختر باقة"
+         android:textStyle="bold"
+         android:layout_gravity="center" />
+
+    <GridLayout
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:alignmentMode="alignMargins"
+         android:columnCount="2">
+
+        <androidx.cardview.widget.CardView
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_margin="8dp"
+             app:cardBackgroundColor="#D1E9F6"
+             android:layout_columnWeight="1"
+             app:cardCornerRadius="12dp"
+             android:id="@+id/card3000">
+
+            <LinearLayout
+                 android:layout_height="100dp"
+                 android:layout_width="match_parent"
+                 android:gravity="center"
+                 android:orientation="vertical">
+
+                <ImageView
+                     android:layout_height="35dp"
+                     android:layout_width="35dp"
+                     android:src="@drawable/ic_usage_unused"
+                     app:tint="#D81B60" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textSize="20sp"
+                     android:textColor="#546E7A"
+                     android:text="3000r"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_margin="8dp"
+             app:cardBackgroundColor="#C5B4E3"
+             android:layout_columnWeight="1"
+             app:cardCornerRadius="12dp"
+             android:id="@+id/card1000">
+
+            <LinearLayout
+                 android:layout_height="100dp"
+                 android:layout_width="match_parent"
+                 android:gravity="center"
+                 android:orientation="vertical">
+
+                <ImageView
+                     android:layout_height="35dp"
+                     android:layout_width="35dp"
+                     android:src="@drawable/ic_usage_unused"
+                     app:tint="#D81B60" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textSize="20sp"
+                     android:textColor="#673AB7"
+                     android:text="1000r"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_margin="8dp"
+             app:cardBackgroundColor="#F3D7E4"
+             android:layout_columnWeight="1"
+             app:cardCornerRadius="12dp"
+             android:id="@+id/card2000">
+
+            <LinearLayout
+                 android:layout_height="100dp"
+                 android:layout_width="match_parent"
+                 android:gravity="center"
+                 android:orientation="vertical">
+
+                <ImageView
+                     android:layout_height="35dp"
+                     android:layout_width="35dp"
+                     android:src="@drawable/ic_usage_unused"
+                     app:tint="#D81B60" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textSize="20sp"
+                     android:textColor="#AD1457"
+                     android:text="2000r"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_margin="8dp"
+             app:cardBackgroundColor="#E6E0F3"
+             android:layout_columnWeight="1"
+             app:cardCornerRadius="12dp"
+             android:id="@+id/card500">
+
+            <LinearLayout
+                 android:layout_height="100dp"
+                 android:layout_width="match_parent"
+                 android:gravity="center"
+                 android:orientation="vertical">
+
+                <ImageView
+                     android:layout_height="35dp"
+                     android:layout_width="35dp"
+                     android:src="@drawable/ic_usage_unused"
+                     app:tint="#D81B60" />
+
+                <TextView
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:textSize="20sp"
+                     android:textColor="#5E35B1"
+                     android:text="500r"
+                     android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </androidx.cardview.widget.CardView>
+
+    </GridLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:background="@android:color/transparent"
+         android:textColor="#EF5350"
+         android:layout_marginTop="16dp"
+         android:id="@+id/btnCancel"
+         android:text="إغلاق" />
+
+</LinearLayout>

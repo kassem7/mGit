@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="wrap_content"
+     android:layout_width="match_parent"
+     android:padding="16dp"
+     android:orientation="vertical">
+
+    <EditText
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:hint="اسم / رقم الكرت"
+         android:inputType="text"
+         android:id="@+id/etCardName" />
+
+    <EditText
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:hint="كلمة المرور"
+         android:layout_marginTop="8dp"
+         android:inputType="textPassword"
+         android:id="@+id/etPassword" />
+
+    <Spinner
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_marginTop="8dp"
+         android:id="@+id/spProfile">
+
+    </Spinner>
+
+    <EditText
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:hint="ملاحظة (اختياري)"
+         android:layout_marginTop="8dp"
+         android:inputType="textMultiLine"
+         android:id="@+id/etComment" />
+
+</LinearLayout>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:padding="8dp"
+     android:orientation="vertical"
+     android:layoutDirection="rtl">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <EditText
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:drawablePadding="8dp"
+         android:background="@drawable/search_box_bg"
+         android:hint="ابحث عن كرت..."
+         android:padding="10dp"
+         android:drawableStart="@android:drawable/ic_menu_search"
+         android:inputType="text"
+         android:id="@+id/searchBox" />
+
+    <LinearLayout
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:gravity="center"
+         android:orientation="horizontal"
+         android:layout_marginTop="8dp">
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_weight="1"
+             android:id="@+id/btnAll"
+             android:text="الكل" />
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_weight="1"
+             android:id="@+id/btnUsed"
+             android:text="مستعمل" />
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_weight="1"
+             android:id="@+id/btnUnused"
+             android:text="غير مستخدم" />
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_weight="1"
+             android:id="@+id/btnExpired"
+             android:text="منتهي" />
+
+    </LinearLayout>
+
+    <LinearLayout
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:gravity="center"
+         android:orientation="horizontal"
+         android:layout_marginTop="8dp">
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_weight="1"
+             android:id="@+id/btnSelectAll"
+             android:text="تحديد الكل/إلغاء" />
+
+        <Button
+             android:layout_height="wrap_content"
+             android:layout_width="0dp"
+             android:layout_weight="1"
+             android:id="@+id/btnDelete"
+             android:text="حذف المحدد" />
+
+    </LinearLayout>
+
+    <TextView
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
+         android:padding="8dp"
+         android:textSize="16sp"
+         android:textColor="@android:color/black"
+         android:id="@+id/tvSelectedCount"
+         android:text="عدد المحددة: 0" />
+
+    <androidx.recyclerview.widget.RecyclerView
+         android:layout_height="0dp"
+         android:layout_width="match_parent"
+         android:layout_weight="1"
+         android:id="@+id/recyclerViewUsers"
+         android:layoutDirection="rtl" />
+
+</LinearLayout>

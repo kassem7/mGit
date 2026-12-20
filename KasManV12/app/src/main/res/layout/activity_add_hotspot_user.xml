@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:orientation="vertical"
+     android:layoutDirection="rtl">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <ScrollView
+         android:layout_height="match_parent"
+         android:layout_width="match_parent">
+
+        <LinearLayout
+             android:layout_height="wrap_content"
+             android:layout_width="match_parent"
+             android:padding="16dp"
+             android:orientation="vertical">
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="16dp"
+                 android:textSize="18sp"
+                 android:textColor="@android:color/white"
+                 android:text="إضافة مستخدم هوتسبوت جديد"
+                 android:textStyle="bold" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="12dp"
+                 android:background="@android:drawable/edit_text"
+                 android:hint="اسم المستخدم"
+                 android:inputType="text"
+                 android:id="@+id/etNewUserName" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="12dp"
+                android:background="@android:drawable/edit_text"
+                 android:hint="كلمة المرور"
+                 android:inputType="textPassword"
+                 android:id="@+id/etNewUserPassword" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="اختيار البروفايل " />
+
+            <Spinner
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="12dp"
+                 android:id="@+id/spNewUserProfile">
+
+            </Spinner>
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="مدة الصلاحية بالأيام (اختياري)" />
+
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="12dp"
+                android:background="@android:drawable/edit_text"
+                 android:hint="أدخل عدد الأيام (مثال: 30)"
+                 android:inputType="number"
+                 android:id="@+id/etNewUserDays" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="حد الباقة (الحجم)" />
+
+            <LinearLayout
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="12dp"
+                 android:orientation="horizontal">
+
+                <EditText
+                     android:layout_height="wrap_content"
+                     android:layout_width="0dp"
+                    android:background="@android:drawable/edit_text"
+                     android:hint="أدخل الحجم (مثال: 10)"
+                     android:layout_weight="1"
+                     android:inputType="numberDecimal"
+                     android:id="@+id/etNewUserLimit" />
+
+                <Spinner
+                     android:layout_height="wrap_content"
+                     android:layout_width="wrap_content"
+                     android:id="@+id/spNewUserUnit">
+
+                </Spinner>
+
+            </LinearLayout>
+
+
+           <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:layout_marginBottom="4dp"
+                 android:textColor="@android:color/white"
+                 android:text="ادخل التعليق" />
+            <EditText
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:layout_marginBottom="24dp"
+                 android:gravity="top"
+                 android:hint="التعليق (اختياري)"
+                 android:minLines="3"
+                 android:inputType="textMultiLine"
+                android:background="@android:drawable/edit_text"
+                 android:id="@+id/etNewUserComment" />
+
+            <Button
+                 android:layout_height="wrap_content"
+                 android:layout_width="match_parent"
+                 android:id="@+id/btnAddNewUser"
+                 android:text="إضافة المستخدم" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157EED"
+     android:orientation="vertical"
+     android:layoutDirection="rtl">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <LinearLayout
+         android:layout_height="match_parent"
+         android:layout_width="match_parent"
+         android:padding="24dp"
+         android:orientation="vertical">
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_marginBottom="24dp"
+             android:textSize="20sp"
+             android:textColor="@android:color/white"
+             android:text="خيارات إضافة الكروت"
+             android:textStyle="bold" />
+
+        <LinearLayout
+             android:layout_height="60dp"
+             android:layout_width="match_parent"
+             android:layout_marginBottom="16dp"
+             android:background="@drawable/btn_gradient_green"
+             android:gravity="center_vertical|center_horizontal"
+             android:clickable="true"
+             android:orientation="horizontal"
+             android:paddingHorizontal="16dp"
+             android:focusable="true"
+             android:id="@+id/btnAddSingleCard">
+
+            <ImageView
+                 android:layout_height="28dp"
+                 android:layout_width="28dp"
+                 android:src="@drawable/ic_add_circle"
+                 android:tint="@android:color/white" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:textSize="16sp"
+                 android:textColor="@android:color/white"
+                 android:layout_marginStart="12dp"
+                 android:text="إضافة بطاقة فقط"
+                 android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="60dp"
+             android:layout_width="match_parent"
+             android:layout_marginBottom="16dp"
+             android:background="@drawable/btn_gradient"
+             android:gravity="center_vertical|center_horizontal"
+             android:clickable="true"
+             android:orientation="horizontal"
+             android:paddingHorizontal="16dp"
+             android:focusable="true"
+             android:id="@+id/btnAddMultipleCards">
+
+            <ImageView
+                 android:layout_height="28dp"
+                 android:layout_width="28dp"
+                 android:src="@drawable/ic_layers"
+                 android:tint="@android:color/white" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:textSize="16sp"
+                 android:textColor="@android:color/white"
+                 android:layout_marginStart="12dp"
+                 android:text="إضافة عدة بطايق"
+                 android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+             android:layout_height="60dp"
+             android:layout_width="match_parent"
+             android:layout_marginBottom="16dp"
+             android:background="@drawable/btn_gradient_orange"
+             android:gravity="center_vertical|center_horizontal"
+             android:clickable="true"
+             android:orientation="horizontal"
+             android:paddingHorizontal="16dp"
+             android:focusable="true"
+             android:id="@+id/btnImportFromFile">
+
+            <ImageView
+                 android:layout_height="28dp"
+                 android:layout_width="28dp"
+                 android:src="@drawable/ic_file_upload"
+                 android:tint="@android:color/white" />
+
+            <TextView
+                 android:layout_height="wrap_content"
+                 android:layout_width="wrap_content"
+                 android:textSize="16sp"
+                 android:textColor="@android:color/white"
+                 android:layout_marginStart="12dp"
+                 android:text="استيراد من ملف"
+                 android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

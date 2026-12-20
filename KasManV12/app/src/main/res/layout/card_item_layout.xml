@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_height="70dp"
+     android:layout_width="185dp"
+     android:layout_margin="3dp"
+     app:cardElevation="4dp"
+     app:cardCornerRadius="10dp">
+
+    <RelativeLayout
+         android:layout_height="match_parent"
+         android:layout_width="match_parent"
+         android:id="@+id/cardLayout">
+
+        <ImageView
+             android:layout_height="match_parent"
+             android:layout_width="match_parent"
+             android:scaleType="centerCrop"
+             android:id="@+id/cardBackground" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:textSize="12sp"
+             android:layout_centerHorizontal="true"
+             android:textColor="#900900"
+             android:layout_marginTop="5dp"
+             android:layout_alignParentTop="true"
+             android:id="@+id/networkNameTextView"
+             android:text="سكاي نت"
+             android:textStyle="bold" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_marginEnd="10dp"
+             android:layout_centerVertical="true"
+             android:textSize="12sp"
+             android:layout_alignParentEnd="true"
+             android:textColor="#000000"
+             android:id="@+id/usernameLabel"
+             android:text="الرمز 👈"
+             android:textStyle="bold" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_toStartOf="@id/usernameLabel"
+             android:layout_marginEnd="10dp"
+             android:layout_centerVertical="true"
+             android:textSize="14sp"
+             android:textColor="#0033cc"
+             android:id="@+id/codeTextView"
+             android:text="w123456"
+             android:textStyle="bold" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_centerVertical="true"
+             android:textSize="12sp"
+             android:textColor="#000000"
+             android:layout_alignParentStart="true"
+             android:layout_marginStart="6dp"
+             android:id="@+id/durationTextView"
+             android:text="٧ يوم"
+             android:textStyle="bold" />
+
+        <TextView
+             android:layout_height="wrap_content"
+             android:layout_width="wrap_content"
+             android:layout_marginBottom="5dp"
+             android:textSize="10sp"
+             android:layout_centerHorizontal="true"
+             android:textColor="#000000"
+             android:layout_alignParentBottom="true"
+             android:id="@+id/infoTextView"
+             android:text="٥٠٠ ريال -- الحجم: ١ جيجا" />
+
+    </RelativeLayout>
+
+</androidx.cardview.widget.CardView>

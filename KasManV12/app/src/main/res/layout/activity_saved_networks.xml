@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_height="match_parent"
+     android:layout_width="match_parent"
+     android:background="#157eed"
+     android:orientation="vertical">
+
+    <include
+         layout="@layout/header_simple" />
+
+    <Button
+         android:layout_height="wrap_content"
+         android:layout_width="match_parent"
+         android:layout_margin="8dp"
+         android:id="@+id/btnAddNetwork"
+         android:text="إضافة شبكة جديدة" />
+
+    <androidx.recyclerview.widget.RecyclerView
+         android:layout_height="match_parent"
+         android:layout_width="match_parent"
+         android:padding="8dp"
+         android:id="@+id/recyclerViewNetworks" />
+
+</LinearLayout>

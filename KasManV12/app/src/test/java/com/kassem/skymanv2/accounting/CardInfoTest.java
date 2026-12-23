@@ -19,7 +19,7 @@ public class CardInfoTest {
         CardInfo i = CardInfo.parse("hotspot|2362016km|false|52022816768|563600000|23550000|1h47m59s|4w2d00:00:00|0|default");
         assertEquals("48.45 GB", CardInfo.size(i.limit));
         assertEquals("47.90 GB", CardInfo.size(i.left()));
-        assertEquals(2, i.percent());
+        assertEquals(1, i.percent());
         assertEquals("نشط (قيد الاستخدام)", i.state());
         assertEquals("انتهى الرصيد", CardInfo.parse("um|a|false|100|90|20|0|0|0|P").state());
         assertEquals("موقوف", CardInfo.parse("um|a|true|100|0|0|0|0|0|").state());

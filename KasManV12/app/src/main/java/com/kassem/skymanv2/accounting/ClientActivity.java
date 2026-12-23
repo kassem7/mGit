@@ -60,7 +60,8 @@ public class ClientActivity extends AppCompatActivity {
         number.setSingleLine(true);
         number.setText(Session.me.card);
         number.setContentDescription("رقم الكرت");
-        number.setTextSize(17);
+        number.setTextSize(18);
+        number.setTypeface(null, android.graphics.Typeface.BOLD);
         number.setTextColor(INK);
         number.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         number.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -75,6 +76,8 @@ public class ClientActivity extends AppCompatActivity {
             if (mine()) ask(); else Ui.toast(this, "هذا الكرت غير مرتبط بحسابك. تأكد من الرقم أو راجع المدير.");
         });
         go.setBackground(box(INDIGO, 0, 16));
+        go.setTextSize(16);
+        go.setTypeface(null, android.graphics.Typeface.BOLD);
         LinearLayout line = new LinearLayout(this);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(0, dp(10), 0, dp(8));
@@ -97,6 +100,9 @@ public class ClientActivity extends AppCompatActivity {
                     startActivity(new Intent(this, AccountLoginActivity.class));
                     finish();
                 })));
+        TextView version = Ui.text(this, "الإصدار " + com.kassem.skymanv2.BuildConfig.VERSION_NAME, 12, SLATE, false);
+        version.setGravity(Gravity.CENTER);
+        body.addView(version);
         Session.watch(refresh);
         reg = Fire.db().collection("ops").whereEqualTo("account", Session.me.id).addSnapshotListener((x, e) -> {
             if (x == null) return;
@@ -114,7 +120,13 @@ public class ClientActivity extends AppCompatActivity {
             open = now;
             if (filled && Session.on()) ask(); else render();
         });
-        cardReg = card().addSnapshotListener((d, e) -> { if (d != null) { answer = d; render(); } });
+        cardReg = card().addSnapshotListener((d, e) -> {
+            if (d == null || !Session.on()) return;
+            boolean first = answer == null;
+            answer = d;
+            // أول فتح للتطبيق: نجلب التفاصيل دون انتظار ضغطة
+            if (first && d.getString("data") == null && mine()) ask(); else render();
+        });
         Books.onError = m -> Ui.toast(getApplicationContext(), m);
         render();
     }
@@ -362,6 +374,8 @@ public class ClientActivity extends AppCompatActivity {
         x.addView(ltr(av, 16, ac));
         y.addView(Ui.text(this, b, 12, 0xFFCBD5E1, false));
         y.addView(bv.startsWith("يوزر") || bv.startsWith("هوت") ? Ui.text(this, bv, 16, bc, true) : ltr(bv, 16, bc));
+        // العمود الثاني يلتصق بالحافة اليسرى
+        for (int k = 0; k < y.getChildCount(); k++) ((TextView) y.getChildAt(k)).setGravity(Gravity.LEFT);
         r.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(y, new LinearLayout.LayoutParams(0, -2, 1));
         return r;

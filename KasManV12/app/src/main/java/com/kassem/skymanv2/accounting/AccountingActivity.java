@@ -90,6 +90,7 @@ public class AccountingActivity extends AppCompatActivity {
 
     private void render() {
         if (!Session.isManager()) return;
+        offerUpdate();
         if (tab == 3 && list != null && list.isAttachedToWindow()) { fillOps(); return; } // لا نفقد مربع البحث أثناء الكتابة
         body.removeAllViews();
         list = null;
@@ -182,7 +183,7 @@ public class AccountingActivity extends AppCompatActivity {
         new AlertDialog.Builder(this).setTitle("على أي راوتر؟").setItems(nets, (d, w) -> new AlertDialog.Builder(this).setTitle(nets[w])
                 .setItems(new String[]{"تثبيت السكربت وتشغيله الآن", "إيقاف السكربت وحذفه من الراوتر"}, (d2, x) -> {
                     if (x == 0) Ui.confirm(this, "تثبيت السكربت", "يُحفظ في الراوتر باسم " + RouterSetup.NAME + " داخل System > Scripts، ويعمل تلقائياً كل "
-                            + "30 ثانية لينفذ طلبات تعبئة العملاء حتى لو كان هاتفك مغلقاً.", "تثبيت", () -> router(nets[w], r -> installScript(nets[w], r)));
+                            + "15 ثانية لينفذ طلبات تعبئة العملاء ويرد على استعلاماتهم حتى لو كان هاتفك مغلقاً.", "تثبيت", () -> router(nets[w], r -> installScript(nets[w], r)));
                     else Ui.confirm(this, "حذف السكربت", "لن ينفذ الراوتر طلبات العملاء بعد ذلك.", "حذف", () -> router(nets[w], r -> {
                         RouterSetup.remove(r);
                         r.close();
@@ -190,6 +191,20 @@ public class AccountingActivity extends AppCompatActivity {
                         result("حُذف السكربت من الراوتر.");
                     }));
                 }).show()).show();
+    }
+
+    private boolean offered;
+
+    /** سكربت أقدم من التطبيق لا يعرف الطلبات الجديدة: نعرض تحديثه مرة عند فتح الشاشة. */
+    private void offerUpdate() {
+        if (offered || isFinishing()) return;
+        for (Acc a : Session.accounts.values()) {
+            if (!a.role.equals(Ledger.ROUTER) || !a.active || a.script >= RouterScript.VERSION || RouterOps.network(this, a.network) == null) continue;
+            offered = true;
+            Ui.confirm(this, "تحديث سكربت الراوتر", "السكربت المثبت على «" + a.network + "» قديم ولا يرد على استعلام العملاء عن كروتهم.\nحدّثه الآن وأنت متصل بالراوتر.",
+                    "تحديث الآن", () -> router(a.network, r -> installScript(a.network, r)));
+            return;
+        }
     }
 
     private interface OnRouter { void run(RawApi r) throws Exception; }
@@ -263,6 +278,7 @@ public class AccountingActivity extends AppCompatActivity {
                             try {
                                 String s = RouterSetup.install(r, RouterScript.build(Fire.projectId(), Fire.apiKey(), Fire.mail(user), pass, net, v7));
                                 progress(null);
+                                if (s.startsWith("ok")) Fire.db().document("accounts/" + (known == null ? uid : known.id)).update("script", RouterScript.VERSION);
                                 result(s.startsWith("ok") ? "✅ السكربت يعمل على الراوتر ووصل إلى قاعدة البيانات.\nطلبات منفذة الآن: " + s.substring(2).trim()
                                         : "ثُبّت السكربت لكنه لم يصل إلى قاعدة البيانات (" + s + ").\nتأكد أن الراوتر متصل بالإنترنت وأن DNS والوقت فيه صحيحان. سيعيد المحاولة تلقائياً.");
                             } catch (Exception e) { fail(e); } finally { r.close(); }

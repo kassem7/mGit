@@ -1,6 +1,6 @@
 package com.kassem.skymanv2.accounting;
 
-/** يولد سكربت RouterOS يسحب طلبات العملاء من Firebase كل نصف دقيقة وينفذها على الراوتر نفسه. */
+/** يولد سكربت RouterOS يسحب طلبات العملاء من Firebase كل بضع ثوانٍ وينفذها على الراوتر نفسه. */
 public final class RouterScript {
     private RouterScript() {}
 
@@ -83,6 +83,10 @@ public final class RouterScript {
 
     /** متغير على الراوتر يكتب فيه السكربت نتيجة آخر تشغيل، ليقرأها التطبيق. */
     static final String STATUS = "kasmanStatus";
+    /** يُزاد مع كل تغيير في السكربت، فيعرض تطبيق المدير تحديثه على الراوترات القديمة. */
+    static final int VERSION = 3;
+    /** رمز الدخول محفوظ في الراوتر 50 دقيقة، فلا يسجل الدخول من جديد في كل مرة. */
+    static final String[] GLOBALS = {STATUS, "kasmanToken", "kasmanSince"};
     /** أقصى عدد طلبات في التشغيل الواحد. */
     private static final int BATCH = 20;
 
@@ -103,6 +107,8 @@ public final class RouterScript {
                 + "/tool user-manager user create-and-activate-profile \\$u customer=\\$cu profile=\\\"$prof\\\"; /tool user-manager user reset-counters \\$u\"";
         return "# KasMan customer refills. Installed and updated by the app, do not edit.\n"
                 + ":global " + STATUS + "\n"
+                + ":global kasmanToken\n"
+                + ":global kasmanSince\n"
                 + ":if ([:len [/system script job find script=\"" + RouterSetup.NAME + "\"]] > 1) do={ :error \"busy\" }\n"
                 + ":local post do={\n"
                 + "  :local h \"Content-Type: application/json\"\n"
@@ -126,8 +132,16 @@ public final class RouterScript {
                 + "  :local u \"" + auth + key + "\"\n"
                 + "  :local b \"" + q(loginBody(mail, pass)) + "\"\n"
                 + "  :local ask \"" + q(queryBody(network)) + "\"\n"
-                + "  :local json [$post url=$u body=$b]\n"
-                + "  :local tk [$val json=$json key=\"idToken\"]\n"
+                + "  :local json \"\"\n"
+                + "  :local tk \"\"\n"
+                + "  :local now [/system resource get uptime]\n"
+                + "  :if (([:len $kasmanToken] > 0) && ([:typeof $kasmanSince] = \"time\")) do={ :if (($now - $kasmanSince) < 50m) do={ :set tk $kasmanToken } }\n"
+                + "  :if ([:len $tk] = 0) do={\n"
+                + "    :set json [$post url=$u body=$b]\n"
+                + "    :set tk [$val json=$json key=\"idToken\"]\n"
+                + "    :set kasmanToken $tk\n"
+                + "    :set kasmanSince $now\n"
+                + "  }\n"
                 + "  :local more true\n"
                 + "  :while ($more && $n < " + BATCH + ") do={\n"
                 + "    :set step \"query\"\n"
@@ -219,6 +233,6 @@ public final class RouterScript {
                 + "    }\n"
                 + "  }\n"
                 + "  :set " + STATUS + " (\"ok \" . $n)\n"
-                + "} on-error={ :set " + STATUS + " (\"error \" . $step) }\n";
+                + "} on-error={ :set kasmanToken \"\"; :set " + STATUS + " (\"error \" . $step) }\n";
     }
 }

@@ -180,7 +180,7 @@ public class ClientActivity extends AppCompatActivity {
         if (i != null && !(i.card.equals(me.card) && i.svc.equals(service()))) i = null;
         String msg = !failed.isEmpty() ? failed
                 : noReply ? "لم يصل رد من الراوتر. حاول بعد قليل أو راجع المدير."
-                : waiting ? "⏳ جاري جلب بيانات الكرت من الراوتر... قد يستغرق نصف دقيقة"
+                : waiting ? "⏳ جاري جلب بيانات الكرت من الراوتر... قد يستغرق ثواني"
                 : i == null && CardInfo.NONE.equals(data) && askedAt > 0 ? "لم نجد هذا الكرت على الراوتر. جرّب نوعاً آخر أو راجع المدير." : "";
         if (!msg.isEmpty()) {
             LinearLayout n = panel(Color.WHITE, 0xFFE2E8F0);

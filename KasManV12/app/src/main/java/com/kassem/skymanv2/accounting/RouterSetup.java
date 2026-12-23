@@ -8,7 +8,7 @@ import java.util.Map;
 final class RouterSetup {
     private RouterSetup() {}
 
-    static final String NAME = "kasman-refill", EVERY = "30s";
+    static final String NAME = "kasman-refill", EVERY = "15s";
     private static final String POLICY = "=policy=ftp,read,write,policy,test";
 
     static boolean v7(RawApi r) throws IOException {
@@ -20,15 +20,23 @@ final class RouterSetup {
     static String install(RawApi r, String source) throws IOException {
         put(r, "/system/script", "=source=" + source, POLICY);
         // نمسح الحالة القديمة حتى لا نقرأ نتيجة نسخة سابقة
-        for (Map<String, String> m : status(r)) r.call("/system/script/environment/remove", "=.id=" + m.get(".id"));
+        forget(r);
         // المجدول يشغله خلال ثوانٍ، ثم نعيده إلى الفترة المعتادة بعد أول نتيجة
         schedule(r, "3s");
         try {
-            for (long end = System.currentTimeMillis() + 45_000; System.currentTimeMillis() < end; ) {
+            String last = "";
+            long end = System.currentTimeMillis() + 45_000;
+            while (System.currentTimeMillis() < end) {
                 Thread.sleep(1500);
-                for (Map<String, String> m : status(r)) if (!m.getOrDefault("value", "").isEmpty()) return m.get("value");
+                for (Map<String, String> m : status(r)) {
+                    String s = m.getOrDefault("value", "");
+                    if (s.startsWith("ok")) return s;
+                    // خطأ أول مرة قد يكون من نسخة كانت تعمل أثناء التحديث؛ ننتظر محاولة ثانية
+                    if (!s.isEmpty() && last.isEmpty()) end = Math.min(end, System.currentTimeMillis() + 15_000);
+                    last = s;
+                }
             }
-            return "";
+            return last;
         } catch (InterruptedException e) { throw new IOException(e); }
         finally { schedule(r, EVERY); }
     }
@@ -40,6 +48,12 @@ final class RouterSetup {
     static void remove(RawApi r) throws IOException {
         for (String path : new String[]{"/system/scheduler", "/system/script"})
             for (Map<String, String> m : r.call(path + "/print", "=.proplist=.id", "?name=" + NAME)) r.call(path + "/remove", "=.id=" + m.get(".id"));
+        forget(r);
+    }
+
+    private static void forget(RawApi r) throws IOException {
+        for (String g : RouterScript.GLOBALS)
+            for (Map<String, String> m : r.call("/system/script/environment/print", "=.proplist=.id", "?name=" + g)) r.call("/system/script/environment/remove", "=.id=" + m.get(".id"));
     }
 
     private static List<Map<String, String>> status(RawApi r) throws IOException {

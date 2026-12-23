@@ -35,7 +35,7 @@ public class Pkg {
     public String label() { return name + " — " + Ledger.money(price); }
 
     public static List<Pkg> defaults() {
-        long[][] d = {{2, 500}, {4, 1000}, {8, 2000}, {12, 3000}, {24, 6000}, {36, 10000}, {48, 12000}};
+        long[][] d = {{2, 500}, {4, 1000}, {8, 2000}, {12, 3000}, {24, 6000}, {36, 9000}, {40, 10000}, {48, 12000}};
         List<Pkg> l = new ArrayList<>();
         for (long[] x : d) {
             Pkg p = new Pkg();

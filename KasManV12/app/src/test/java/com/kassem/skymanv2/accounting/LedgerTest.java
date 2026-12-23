@@ -50,11 +50,11 @@ public class LedgerTest {
     }
 
     @Test public void requestedPackages() {
-        long[] prices = {500, 1000, 2000, 3000, 6000, 10000, 12000};
-        String[] gb = {"2", "4", "8", "12", "24", "36", "48"};
+        long[] prices = {500, 1000, 2000, 3000, 6000, 9000, 10000, 12000};
+        String[] gb = {"2", "4", "8", "12", "24", "36", "40", "48"};
         List<Pkg> l = Pkg.defaults();
-        assertEquals(7, l.size());
-        for (int i = 0; i < 7; i++) { assertEquals(prices[i], l.get(i).price); assertEquals(gb[i], l.get(i).gb()); }
+        assertEquals(8, l.size());
+        for (int i = 0; i < 8; i++) { assertEquals(prices[i], l.get(i).price); assertEquals(gb[i], l.get(i).gb()); }
     }
 
     @Test public void refillKeepsRemaining() {

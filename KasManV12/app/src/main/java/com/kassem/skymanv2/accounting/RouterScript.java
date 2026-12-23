@@ -35,7 +35,51 @@ public final class RouterScript {
                 + "\"updateMask\":{\"fieldPaths\":[\"status\",\"executor\"]},\"currentDocument\":{\"exists\":true}}]}";
     }
 
-    private static String q(String s) { return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$"); }
+    /** طلبات الاستعلام عن الكروت. */
+    static String askBody(String network) {
+        return "{\"structuredQuery\":{\"from\":[{\"collectionId\":\"cards\"}],\"where\":{\"compositeFilter\":{\"op\":\"AND\",\"filters\":["
+                + eq("network", ascii(network)) + "," + eq("status", "ask") + "]}},\"limit\":1}}";
+    }
+
+    /** DOC و DATA يستبدلهما السكربت. */
+    static String infoBody() {
+        return "{\"writes\":[{\"update\":{\"name\":\"DOC\",\"fields\":{\"status\":{\"stringValue\":\"ok\"},\"data\":{\"stringValue\":\"DATA\"}}},"
+                + "\"updateMask\":{\"fieldPaths\":[\"status\",\"data\"]},\"updateTransforms\":[{\"fieldPath\":\"at\",\"setToServerValue\":\"REQUEST_TIME\"}],\"currentDocument\":{\"exists\":true}}]}";
+    }
+
+    /** يعيد تفاصيل كرت يوزر منجر من الإصدار 7. يحسب الجلسات منذ بدء الباقة الحالية فقط، كما يفعل اليوزر منجر نفسه. */
+    private static final String UM7 = ":local u [/user-manager user find name=$card]\n" +
+            ":if ([:len $u] = 0) do={ :return \"\" }\n" +
+            ":local a \"\"\n" +
+            ":foreach x in=[/user-manager user-profile find user=$card] do={ :if (([:len $a] = 0) || ([/user-manager user-profile get $x state] = \"running-active\")) do={ :set a $x } }\n" +
+            ":local p \"\"\n" +
+            ":local lim 0\n" +
+            ":local lt 0s\n" +
+            ":local all 1\n" +
+            ":local since 0s\n" +
+            ":if ([:len $a] > 0) do={\n" +
+            ":set p [/user-manager user-profile get $a profile]\n" +
+            ":foreach l in=[/user-manager profile-limitation find profile=$p] do={ :local k [/user-manager limitation find name=[/user-manager profile-limitation get $l limitation]]; :set lim [/user-manager limitation get $k transfer-limit]; :set lt [/user-manager limitation get $k uptime-limit] }\n" +
+            ":do { :set since ([:totime [/user-manager user-profile get $a end-time]] - [/user-manager profile get [find name=$p] validity]); :if ([:typeof $since] = \"time\") do={ :set all 0 } } on-error={}\n" +
+            "}\n" +
+            ":local dn 0\n" +
+            ":local up 0\n" +
+            ":local t 0s\n" +
+            ":foreach s in=[/user-manager session find user=$card] do={\n" +
+            ":local ok true\n" +
+            ":if ($all = 0) do={ :set ok ([:totime [/user-manager session get $s started]] >= $since) }\n" +
+            ":if ($ok) do={ :set dn ($dn + [/user-manager session get $s download]); :set up ($up + [/user-manager session get $s upload]); :set t ($t + [/user-manager session get $s uptime]) } }\n" +
+            ":return ([/user-manager user get $u disabled] . \"|\" . $lim . \"|\" . $dn . \"|\" . $up . \"|\" . $t . \"|\" . $lt . \"|\" . $all . \"|\" . $p)";
+    private static final String UM6 = ":local u [/tool user-manager user find username=$card]\n" +
+            ":if ([:len $u] = 0) do={ :return \"\" }\n" +
+            ":local g do={ :local r 0; :do { :set r [/tool user-manager user get $u $k] } on-error={}; :if ([:len $r] = 0) do={ :set r 0 }; :return $r }\n" +
+            ":local p [$g u=$u k=\"actual-profile\"]\n" +
+            ":local lim 0\n" +
+            ":local lt 0s\n" +
+            ":foreach l in=[/tool user-manager profile profile-limitation find profile=$p] do={ :local k [/tool user-manager profile limitation find name=[/tool user-manager profile profile-limitation get $l limitation]]; :set lim [/tool user-manager profile limitation get $k transfer-limit]; :set lt [/tool user-manager profile limitation get $k uptime-limit] }\n" +
+            ":return ([/tool user-manager user get $u disabled] . \"|\" . $lim . \"|\" . [$g u=$u k=\"download-used\"] . \"|\" . [$g u=$u k=\"upload-used\"] . \"|\" . [$g u=$u k=\"uptime-used\"] . \"|\" . $lt . \"|0|\" . $p)";
+
+    private static String q(String s) { return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n"); }
 
     /** متغير على الراوتر يكتب فيه السكربت نتيجة آخر تشغيل، ليقرأها التطبيق. */
     static final String STATUS = "kasmanStatus";
@@ -50,6 +94,8 @@ public final class RouterScript {
         String docs = store + "projects/" + project + "/databases/(default)/documents";
         String[] c = commitBody().split("DOC|STATE");
         String commit = "\"" + q(c[0]) + "\" . $doc . \"" + q(c[1]) + "\" . $state . \"" + q(c[2]) + "\"";
+        String[] f = infoBody().split("DOC|DATA");
+        String info = "\"" + q(f[0]) + "\" . $doc . \"" + q(f[1]) + "\" . $data . \"" + q(f[2]) + "\"";
         String umFind = v7 ? "/user-manager user find name=" : "/tool user-manager user find username=";
         String umRun = v7
                 ? "\":local old [/user-manager user-profile find user=\\\"$card\\\"]; /user-manager user-profile add user=\\\"$card\\\" profile=\\\"$prof\\\"; /user-manager user-profile remove \\$old\""
@@ -128,6 +174,47 @@ public final class RouterScript {
                 + "          :set b (" + commit + ")\n"
                 + "          :set json [$post token=$tk url=$u body=$b]\n"
                 + "        }\n"
+                + "      }\n"
+                + "    }\n"
+                + "  }\n"
+                // الاستعلامات بعد التعبئة، حتى يرى العميل رصيده الجديد
+                + "  :set step \"info\"\n"
+                + "  :set ask \"" + q(askBody(network)) + "\"\n"
+                + "  :set more true\n"
+                + "  :local i 0\n"
+                + "  :while ($more && $i < " + BATCH + ") do={\n"
+                + "    :set u \"" + docs + ":runQuery\"\n"
+                + "    :set json [$post token=$tk url=$u body=$ask]\n"
+                + "    :if ([:typeof [:find $json \"\\\"fields\\\"\"]] = \"nil\") do={ :set more false } else={\n"
+                + "      :set i ($i + 1)\n"
+                + "      :local doc [$val json=$json key=\"name\"]\n"
+                + "      :local card [$val json=$json key=\"card\" wrapped=\"yes\"]\n"
+                + "      :local svc [$val json=$json key=\"svc\" wrapped=\"yes\"]\n"
+                + "      :local r \"\"\n"
+                + "      :do {\n"
+                + "        :if ($svc = \"um\") do={\n"
+                + "          :local f [:parse \"" + q(v7 ? UM7 : UM6) + "\"]\n"
+                + "          :set r [$f card=$card]\n"
+                + "        } else={\n"
+                + "          :local id [/ip hotspot user find name=$card]\n"
+                + "          :if ([:len $id] > 0) do={\n"
+                + "            :set r ([/ip hotspot user get $id disabled] . \"|\" . [:tonum [/ip hotspot user get $id limit-bytes-total]] . \"|\" . [/ip hotspot user get $id bytes-out] . \"|\" . [/ip hotspot user get $id bytes-in] . \"|\" . [/ip hotspot user get $id uptime] . \"|\" . [/ip hotspot user get $id limit-uptime] . \"|0|\" . [/ip hotspot user get $id profile])\n"
+                + "          }\n"
+                + "        }\n"
+                + "      } on-error={ :log warning (\"kasman: cannot read card \" . $card) }\n"
+                + "      :local data \"" + CardInfo.NONE + "\"\n"
+                + "      :if ([:len $r] > 0) do={ :set data ($svc . \"|\" . $card . \"|\" . $r) }\n"
+                + "      :set u \"" + docs + ":commit\"\n"
+                + "      :do {\n"
+                + "        :set b (" + info + ")\n"
+                + "        :set json [$post token=$tk url=$u body=$b]\n"
+                + "      } on-error={\n"
+                + "        # a profile name that is not valid text must not block the answer\n"
+                + "        :local cut 0\n"
+                + "        :for x from=0 to=([:len $data] - 1) do={ :if ([:pick $data $x] = \"|\") do={ :set cut ($x + 1) } }\n"
+                + "        :set data [:pick $data 0 $cut]\n"
+                + "        :set b (" + info + ")\n"
+                + "        :set json [$post token=$tk url=$u body=$b]\n"
                 + "      }\n"
                 + "    }\n"
                 + "  }\n"

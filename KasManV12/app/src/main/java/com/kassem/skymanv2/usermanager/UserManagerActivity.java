@@ -179,8 +179,15 @@ public class UserManagerActivity extends AppCompatActivity {
                 for (Map<String, String> m : RouterSockets.print(connection, limits + "/profile-limitation/print", "profile,limitation"))
                     profileLimit.put(m.get("profile"), m.get("limitation"));
                 if (isVersion7) {
-                    for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/user-profile/print", "user,profile"))
+                    Map<String, String> validity = new HashMap<>();
+                    for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/profile/print", "name,validity"))
+                        validity.put(m.get("name"), m.get("validity"));
+                    started.clear();
+                    for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/user-profile/print", "user,profile,state,end-time")) {
+                        if (userProfile.containsKey(m.get("user")) && !"running-active".equals(m.get("state"))) continue;
                         userProfile.put(m.get("user"), m.get("profile"));
+                        started.put(m.get("user"), com.kassem.skymanv2.accounting.RouterOps.started(m.get("end-time"), validity.get(m.get("profile"))));
+                    }
                 }
                 Function<List<Map<String, String>>, List<Row>> toRows = rows -> {
                     List<Row> list = new ArrayList<>(rows.size());
@@ -245,14 +252,19 @@ public class UserManagerActivity extends AppCompatActivity {
         }).start();
     }
 
+    /** متى بدأت باقة كل كرت: اليوزر منجر 7 لا يحسب الجلسات التي قبلها، فالكرت المجدد ليس منتهياً. */
+    private final Map<String, Long> started = new java.util.concurrent.ConcurrentHashMap<>();
+
     private void loadSessions(int seq, List<Row> list) {
         Map<String, long[]> usage = new HashMap<>(); // المستخدم ← {بايت، ثوانٍ}
         String error = null;
         try {
             // الإصدار 6 يعطي الاستهلاك مع الكرت، فنحتاج المتصلين الآن فقط
             for (Map<String, String> s : isVersion7
-                    ? RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime")
+                    ? RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime,started")
                     : RouterSockets.print(connection, "/tool/user-manager/session/print where active=true", "user")) {
+                Long since = started.get(s.get("user"));
+                if (isVersion7 && since != null && since > 0 && com.kassem.skymanv2.accounting.RouterOps.epoch(s.get("started")) < since) continue;
                 long[] u = usage.computeIfAbsent(s.get("user"), k -> new long[2]);
                 u[0] += parseMikrotikBytes(s.get("download")) + parseMikrotikBytes(s.get("upload"));
                 u[1] += parseMikrotikTimeToSeconds(s.get("uptime"));

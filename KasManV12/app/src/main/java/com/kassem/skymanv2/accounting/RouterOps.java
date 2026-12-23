@@ -95,6 +95,59 @@ public final class RouterOps {
         catch (Exception e) { if (!rejected(e)) throw e; return false; }
     }
 
+    /** تفاصيل الكرت بصيغة CardInfo، أو CardInfo.NONE إن لم يوجد. نفس حساب سكربت الراوتر. */
+    static String info(ApiConnection c, String svc, String card) throws Exception {
+        try {
+            if (!"um".equals(svc)) {
+                Map<String, String> u = find(c, "/ip/hotspot/user", "name", card);
+                return CardInfo.join(svc, card, u.get("disabled"), num(u.get("limit-bytes-total")), num(u.get("bytes-out")), num(u.get("bytes-in")),
+                        CardInfo.seconds(u.get("uptime")), CardInfo.seconds(u.get("limit-uptime")), false, clean(u.get("profile")));
+            }
+            boolean v7 = isV7(c);
+            Map<String, String> u = v7 ? find(c, "/user-manager/user", "name", card) : find(c, "/tool/user-manager/user", "username", card);
+            String profile = v7 ? "" : clean(u.get("actual-profile"));
+            long down = num(u.get("download-used")), up = num(u.get("upload-used")), sec = CardInfo.seconds(u.get("uptime-used")), since = 0;
+            if (v7) {
+                Map<String, String> a = null;
+                for (Map<String, String> m : c.execute("/user-manager/user-profile/print where user=\"" + card + "\""))
+                    if (a == null || "running-active".equals(m.get("state"))) a = m;
+                if (a != null) {
+                    profile = clean(a.get("profile"));
+                    for (Map<String, String> p : c.execute("/user-manager/profile/print"))
+                        if (profile.equals(p.get("name"))) since = started(a.get("end-time"), p.get("validity"));
+                }
+                for (Map<String, String> s : c.execute("/user-manager/session/print where user=\"" + card + "\"")) {
+                    if (since > 0 && epoch(s.get("started")) < since) continue;
+                    down += num(s.get("download")); up += num(s.get("upload")); sec += CardInfo.seconds(s.get("uptime"));
+                }
+            }
+            long limit = 0, max = 0;
+            String base = v7 ? "/user-manager" : "/tool/user-manager/profile";
+            for (Map<String, String> l : c.execute(base + "/profile-limitation/print")) {
+                if (profile.isEmpty() || !profile.equals(l.get("profile"))) continue;
+                for (Map<String, String> k : c.execute(base + "/limitation/print")) if (k.get("name").equals(l.get("limitation"))) {
+                    limit = num(k.get("transfer-limit")); max = CardInfo.seconds(k.get("uptime-limit"));
+                }
+            }
+            return CardInfo.join(svc, card, u.get("disabled"), limit, down, up, sec, max, v7 && since == 0 && !profile.isEmpty(), profile);
+        } catch (NoCard e) { return CardInfo.NONE; }
+    }
+
+    private static String clean(String s) { return s == null ? "" : s; }
+
+    /** تاريخ الإصدار 7 مثل 2026-12-23 19:53:10، أو 0 إن لم يكن تاريخاً. */
+    public static long epoch(String s) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        try { return f.parse(s).getTime(); } catch (Exception e) { return 0; }
+    }
+
+    /** متى بدأت الباقة الحالية في الإصدار 7: نهايتها ناقص مدتها. 0 إن كانت بلا مدة. */
+    public static long started(String end, String validity) {
+        long e = epoch(end), v = CardInfo.seconds(validity) * 1000;
+        return e == 0 || v == 0 ? 0 : e - v;
+    }
+
     private static void refillUm(ApiConnection c, String card, String profile) throws Exception {
         boolean v7 = isV7(c);
         Map<String, String> u = v7 ? find(c, "/user-manager/user", "name", card) : find(c, "/tool/user-manager/user", "username", card);

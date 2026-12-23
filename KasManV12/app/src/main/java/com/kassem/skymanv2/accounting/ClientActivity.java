@@ -1,44 +1,96 @@
 package com.kassem.skymanv2.accounting;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.SetOptions;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-/** شاشة العميل: يبحث عن كرته ويعبئه فقط. */
+/** شاشة العميل: يستعلم عن كرته ويعبئه فقط. */
 public class ClientActivity extends AppCompatActivity {
-    private LinearLayout top, result, history;
-    private boolean found;
+    private static final int INK = 0xFF0F172A, SLATE = 0xFF64748B, INDIGO = 0xFF3B3FCF, PRICE = 0xFF3730A3, PANEL = 0xFFEEF1F9;
+    private static final long WAIT_MS = 90_000;
+    /** حجم الباقة ← وصفها ولونها. */
+    private static final Object[][] TAGS = {
+            {2, "سريعة", 0xFF0EA5E9}, {4, "اقتصادية", 0xFF0D9488}, {8, "شائعة", 0xFF2563EB}, {12, "أسبوعية", 0xFF4F46E5},
+            {24, "وفيرة", 0xFF7C3AED}, {36, "عائلية", 0xFF9333EA}, {40, "ممتازة", 0xFFD97706}, {48, "أكبر باقة", 0xFF059669}};
+
+    private LinearLayout details, packs, account, history, chips;
+    private EditText number;
+    private String svc = ""; // فارغ = تلقائي حسب الحساب
     private List<Op> ops = new ArrayList<>();
-    private ListenerRegistration reg;
-    private final Runnable refresh = this::render;
+    private Set<String> open = new HashSet<>();
+    private DocumentSnapshot answer;
+    private long askedAt;
+    private String failed = "";
+    private ListenerRegistration reg, cardReg;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable refresh = this::render, late = this::render;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (!Session.on()) return;
         LinearLayout body = Ui.screen(this, "تعبئة كرتي");
-        top = Ui.column(this);
-        body.addView(top);
-        LinearLayout s = Ui.card(this);
-        EditText q = Ui.field(s, "رقم الكرت", "", Ui.TEXT);
-        s.addView(Ui.button(this, "بحث", Ui.BLUE, v -> {
-            found = Ui.val(q).equals(Session.me.card);
-            if (!found) Ui.toast(this, "هذا الكرت غير مرتبط بحسابك. تأكد من الرقم أو راجع المدير.");
-            render();
-        }));
+
+        LinearLayout s = panel(PANEL, 0xFFE2E8F0);
+        s.addView(Ui.text(this, "أدخل رقم كرتك للاستعلام والتعبئة", 16, INK, true));
+        number = new EditText(this);
+        number.setInputType(Ui.TEXT);
+        number.setSingleLine(true);
+        number.setText(Session.me.card);
+        number.setContentDescription("رقم الكرت");
+        number.setTextSize(17);
+        number.setTextColor(INK);
+        number.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        number.setTextDirection(View.TEXT_DIRECTION_LTR);
+        number.setBackground(box(Color.WHITE, 0xFFE2E8F0, 26));
+        number.setPadding(dp(16), dp(12), dp(16), dp(12));
+        number.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int x, int y, int z) {}
+            @Override public void onTextChanged(CharSequence c, int x, int y, int z) {}
+            @Override public void afterTextChanged(android.text.Editable e) { render(); }
+        });
+        Button go = Ui.button(this, "استعلام", INDIGO, v -> {
+            if (mine()) ask(); else Ui.toast(this, "هذا الكرت غير مرتبط بحسابك. تأكد من الرقم أو راجع المدير.");
+        });
+        go.setBackground(box(INDIGO, 0, 16));
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(0, dp(10), 0, dp(8));
+        line.addView(number, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(dp(104), dp(50));
+        gp.setMarginStart(dp(8));
+        line.addView(go, gp);
+        s.addView(line);
+        chips = new LinearLayout(this);
+        s.addView(chips);
         body.addView(s);
-        result = Ui.column(this);
-        body.addView(result);
-        history = Ui.column(this);
-        body.addView(history);
+
+        body.addView(details = Ui.column(this));
+        body.addView(packs = Ui.column(this));
+        body.addView(account = Ui.column(this));
+        body.addView(history = Ui.column(this));
         body.addView(Ui.button(this, "تسجيل الخروج", Ui.GREY, v -> Ui.confirm(this, "تسجيل الخروج",
                 "الدخول مرة أخرى يحتاج إنترنت.", "خروج", () -> {
                     Session.signOut(this);
@@ -52,42 +104,208 @@ public class ClientActivity extends AppCompatActivity {
             for (DocumentSnapshot d : x.getDocuments()) l.add(Op.from(d.getId(), d.getData()));
             l.sort((m, n) -> Long.compare(n.at, m.at));
             ops = l;
-            render();
+            // بعد اكتمال تعبئة نحدّث تفاصيل الكرت من تلقاء أنفسنا
+            Set<String> now = new HashSet<>();
+            boolean filled = false;
+            for (Op o : l) {
+                if (o.status.equals(Ledger.PENDING) || o.status.equals(Ledger.RUNNING)) now.add(o.id);
+                else filled |= open.contains(o.id) && o.status.equals(Ledger.DONE);
+            }
+            open = now;
+            if (filled && Session.on()) ask(); else render();
         });
+        cardReg = card().addSnapshotListener((d, e) -> { if (d != null) { answer = d; render(); } });
         Books.onError = m -> Ui.toast(getApplicationContext(), m);
+        render();
+    }
+
+    private com.google.firebase.firestore.DocumentReference card() { return Fire.db().document("cards/" + Session.me.id); }
+
+    private boolean mine() { return Ui.val(number).equals(Session.me.card) && !Session.me.card.isEmpty(); }
+
+    private String service() { return svc.isEmpty() ? Session.me.svc : svc; }
+
+    /** يرسل طلب استعلام، فيرد عليه الراوتر أو جهاز المدير. */
+    private void ask() {
+        Map<String, Object> m = new HashMap<>();
+        m.put("network", Session.me.network); m.put("card", Session.me.card); m.put("svc", service());
+        m.put("status", "ask"); m.put("askedAt", FieldValue.serverTimestamp());
+        askedAt = System.currentTimeMillis();
+        failed = "";
+        card().set(m, SetOptions.merge()).addOnFailureListener(e -> { failed = "تعذر إرسال الاستعلام: " + e.getMessage(); askedAt = 0; render(); });
+        main.removeCallbacks(late);
+        main.postDelayed(late, WAIT_MS + 500);
         render();
     }
 
     private void render() {
         if (!Session.on()) return;
         Acc me = Session.me;
-        top.removeAllViews();
-        top.addView(Ui.stat(this, me.name, Ledger.balanceText(me.balance), Ui.balanceColor(me.balance)));
-        long left = Math.max(0, Ledger.available(me.balance, me.creditLimit));
-        top.addView(Ui.text(this, "المتاح للتعبئة: " + Ledger.money(left), 14, Ui.GREY, false));
-
-        result.removeAllViews();
-        if (found) {
-            LinearLayout c = Ui.card(this);
-            c.addView(Ui.text(this, "الكرت: " + me.card, 18, Ui.BLUE, true));
-            boolean waiting = false;
-            for (Op o : ops) waiting |= o.status.equals(Ledger.PENDING) || o.status.equals(Ledger.RUNNING);
-            if (!me.active) c.addView(Ui.text(this, "حسابك موقوف. راجع المدير.", 15, Ui.RED, true));
-            else if (waiting) c.addView(Ui.text(this, "لديك تعبئة قيد التنفيذ. انتظر حتى تكتمل.", 15, Ui.ORANGE, true));
-            else {
-                c.addView(Ui.text(this, "اختر الباقة:", 14, Ui.GREY, false));
-                for (Pkg p : Session.activePackages()) {
-                    if ("um".equals(me.svc) && p.umProfile.isEmpty()) continue;
-                    boolean ok = p.price <= left;
-                    android.widget.Button b = Ui.button(this, p.label(), ok ? Ui.GREEN : Ui.GREY, v -> buy(p));
-                    b.setEnabled(ok);
-                    b.setAlpha(ok ? 1f : 0.55f);
-                    c.addView(b);
-                }
-            }
-            result.addView(c);
+        chips.removeAllViews();
+        for (String[] c : new String[][]{{"", "تلقائي"}, {"hotspot", "هوتسبوت"}, {"um", "يوزر منجر"}}) {
+            boolean on = svc.equals(c[0]);
+            TextView t = Ui.text(this, on ? "✓  " + c[1] : c[1], 13, INK, on);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(box(on ? 0xFFE8DEF8 : 0, on ? 0 : 0xFF79747E, 8));
+            t.setPadding(dp(14), dp(8), dp(14), dp(8));
+            t.setOnClickListener(v -> { svc = c[0]; render(); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMarginEnd(dp(8));
+            chips.addView(t, p);
         }
+        details.removeAllViews();
+        packs.removeAllViews();
+        if (mine()) { showDetails(me); showPackages(me); }
+        showAccount(me);
+        showHistory();
+    }
 
+    private void showDetails(Acc me) {
+        boolean waiting = askedAt > 0 && answer != null && "ask".equals(answer.getString("status"));
+        boolean noReply = waiting && System.currentTimeMillis() - askedAt >= WAIT_MS;
+        String data = answer == null ? null : answer.getString("data");
+        CardInfo i = CardInfo.parse(data);
+        if (i != null && !(i.card.equals(me.card) && i.svc.equals(service()))) i = null;
+        String msg = !failed.isEmpty() ? failed
+                : noReply ? "لم يصل رد من الراوتر. حاول بعد قليل أو راجع المدير."
+                : waiting ? "⏳ جاري جلب بيانات الكرت من الراوتر... قد يستغرق نصف دقيقة"
+                : i == null && CardInfo.NONE.equals(data) && askedAt > 0 ? "لم نجد هذا الكرت على الراوتر. جرّب نوعاً آخر أو راجع المدير." : "";
+        if (!msg.isEmpty()) {
+            LinearLayout n = panel(Color.WHITE, 0xFFE2E8F0);
+            n.addView(Ui.text(this, msg, 14, noReply || !waiting ? Ui.ORANGE : INDIGO, true));
+            details.addView(n);
+        }
+        if (i == null) return;
+
+        LinearLayout c = panel(0, 0);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF0F766E, 0xFF1E3A8A, 0xFF0F172A});
+        g.setCornerRadius(dp(24));
+        c.setBackground(g);
+        c.setPadding(dp(18), dp(18), dp(18), dp(18));
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout title = Ui.column(this);
+        title.addView(Ui.text(this, "كرت رقم: \u2066" + i.card + "\u2069", 19, Color.WHITE, true));
+        title.addView(pill(i.state(), i.disabled || i.finished() ? 0xFFDC2626 : 0xFF0284C7, Color.WHITE, 13));
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView again = Ui.text(this, "تحديث ↻", 14, Color.WHITE, false);
+        again.setGravity(Gravity.CENTER);
+        again.setBackground(box(0x33FFFFFF, 0, 14));
+        again.setPadding(dp(18), dp(12), dp(18), dp(12));
+        again.setEnabled(!waiting || noReply);
+        again.setAlpha(again.isEnabled() ? 1f : 0.5f);
+        again.setOnClickListener(v -> ask());
+        head.addView(again);
+        c.addView(head);
+
+        TextView l = Ui.text(this, "الرصيد المتبقي من البيانات", 13, 0xFFCBD5E1, false);
+        l.setPadding(0, dp(16), 0, 0);
+        c.addView(l);
+        LinearLayout big = new LinearLayout(this);
+        big.setGravity(Gravity.BOTTOM);
+        big.addView(ltr(i.limit > 0 ? CardInfo.size(i.left()) : "غير محدود", 32, 0xFF6EE7B7), new LinearLayout.LayoutParams(0, -2, 1));
+        if (i.limit > 0) big.addView(Ui.text(this, "المستهلك " + i.percent() + "%", 14, 0xFFFDE68A, true));
+        c.addView(big);
+        if (i.limit > 0) {
+            LinearLayout bar = new LinearLayout(this);
+            bar.setBackground(box(0x40FFFFFF, 0, 5));
+            View fill = new View(this);
+            fill.setBackground(box(i.percent() >= 90 ? 0xFFF87171 : 0xFF6EE7B7, 0, 5));
+            bar.addView(fill, new LinearLayout.LayoutParams(0, dp(9), i.percent()));
+            bar.addView(new View(this), new LinearLayout.LayoutParams(0, dp(9), 100 - i.percent()));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(9));
+            p.setMargins(0, dp(10), 0, 0);
+            c.addView(bar, p);
+        }
+        c.addView(divider(0x33FFFFFF));
+        c.addView(pair("إجمالي الباقة (الكلي)", i.limit > 0 ? CardInfo.size(i.limit) : "غير محدود", Color.WHITE,
+                "إجمالي الاستهلاك", CardInfo.size(i.used()), 0xFFFDE68A));
+        TextView io = Ui.text(this, "التحميل: \u2066" + CardInfo.size(i.download) + "\u2069   •   الرفع: \u2066" + CardInfo.size(i.upload) + "\u2069", 13, 0xFFD1FAE5, false);
+        io.setPadding(0, dp(8), 0, dp(12));
+        c.addView(io);
+        c.addView(pair("الوقت المستهلك / الحد", CardInfo.time(i.seconds) + (i.maxSeconds > 0 ? " / " + CardInfo.time(i.maxSeconds) : ""), Color.WHITE,
+                "البروفايل / النظام", ("um".equals(i.svc) ? "يوزر منجر" : "هوتسبوت") + (i.profile.isEmpty() ? "" : " • " + i.profile), Color.WHITE));
+        java.util.Date at = answer.getDate("at");
+        String foot = (at == null ? "" : "آخر تحديث: \u2066" + Ui.date(at.getTime()) + "\u2069") + (i.all ? "\nالاستهلاك قد يشمل باقات سابقة لهذا الكرت." : "");
+        TextView f = Ui.text(this, foot, 12, 0xFFCBD5E1, false);
+        f.setPadding(0, dp(12), 0, 0);
+        c.addView(f);
+        details.addView(c);
+    }
+
+    private void showPackages(Acc me) {
+        long left = Math.max(0, Ledger.available(me.balance, me.creditLimit));
+        String stop = !me.active ? "حسابك موقوف. راجع المدير." : !open.isEmpty() ? "لديك تعبئة قيد التنفيذ. انتظر حتى تكتمل." : "";
+        packs.addView(Ui.text(this, stop.isEmpty() ? "اختر الباقة  •  المتاح للتعبئة: " + Ledger.money(left) : stop, 14, stop.isEmpty() ? SLATE : Ui.ORANGE, !stop.isEmpty()));
+        List<View> cells = new ArrayList<>();
+        for (Pkg p : Session.activePackages()) {
+            if ("um".equals(me.svc) && p.umProfile.isEmpty()) continue;
+            boolean ok = stop.isEmpty() && p.price <= left;
+            View v = tile(p);
+            v.setEnabled(ok);
+            v.setAlpha(ok ? 1f : 0.5f);
+            v.setOnClickListener(x -> buy(p));
+            v.setClickable(ok);
+            cells.add(v);
+        }
+        for (int k = 0; k < cells.size(); k += 2) {
+            LinearLayout r = Ui.row(this, cells.get(k), k + 1 < cells.size() ? cells.get(k + 1) : new View(this));
+            packs.addView(r);
+        }
+    }
+
+    private View tile(Pkg p) {
+        String tag = "";
+        int color = 0xFF2563EB;
+        for (Object[] t : TAGS) if (p.bytes == (int) t[0] * Pkg.GB) { tag = (String) t[1]; color = (int) t[2]; }
+        LinearLayout c = panel(PANEL, color);
+        c.setContentDescription("تعبئة " + p.label());
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        if (!tag.isEmpty()) head.addView(pill(tag, color, Color.WHITE, 12), new LinearLayout.LayoutParams(-2, -2));
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        head.addView(Ui.text(this, "⚡ تعبئة", 12, SLATE, false));
+        c.addView(head);
+        TextView n = Ui.text(this, p.name, 24, INK, true);
+        n.setPadding(0, dp(12), 0, dp(10));
+        c.addView(n);
+        c.addView(pill(Ledger.money(p.price), 0xFFEEF2FF, PRICE, 16));
+        return c;
+    }
+
+    private void showAccount(Acc me) {
+        long sales = 0, paid = 0;
+        for (Op o : ops) {
+            if (Ledger.FAILED.equals(o.status)) continue;
+            if (Ledger.isSale(o.kind)) sales += o.amount; else if (Ledger.PAYMENT.equals(o.kind)) paid += o.amount;
+        }
+        account.removeAllViews();
+        LinearLayout c = panel(PANEL, 0xFFE2E8F0);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout t = Ui.column(this);
+        t.addView(Ui.text(this, "رصيد حسابك المالي مع المدير", 13, SLATE, false));
+        t.addView(Ui.text(this, Ledger.money(Math.abs(me.balance)), 24, INK, true));
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView share = Ui.text(this, "مشاركة", 14, INK, false);
+        share.setGravity(Gravity.CENTER);
+        share.setBackground(box(0xFFE8DEF8, 0, 14));
+        share.setPadding(dp(22), dp(12), dp(22), dp(12));
+        String state = me.balance == 0 ? "✓ حسابك خالص — لا توجد مبالغ مستحقة" : me.balance < 0 ? "عليك للمدير " + Ledger.money(-me.balance) : "لك رصيد " + Ledger.money(me.balance);
+        String totals = "إجمالي التعبئة: " + Ledger.money(sales) + "\nسندات القبض: " + Ledger.money(paid);
+        share.setOnClickListener(v -> Ui.share(this, me.name + "\nالكرت: " + me.card + "\n" + state + "\n" + totals));
+        head.addView(share);
+        c.addView(head);
+        c.addView(pill(state, me.balance < 0 ? 0xFFFEE2E2 : 0xFFE0F2FE, me.balance < 0 ? Ui.RED : 0xFF0369A1, 13));
+        c.addView(divider(0xFFDDE3EE));
+        LinearLayout sums = new LinearLayout(this);
+        sums.addView(Ui.text(this, "إجمالي التعبئة: " + Ledger.money(sales), 13, Ui.ORANGE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        sums.addView(Ui.text(this, "سندات القبض: " + Ledger.money(paid), 13, 0xFF047857, true));
+        c.addView(sums);
+        account.addView(c);
+    }
+
+    private void showHistory() {
         history.removeAllViews();
         if (!ops.isEmpty()) history.addView(Ui.text(this, "آخر العمليات", 16, Ui.BLUE, true));
         for (Op o : ops.subList(0, Math.min(30, ops.size()))) {
@@ -96,6 +314,57 @@ public class ClientActivity extends AppCompatActivity {
             c.addView(Ui.text(this, Ledger.money(o.amount) + "  •  " + Ui.date(o.at) + "\n" + o.statusText(), 13, Ui.GREY, false));
             history.addView(c);
         }
+    }
+
+    // ---------- عناصر الشكل ----------
+    private int dp(int v) { return Ui.dp(this, v); }
+
+    private GradientDrawable box(int fill, int stroke, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(radius));
+        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
+        return g;
+    }
+
+    private LinearLayout panel(int fill, int stroke) {
+        LinearLayout l = Ui.card(this);
+        l.setBackground(box(fill, stroke, 20));
+        return l;
+    }
+
+    private TextView pill(String s, int fill, int color, int sp) {
+        TextView t = Ui.text(this, s, sp, color, true);
+        t.setBackground(box(fill, 0, 18));
+        t.setPadding(dp(12), dp(5), dp(12), dp(5));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.topMargin = dp(4);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    /** رقم إنجليزي داخل شاشة عربية: يبقى ترتيبه صحيحاً ويُحاذى لليمين. */
+    private TextView ltr(String s, int sp, int color) { return Ui.text(this, "\u2066" + s + "\u2069", sp, color, true); }
+
+    private View divider(int color) {
+        View v = new View(this);
+        v.setBackgroundColor(color);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        p.setMargins(0, dp(12), 0, dp(12));
+        v.setLayoutParams(p);
+        return v;
+    }
+
+    private View pair(String a, String av, int ac, String b, String bv, int bc) {
+        LinearLayout r = new LinearLayout(this);
+        LinearLayout x = Ui.column(this), y = Ui.column(this);
+        x.addView(Ui.text(this, a, 12, 0xFFCBD5E1, false));
+        x.addView(ltr(av, 16, ac));
+        y.addView(Ui.text(this, b, 12, 0xFFCBD5E1, false));
+        y.addView(bv.startsWith("يوزر") || bv.startsWith("هوت") ? Ui.text(this, bv, 16, bc, true) : ltr(bv, 16, bc));
+        r.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(y, new LinearLayout.LayoutParams(0, -2, 1));
+        return r;
     }
 
     private void buy(Pkg p) {
@@ -113,6 +382,8 @@ public class ClientActivity extends AppCompatActivity {
     @Override protected void onDestroy() {
         super.onDestroy();
         Session.unwatch(refresh);
+        main.removeCallbacksAndMessages(null);
         if (reg != null) reg.remove();
+        if (cardReg != null) cardReg.remove();
     }
 }

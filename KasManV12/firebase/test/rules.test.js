@@ -118,3 +118,27 @@ test('first manager bootstrap works once; strangers get nothing', async () => {
   await env.clearFirestore();
   await ok(boot('first')); await no(boot('second'));
 });
+
+test('client asks about own card, only its router answers', async () => {
+  const { serverTimestamp, Timestamp } = require('firebase/firestore');
+  const ask = o => ({ network: 'n1', card: 'c1', svc: 'hotspot', status: 'ask', askedAt: serverTimestamp(), ...o });
+  const c = doc(db('cli'), 'cards/cli'), r = doc(db('rtr'), 'cards/cli');
+  await ok(getDoc(c));
+  for (const b of [{ card: 'c2' }, { network: 'n2' }, { status: 'ok' }, { svc: 'x' }, { data: 'fake' }, { askedAt: Timestamp.fromMillis(1) }]) await no(setDoc(c, ask(b)));
+  await no(setDoc(doc(db('cli'), 'cards/cli2'), ask({ card: 'c2' })));
+  await ok(setDoc(c, ask(), { merge: true }));
+  await no(getDoc(doc(db('cli2'), 'cards/cli')));
+  await no(getDoc(doc(db('dist'), 'cards/cli')));
+  const q = n => query(collection(db('rtr'), 'cards'), where('network', '==', n), where('status', '==', 'ask'));
+  if ((await getDocs(q('n1'))).size !== 1) throw Error('router query');
+  await no(getDocs(q('n2')));
+  const answer = { status: 'ok', data: 'x', at: serverTimestamp() };
+  await no(updateDoc(c, answer));
+  await no(updateDoc(r, { ...answer, card: 'c9' }));
+  await no(updateDoc(r, { ...answer, data: 'x'.repeat(600) }));
+  await ok(updateDoc(r, answer));
+  await no(updateDoc(r, answer));
+  await ok(setDoc(c, ask({ svc: 'um' }), { merge: true }));
+  if ((await get('cards/cli')).data !== 'x') throw Error('old answer kept while asking');
+  await no(updateDoc(c, { data: 'fake' }));
+});

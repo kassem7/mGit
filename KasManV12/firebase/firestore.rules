@@ -32,6 +32,26 @@ service cloud.firestore {
       allow write: if role('manager');
     }
 
+    // استعلام العميل عن كرته: يطلب هو، ويرد الراوتر أو جهاز المدير
+    match /cards/{id} {
+      allow read, write: if role('manager');
+      allow get: if hasLogin() && myId() == id && me().active == true;
+      allow read: if role('router') && resource.data.network == me().network && resource.data.status == 'ask';
+      allow create: if role('client') && myId() == id && askValid(request.resource.data, me())
+        && request.resource.data.keys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
+      allow update: if role('client') && myId() == id && askValid(request.resource.data, me())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
+      allow update: if role('router') && resource.data.network == me().network
+        && resource.data.status == 'ask' && request.resource.data.status == 'ok'
+        && request.resource.data.data is string && request.resource.data.data.size() < 500
+        && request.resource.data.at == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'data', 'at']);
+    }
+    function askValid(d, m) {
+      return d.network == m.network && d.card == m.card && d.svc in ['hotspot', 'um']
+        && d.status == 'ask' && d.askedAt == request.time;
+    }
+
     match /audit/{id} {
       allow read, create: if role('manager');
     }

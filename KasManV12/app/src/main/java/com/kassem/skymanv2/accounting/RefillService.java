@@ -32,8 +32,8 @@ public class RefillService extends Service {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final java.util.Set<String> queued = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private ListenerRegistration reg;
-    private volatile List<DocumentSnapshot> latest = new java.util.ArrayList<>();
+    private ListenerRegistration reg, asks;
+    private volatile List<DocumentSnapshot> latest = new java.util.ArrayList<>(), asked = new java.util.ArrayList<>();
     private final Runnable retry = this::submit;
 
     static boolean enabled(Context c) { return c.getSharedPreferences(PREF, MODE_PRIVATE).getBoolean("on", false); }
@@ -85,11 +85,35 @@ public class RefillService extends Service {
                     latest = q.getDocuments();
                     submit();
                 });
+        asks = Fire.db().collection("cards").whereEqualTo("status", "ask").addSnapshotListener((q, e) -> {
+            if (q == null) return;
+            asked = q.getDocuments();
+            submit();
+        });
     }
 
     private void submit() {
         main.removeCallbacks(retry);
         for (DocumentSnapshot d : latest) if (queued.add(d.getId())) worker.execute(() -> handle(d.getId()));
+        for (DocumentSnapshot d : asked) if (queued.add("ask:" + d.getId())) worker.execute(() -> answer(d));
+    }
+
+    /** يرد على استعلام عميل عن كرته. */
+    private void answer(DocumentSnapshot d) {
+        ApiConnection c = null;
+        try {
+            JSONObject n = RouterOps.network(this, d.getString("network"));
+            String card = d.getString("card");
+            if (n == null || card == null || !Fire.validCard(card)) return;
+            c = RouterOps.connect(n.getString("ip"), n.optString("port"), n.getString("username"), n.getString("password"));
+            Tasks.await(d.getReference().update("status", "ok", "data", RouterOps.info(c, d.getString("svc"), card),
+                    "at", com.google.firebase.firestore.FieldValue.serverTimestamp()), 30, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            later("إعادة المحاولة بعد دقيقة: " + e.getMessage());
+        } finally {
+            queued.remove("ask:" + d.getId());
+            if (c != null) try { c.close(); } catch (Exception ignored) {}
+        }
     }
 
     private void later(String why) {
@@ -140,6 +164,7 @@ public class RefillService extends Service {
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         if (reg != null) reg.remove();
+        if (asks != null) asks.remove();
         worker.shutdown();
     }
 }

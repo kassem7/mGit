@@ -116,7 +116,10 @@ public final class RouterOps {
                     for (Map<String, String> p : c.execute("/user-manager/profile/print"))
                         if (profile.equals(p.get("name"))) since = started(a.get("end-time"), p.get("validity"));
                 }
-                for (Map<String, String> s : c.execute("/user-manager/session/print where user=\"" + card + "\"")) {
+                Map<String, long[]> all = totals(c, java.util.Collections.singletonList(u.get(".id")));
+                long[] t = all == null ? null : all.get(u.get(".id"));
+                if (t != null && (since == 0 || t[0] + t[1] + t[2] == 0)) { down = t[0]; up = t[1]; sec = t[2]; }
+                else for (Map<String, String> s : c.execute("/user-manager/session/print where user=\"" + card + "\"")) {
                     if (since > 0 && epoch(s.get("started")) < since) continue;
                     down += num(s.get("download")); up += num(s.get("upload")); sec += CardInfo.seconds(s.get("uptime"));
                 }
@@ -134,6 +137,38 @@ public final class RouterOps {
     }
 
     private static String clean(String s) { return s == null ? "" : s; }
+
+    /**
+     * مجموع استهلاك كل كرت منذ إنشائه من عداد اليوزر منجر 7 نفسه: .id ← {تنزيل، رفع، ثوانٍ، جلسات متصلة}.
+     * أسرع بكثير من قراءة سجل الجلسات. يعيد null إن كان الراوتر لا يعرف الأمر.
+     */
+    public static Map<String, long[]> totals(ApiConnection c, List<String> ids) throws Exception {
+        Map<String, long[]> out = new java.util.HashMap<>();
+        for (int i = 0; i < ids.size(); i += 200) if (!totals(c, ids.subList(i, Math.min(i + 200, ids.size())), out)) return null;
+        return out;
+    }
+
+    private static boolean totals(ApiConnection c, List<String> ids, Map<String, long[]> out) throws Exception {
+        List<Map<String, String>> rows;
+        try {
+            rows = c.execute("/user-manager/user/monitor numbers=" + String.join(",", ids) + " once");
+        } catch (Exception e) {
+            if (!rejected(e)) throw e;
+            if (!String.valueOf(e.getMessage()).contains("no such item")) return false;
+            if (ids.size() == 1) return true;
+            // كرت حُذف أثناء التحميل: نقسم الدفعة حتى نعزله
+            int half = ids.size() / 2;
+            return totals(c, ids.subList(0, half), out) && totals(c, ids.subList(half, ids.size()), out);
+        }
+        // الردود بترتيب الأرقام المطلوبة وبلا أسماء، فلا نقبل عدداً مختلفاً
+        if (rows.size() != ids.size()) return false;
+        for (int i = 0; i < rows.size(); i++) {
+            Map<String, String> m = rows.get(i);
+            if (m.get("total-download") == null) return false;
+            out.put(ids.get(i), new long[]{num(m.get("total-download")), num(m.get("total-upload")), CardInfo.seconds(m.get("total-uptime")), num(m.get("active-sessions"))});
+        }
+        return true;
+    }
 
     /** تاريخ الإصدار 7 مثل 2026-12-23 19:53:10، أو 0 إن لم يكن تاريخاً. */
     public static long epoch(String s) {

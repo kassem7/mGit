@@ -30,7 +30,9 @@ import java.util.regex.Pattern;
 
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 import me.legrange.mikrotik.ApiConnection;
@@ -146,7 +148,7 @@ public class UserManagerActivity extends AppCompatActivity {
 
     /**
      * الكروت تظهر أولاً، ثم يُكمل الاستهلاك.
-     * في الإصدار 7 الاستهلاك موزع على سجل الجلسات كله، وهو أكبر جدول في اليوزر منجر، فلا نجعل القائمة تنتظره.
+     * في الإصدار 7 يأتي الاستهلاك بأمر منفصل، فلا نجعل القائمة تنتظره.
      */
     private void getUserManagerUsers() {
         int seq = ++loadSeq;
@@ -195,10 +197,7 @@ public class UserManagerActivity extends AppCompatActivity {
                         Row r = new Row();
                         String name = isVersion7 ? m.get("name") : m.get("username");
                         String profile = isVersion7 ? userProfile.get(name) : m.get("actual-profile");
-                        if (isVersion7) {
-                            r.used = parseMikrotikBytes(m.get("total-download")) + parseMikrotikBytes(m.get("total-upload"));
-                            r.seconds = parseMikrotikTimeToSeconds(m.get("total-uptime"));
-                        } else {
+                        if (!isVersion7) {
                             r.used = parseLongSafe(m.get("download-used")) + parseLongSafe(m.get("upload-used"));
                             r.seconds = parseMikrotikTimeToSeconds(m.get("uptime-used"));
                         }
@@ -208,7 +207,7 @@ public class UserManagerActivity extends AppCompatActivity {
                             r.limit = b == null ? 0 : b;
                             r.uptimeLimit = limitUptime.get(lim);
                         }
-                        r.user = new UserManagerUser(name, profile != null ? profile : "Default", "", formatBytes(r.limit), "", "",
+                        r.user = new UserManagerUser(name, profile != null ? profile : "Default", "", r.limit > 0 ? formatBytes(r.limit) : "غير محدود", "", "",
                                 m.get("comment"), "true".equals(m.get("disabled")) ? "inactive" : "active", "", m.get(".id"));
                         if (isVersion7) {
                             // لا نعرض صفراً مؤقتاً حتى لا يُحذف كرت مستعمل على أنه غير مستعمل
@@ -220,7 +219,7 @@ public class UserManagerActivity extends AppCompatActivity {
                     return list;
                 };
                 List<Row> list = toRows.apply(RouterSockets.print(connection, rootPath + "/user/print", isVersion7
-                        ? ".id,name,comment,disabled,total-download,total-upload,total-uptime"
+                        ? ".id,name,comment,disabled"
                         : ".id,username,comment,disabled,actual-profile,download-used,upload-used,uptime-used", rows -> {
                     List<Row> some = toRows.apply(rows);
                     runOnUiThread(() -> {
@@ -256,50 +255,137 @@ public class UserManagerActivity extends AppCompatActivity {
     private final Map<String, Long> started = new java.util.concurrent.ConcurrentHashMap<>();
 
     private void loadSessions(int seq, List<Row> list) {
-        Map<String, long[]> usage = new HashMap<>(); // المستخدم ← {بايت، ثوانٍ}
-        String error = null;
+        if (isVersion7) { usage7(seq, list); return; }
+        // الإصدار 6 يعطي الاستهلاك مع الكرت، فنحتاج المتصلين الآن فقط
+        Set<String> online = new HashSet<>();
         try {
-            // الإصدار 6 يعطي الاستهلاك مع الكرت، فنحتاج المتصلين الآن فقط
-            for (Map<String, String> s : isVersion7
-                    ? RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime,started")
-                    : RouterSockets.print(connection, "/tool/user-manager/session/print where active=true", "user")) {
+            for (Map<String, String> s : RouterSockets.print(connection, "/tool/user-manager/session/print where active=true", "user")) online.add(s.get("user"));
+        } catch (Exception e) { return; } // القائمة كاملة بدونها
+        runOnUiThread(() -> {
+            if (seq != loadSeq) return;
+            for (Row r : list) { r.connected = online.contains(r.user.name); r.show(); }
+            applyFilters();
+        });
+    }
+
+    /**
+     * عداد الراوتر يعطي مجموع الكرت فوراً، لكنه يشمل باقاته السابقة. ما استُهلك قبل الباقة الحالية لا يتغير،
+     * فنحسبه من سجل الجلسات مرة واحدة ونحفظه في الهاتف، ولا نقرأ السجل بعدها إلا لكرت جديد أو مجدد.
+     */
+    private void usage7(int seq, List<Row> list) {
+        String prefix = ip + ":" + (TextUtils.isEmpty(port) ? "8728" : port) + "|";
+        android.content.SharedPreferences saved = getSharedPreferences("UmUsageBefore", MODE_PRIVATE);
+        try {
+            List<String> ids = new ArrayList<>();
+            for (Row r : list) ids.add(r.user.id);
+            Map<String, long[]> first = com.kassem.skymanv2.accounting.RouterOps.totals(connection, ids);
+            List<Row> check = new ArrayList<>();
+            Map<Row, long[]> before = new HashMap<>();
+            for (Row r : list) {
+                long[] t = first == null ? null : first.get(r.user.id);
+                Long s = started.get(r.user.name);
+                r.since = s == null ? 0 : s;
+                if (t == null) { check.add(r); continue; }
+                r.total = new long[]{t[0] + t[1], t[2]};
+                r.connected = t[3] > 0;
+                long[] b = r.since == 0 || r.total[0] + r.total[1] == 0 ? new long[2] : saved(saved.getString(prefix + r.user.name, ""), r);
+                if (b == null) check.add(r); else before.put(r, b);
+            }
+            runOnUiThread(() -> {
+                if (seq != loadSeq) return;
+                for (Row r : list) {
+                    long[] b = before.get(r);
+                    if (b != null) { r.used = r.total[0] - b[0]; r.seconds = r.total[1] - b[1]; r.show(); }
+                    else if (r.total != null) r.unsure("جاري التدقيق");
+                }
+                title(check.isEmpty() ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + check.size() + " كرت");
+                applyFilters();
+            });
+            save(saved, prefix, list, before);
+            if (check.isEmpty()) return;
+
+            Map<String, long[]> now = new HashMap<>(), old = new HashMap<>(); // المستخدم ← {بايت، ثوانٍ} في الباقة الحالية وقبلها
+            for (Map<String, String> s : RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime,started", rows -> {})) {
                 Long since = started.get(s.get("user"));
-                if (isVersion7 && since != null && since > 0 && com.kassem.skymanv2.accounting.RouterOps.epoch(s.get("started")) < since) continue;
-                long[] u = usage.computeIfAbsent(s.get("user"), k -> new long[2]);
+                boolean earlier = since != null && since > 0 && com.kassem.skymanv2.accounting.RouterOps.epoch(s.get("started")) < since;
+                long[] u = (earlier ? old : now).computeIfAbsent(s.get("user"), k -> new long[2]);
                 u[0] += parseMikrotikBytes(s.get("download")) + parseMikrotikBytes(s.get("upload"));
                 u[1] += parseMikrotikTimeToSeconds(s.get("uptime"));
             }
-        } catch (Exception e) {
-            error = String.valueOf(e.getMessage());
-        }
-        String failed = error;
-        if (failed != null && !isVersion7) return; // القائمة كاملة بدونها
-        runOnUiThread(() -> {
-            if (seq != loadSeq) return;
-            for (Row r : list) {
-                if (failed != null) { r.user.used = r.user.remaining = r.user.uptime = "غير متاح"; continue; }
-                long[] u = usage.get(r.user.name);
-                if (u != null) {
-                    r.connected = true;
-                    if (isVersion7) { r.used += u[0]; r.seconds += u[1]; }
-                }
-                r.show();
+            ids.clear();
+            for (Row r : check) if (r.total != null) ids.add(r.user.id);
+            Map<String, long[]> last = ids.isEmpty() ? null : com.kassem.skymanv2.accounting.RouterOps.totals(connection, ids);
+            before.clear();
+            for (Row r : check) {
+                long[] u = now.getOrDefault(r.user.name, new long[2]), o = old.getOrDefault(r.user.name, new long[2]), t = last == null ? null : last.get(r.user.id);
+                r.checked = u;
+                if (r.total == null) { r.connected = now.containsKey(r.user.name); continue; }
+                if (t == null) continue;
+                // المتصل يستهلك أثناء القراءة، فالفرق بين العدادين يحدد أدنى وأعلى قيمة ممكنة لما قبل الباقة
+                long[] end = {t[0] + t[1], t[2]}, b = new long[2];
+                for (int i = 0; i < 2; i++) b[i] = Math.max(0, Math.max(r.total[i] - u[i], Math.min(end[i] - u[i], o[i])));
+                before.put(r, b);
             }
-            title("كروت اليوزر منجر (" + list.size() + ")");
-            if (failed != null) Toast.makeText(this, "تعذر حساب الاستهلاك: " + failed, Toast.LENGTH_LONG).show();
-            applyFilters();
-        });
+            save(saved, prefix, list, before);
+            runOnUiThread(() -> {
+                if (seq != loadSeq) return;
+                for (Row r : check) { r.used = r.checked[0]; r.seconds = r.checked[1]; r.show(); }
+                title("كروت اليوزر منجر (" + list.size() + ")");
+                applyFilters();
+            });
+        } catch (Exception e) {
+            runOnUiThread(() -> {
+                if (seq != loadSeq) return;
+                for (Row r : list) {
+                    if (!r.user.usageStatus.equals("loading")) continue;
+                    if (r.total != null) r.unsure("قد يشمل باقة سابقة");
+                    else r.user.used = r.user.remaining = r.user.uptime = "غير متاح";
+                }
+                title("كروت اليوزر منجر (" + list.size() + ")");
+                Toast.makeText(this, "تعذر تدقيق الاستهلاك: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                applyFilters();
+            });
+        }
+    }
+
+    /** المحفوظ لهذا الكرت بصيغة "بداية الباقة|بايت|ثوانٍ"، أو null إن كان لباقة أخرى أو أكبر من العداد. */
+    private static long[] saved(String s, Row r) {
+        String[] p = s.split("\\|");
+        if (p.length != 3 || !p[0].equals(String.valueOf(r.since))) return null;
+        long[] b = {Long.parseLong(p[1]), Long.parseLong(p[2])};
+        return b[0] > r.total[0] || b[1] > r.total[1] ? null : b;
+    }
+
+    private static void save(android.content.SharedPreferences saved, String prefix, List<Row> list, Map<Row, long[]> before) {
+        android.content.SharedPreferences.Editor e = saved.edit();
+        Set<String> names = new HashSet<>();
+        for (Row r : list) names.add(prefix + r.user.name);
+        for (String k : saved.getAll().keySet()) if (k.startsWith(prefix) && !names.contains(k)) e.remove(k); // كروت حُذفت
+        for (Map.Entry<Row, long[]> b : before.entrySet())
+            if (b.getKey().since > 0) e.putString(prefix + b.getKey().user.name, b.getKey().since + "|" + b.getValue()[0] + "|" + b.getValue()[1]);
+        e.apply();
     }
 
     private void title(String s) { if (tvHeaderTitle != null) tvHeaderTitle.setText(s); }
     private void hideProgress() { if (progressDialog != null && !isDestroyed()) progressDialog.dismiss(); }
 
     /** كرت مع أرقامه الخام. */
-    private final class Row {
+    private static final class Row {
         UserManagerUser user;
         long used, limit, seconds;
         String uptimeLimit;
         boolean connected;
+        long since;            // بداية الباقة الحالية، 0 إن كانت بلا مدة
+        long[] total, checked; // {بايت، ثوانٍ}: عداد الراوتر منذ إنشاء الكرت، والباقة الحالية من السجل
+
+        /** مجموع قد يشمل باقة سابقة: نعرضه مع التنبيه، ولا نصنف الكرت منتهياً أو غير مستعمل حتى لا يُحذف خطأً. */
+        void unsure(String why) {
+            used = total[0]; seconds = total[1];
+            show();
+            user.usageStatus = "loading";
+            user.used += " (" + why + ")";
+            if (limit > 0) user.remaining += " (" + why + ")";
+        }
 
         void show() {
             long maxSeconds = parseMikrotikTimeToSeconds(uptimeLimit);
@@ -318,7 +404,7 @@ public class UserManagerActivity extends AppCompatActivity {
 
 private static final java.util.regex.Pattern TIME = java.util.regex.Pattern.compile("(\\d+)([wdhms])");
 
-private long parseMikrotikTimeToSeconds(String time) {
+private static long parseMikrotikTimeToSeconds(String time) {
     if (time == null || time.isEmpty() || time.equals("none") || time.equals("0s")) return 0;
     long totalSeconds = 0;
     try {
@@ -346,7 +432,7 @@ private long parseMikrotikTimeToSeconds(String time) {
 
 
 // دالة لتحويل الثواني إلى صيغة وقت ميكروتك
-private String formatSecondsToReadable(long totalSeconds) {
+private static String formatSecondsToReadable(long totalSeconds) {
     if (totalSeconds <= 0) return "0s";
 
     long weeks = totalSeconds / (7 * 24 * 3600);
@@ -502,7 +588,7 @@ private String formatSecondsToReadable(long totalSeconds) {
     // تحويل الأرقام الطويلة إلى نص مقروء (مثلاً: 1024 يصبح 1 KB)
    private static final ThreadLocal<java.text.DecimalFormat> SIZE = ThreadLocal.withInitial(() -> new java.text.DecimalFormat("#,##0.##"));
 
-   private String formatBytes(long bytes) {
+   private static String formatBytes(long bytes) {
     if (bytes <= 0) return "0 B";
     final String[] units = new String[] { "B", "KB", "MB", "GB", "TB" };
     int digitGroups = (int) (Math.log10(bytes) / Math.log10(1024));

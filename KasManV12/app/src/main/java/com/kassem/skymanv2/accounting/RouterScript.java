@@ -62,6 +62,8 @@ public final class RouterScript {
             ":foreach l in=[/user-manager profile-limitation find profile=$p] do={ :local k [/user-manager limitation find name=[/user-manager profile-limitation get $l limitation]]; :set lim [/user-manager limitation get $k transfer-limit]; :set lt [/user-manager limitation get $k uptime-limit] }\n" +
             ":do { :set since ([:totime [/user-manager user-profile get $a end-time]] - [/user-manager profile get [find name=$p] validity]); :if ([:typeof $since] = \"time\") do={ :set all 0 } } on-error={}\n" +
             "}\n" +
+            // باقة بلا مدة: وقت التعبئة مكتوب آخر الملاحظة، انظر RouterOps.mark
+            ":if ($all = 1) do={ :do { :local cm [/user-manager user get $u comment]; :local n [:len $cm]; :local m [:totime [:pick $cm ($n - 20) ($n - 1)]]; :if (([:pick $cm ($n - 21)] = \"[\") && ([:typeof $m] = \"time\")) do={ :set since $m; :set all 0 } } on-error={} }\n" +
             ":local dn 0\n" +
             ":local up 0\n" +
             ":local t 0s\n" +
@@ -70,6 +72,20 @@ public final class RouterScript {
             ":if ($all = 0) do={ :set ok ([:totime [/user-manager session get $s started]] >= $since) }\n" +
             ":if ($ok) do={ :set dn ($dn + [/user-manager session get $s download]); :set up ($up + [/user-manager session get $s upload]); :set t ($t + [/user-manager session get $s uptime]) } }\n" +
             ":return ([/user-manager user get $u disabled] . \"|\" . $lim . \"|\" . $dn . \"|\" . $up . \"|\" . $t . \"|\" . $lt . \"|\" . $all . \"|\" . $p)";
+    /** يعبئ كرت الإصدار 7 ثم يكتب وقت التعبئة آخر ملاحظته بنفس صيغة RouterOps.mark، دون تغيير بقيتها. */
+    private static final String REFILL7 = ":local d ([/system clock get date] . \" \" . [/system clock get time])\n" +
+            ":local old [/user-manager user-profile find user=\"CARD\"]\n" +
+            "/user-manager user-profile add user=\"CARD\" profile=\"PROF\"\n" +
+            "/user-manager user-profile remove $old\n" +
+            ":if ([:pick $d 4] = \"-\") do={ :do {\n" +
+            ":local u [/user-manager user find name=\"CARD\"]\n" +
+            ":local cm \"\"\n" +
+            ":do { :set cm [:tostr [/user-manager user get $u comment]] } on-error={}\n" +
+            ":local p ([:len $cm] - 21)\n" +
+            ":if ($p >= 0) do={ :if ([:pick $cm $p] = \"[\") do={ :if ($p > 0) do={ :set p ($p - 1) }; :set cm [:pick $cm 0 $p] } }\n" +
+            ":if ([:len $cm] > 0) do={ :set cm ($cm . \" \") }\n" +
+            "/user-manager user set $u comment=($cm . \"[\" . $d . \"]\")\n" +
+            "} on-error={} }";
     private static final String UM6 = ":local u [/tool user-manager user find username=$card]\n" +
             ":if ([:len $u] = 0) do={ :return \"\" }\n" +
             ":local g do={ :local r 0; :do { :set r [/tool user-manager user get $u $k] } on-error={}; :if ([:len $r] = 0) do={ :set r 0 }; :return $r }\n" +
@@ -84,7 +100,7 @@ public final class RouterScript {
     /** متغير على الراوتر يكتب فيه السكربت نتيجة آخر تشغيل، ليقرأها التطبيق. */
     static final String STATUS = "kasmanStatus";
     /** يُزاد مع كل تغيير في السكربت، فيعرض تطبيق المدير تحديثه على الراوترات القديمة. */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     /** رمز الدخول محفوظ في الراوتر 50 دقيقة، فلا يسجل الدخول من جديد في كل مرة. */
     static final String[] GLOBALS = {STATUS, "kasmanToken", "kasmanSince"};
     /** أقصى عدد طلبات في التشغيل الواحد. */
@@ -102,7 +118,7 @@ public final class RouterScript {
         String info = "\"" + q(f[0]) + "\" . $doc . \"" + q(f[1]) + "\" . $data . \"" + q(f[2]) + "\"";
         String umFind = v7 ? "/user-manager user find name=" : "/tool user-manager user find username=";
         String umRun = v7
-                ? "\":local old [/user-manager user-profile find user=\\\"$card\\\"]; /user-manager user-profile add user=\\\"$card\\\" profile=\\\"$prof\\\"; /user-manager user-profile remove \\$old\""
+                ? "\"" + q(REFILL7).replace("CARD", "$card").replace("PROF", "$prof") + "\""
                 : "\":local u [/tool user-manager user find username=\\\"$card\\\"]; :local cu [/tool user-manager user get \\$u customer]; "
                 + "/tool user-manager user create-and-activate-profile \\$u customer=\\$cu profile=\\\"$prof\\\"; /tool user-manager user reset-counters \\$u\"";
         return "# KasMan customer refills. Installed and updated by the app, do not edit.\n"

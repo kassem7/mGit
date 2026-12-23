@@ -116,6 +116,7 @@ public final class RouterOps {
                     for (Map<String, String> p : c.execute("/user-manager/profile/print"))
                         if (profile.equals(p.get("name"))) since = started(a.get("end-time"), p.get("validity"));
                 }
+                if (since == 0) since = marked(u.get("comment"));
                 Map<String, long[]> all = totals(c, java.util.Collections.singletonList(u.get(".id")));
                 long[] t = all == null ? null : all.get(u.get(".id"));
                 if (t != null && (since == 0 || t[0] + t[1] + t[2] == 0)) { down = t[0]; up = t[1]; sec = t[2]; }
@@ -172,15 +173,44 @@ public final class RouterOps {
 
     /** تاريخ الإصدار 7 مثل 2026-12-23 19:53:10، أو 0 إن لم يكن تاريخاً. */
     public static long epoch(String s) {
+        try { return format().parse(s).getTime(); } catch (Exception e) { return 0; }
+    }
+
+    private static java.text.SimpleDateFormat format() {
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
         f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-        try { return f.parse(s).getTime(); } catch (Exception e) { return 0; }
+        return f;
     }
 
     /** متى بدأت الباقة الحالية في الإصدار 7: نهايتها ناقص مدتها. 0 إن كانت بلا مدة. */
     public static long started(String end, String validity) {
         long e = epoch(end), v = CardInfo.seconds(validity) * 1000;
         return e == 0 || v == 0 ? 0 : e - v;
+    }
+
+    private static final java.util.regex.Pattern MARK = java.util.regex.Pattern.compile("\\s*\\[(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)\\]$");
+
+    /**
+     * باقة بلا مدة لا يذكر الراوتر متى بدأت، وعداد الكرت لا يُصفّر أبداً في الإصدار 7، فيبدو الكرت المعبأ منتهياً.
+     * لذلك نكتب وقت التعبئة بساعة الراوتر في آخر الملاحظة: "3000 [2026-12-24 00:38:05]". يكتبه السكربت ويقرؤه أيضاً.
+     */
+    static String mark(String comment, long at) {
+        String s = MARK.matcher(clean(comment)).replaceFirst("");
+        return at == 0 ? s : (s + " [" + format().format(new java.util.Date(at)) + "]").trim();
+    }
+
+    /** وقت آخر تعبئة من الملاحظة، أو 0. */
+    public static long marked(String comment) {
+        java.util.regex.Matcher m = MARK.matcher(clean(comment));
+        return m.find() ? epoch(m.group(1)) : 0;
+    }
+
+    /** ساعة الراوتر المحلية بنفس مقياس epoch، أو 0 إن كانت صيغتها قديمة. */
+    static long clock(ApiConnection c) {
+        try {
+            Map<String, String> m = c.execute("/system/clock/print").get(0);
+            return epoch(m.get("date") + " " + m.get("time"));
+        } catch (Exception e) { return 0; }
     }
 
     private static void refillUm(ApiConnection c, String card, String profile) throws Exception {
@@ -193,11 +223,18 @@ public final class RouterOps {
     public static void assignUm(ApiConnection c, boolean v7, String id, String card, String profile) throws Exception {
         if (v7) {
             List<Map<String, String>> old = c.execute("/user-manager/user-profile/print where user=\"" + card + "\"");
+            long at = clock(c);
             // نضيف الجديد قبل حذف القديم حتى لا يبقى الكرت بلا باقة إن فشلت الإضافة
             c.execute("/user-manager/user-profile/add user=\"" + card + "\" profile=\"" + profile + "\"");
             for (Map<String, String> o : old) {
                 try { c.execute("/user-manager/user-profile/remove .id=" + o.get(".id")); } catch (Exception ignored) {}
             }
+            if (id == null && old.isEmpty()) return; // كرت جديد: لا استهلاك قبله
+            try {
+                Map<String, String> u = find(c, "/user-manager/user", "name", card);
+                c.execute("/user-manager/user/set .id=" + u.get(".id") + " comment=\"" + mark(id != null ? profile : u.get("comment"), at) + "\"");
+            } catch (Exception ignored) {}
+            return;
         } else {
             Map<String, String> u = find(c, "/tool/user-manager/user", "username", card);
             String customer = u.get("customer") == null ? "admin" : u.get("customer");
@@ -205,7 +242,7 @@ public final class RouterOps {
             c.execute("/tool/user-manager/user/create-and-activate-profile .id=" + u.get(".id") + " customer=\"" + customer + "\" profile=\"" + profile + "\"");
             try { c.execute("/tool/user-manager/user/reset-counters .id=" + u.get(".id")); } catch (Exception ignored) {}
         }
-        if (id != null) try { c.execute((v7 ? "/user-manager" : "/tool/user-manager") + "/user/set .id=" + id + " comment=\"" + profile + "\""); } catch (Exception ignored) {}
+        if (id != null) try { c.execute("/tool/user-manager/user/set .id=" + id + " comment=\"" + profile + "\""); } catch (Exception ignored) {}
     }
 
     /** ينشئ كرت يوزر منجر مع باقته. إن رُفضت الباقة يُحذف الكرت حتى لا يبقى كرت بلا حد. */

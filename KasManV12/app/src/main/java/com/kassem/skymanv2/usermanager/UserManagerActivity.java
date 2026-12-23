@@ -185,9 +185,11 @@ public class UserManagerActivity extends AppCompatActivity {
                     for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/profile/print", "name,validity"))
                         validity.put(m.get("name"), m.get("validity"));
                     started.clear();
+                    live.clear();
                     for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/user-profile/print", "user,profile,state,end-time")) {
                         if (userProfile.containsKey(m.get("user")) && !"running-active".equals(m.get("state"))) continue;
                         userProfile.put(m.get("user"), m.get("profile"));
+                        if ("running-active".equals(m.get("state"))) live.add(m.get("user"));
                         started.put(m.get("user"), com.kassem.skymanv2.accounting.RouterOps.started(m.get("end-time"), validity.get(m.get("profile"))));
                     }
                 }
@@ -254,6 +256,9 @@ public class UserManagerActivity extends AppCompatActivity {
     /** متى بدأت باقة كل كرت: اليوزر منجر 7 لا يحسب الجلسات التي قبلها، فالكرت المجدد ليس منتهياً. */
     private final Map<String, Long> started = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** كروت يقبل اليوزر منجر 7 دخولها الآن. */
+    private final Set<String> live = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private void loadSessions(int seq, List<Row> list) {
         if (isVersion7) { usage7(seq, list); return; }
         // الإصدار 6 يعطي الاستهلاك مع الكرت، فنحتاج المتصلين الآن فقط
@@ -284,10 +289,14 @@ public class UserManagerActivity extends AppCompatActivity {
             for (Row r : list) {
                 long[] t = first == null ? null : first.get(r.user.id);
                 Long s = started.get(r.user.name);
-                r.since = s == null ? 0 : s;
+                r.since = s != null && s > 0 ? s : com.kassem.skymanv2.accounting.RouterOps.marked(r.user.comment);
+                started.put(r.user.name, r.since);
                 if (t == null) { check.add(r); continue; }
                 r.total = new long[]{t[0] + t[1], t[2]};
                 r.connected = t[3] > 0;
+                // باقة محدودة لا نعرف متى بدأت: نبحث عن تعبئتها في سجل المحاسبة
+                r.lookup = r.since == 0 && r.total[0] + r.total[1] > 0 && (r.limit > 0 || parseMikrotikTimeToSeconds(r.uptimeLimit) > 0);
+                if (r.lookup) { check.add(r); continue; }
                 long[] b = r.since == 0 || r.total[0] + r.total[1] == 0 ? new long[2] : saved(saved.getString(prefix + r.user.name, ""), r);
                 if (b == null) check.add(r); else before.put(r, b);
             }
@@ -303,6 +312,34 @@ public class UserManagerActivity extends AppCompatActivity {
             });
             save(saved, prefix, list, before);
             if (check.isEmpty()) return;
+
+            boolean lookup = false;
+            for (Row r : check) lookup |= r.lookup;
+            if (lookup) {
+                Map<String, Long> refills = com.kassem.skymanv2.accounting.RefillLog.times(this, connection, ip, port);
+                before.clear();
+                for (java.util.Iterator<Row> i = check.iterator(); i.hasNext(); ) {
+                    Row r = i.next();
+                    if (!r.lookup) continue;
+                    r.since = refills.getOrDefault(r.user.name, 0L);
+                    started.put(r.user.name, r.since);
+                    long[] b = r.since == 0 ? new long[2] : saved(saved.getString(prefix + r.user.name, ""), r);
+                    if (b != null) { before.put(r, b); i.remove(); }
+                }
+                Map<Row, long[]> known = new HashMap<>(before);
+                boolean end = check.isEmpty();
+                runOnUiThread(() -> {
+                    if (seq != loadSeq) return;
+                    for (Map.Entry<Row, long[]> k : known.entrySet()) {
+                        Row r = k.getKey();
+                        r.used = r.total[0] - k.getValue()[0]; r.seconds = r.total[1] - k.getValue()[1];
+                        show7(r);
+                    }
+                    if (end) title("كروت اليوزر منجر (" + list.size() + ")");
+                    applyFilters();
+                });
+                if (end) return;
+            }
 
             Map<String, long[]> now = new HashMap<>(), old = new HashMap<>(); // المستخدم ← {بايت، ثوانٍ} في الباقة الحالية وقبلها
             for (Map<String, String> s : RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime,started", rows -> {})) {
@@ -329,7 +366,7 @@ public class UserManagerActivity extends AppCompatActivity {
             save(saved, prefix, list, before);
             runOnUiThread(() -> {
                 if (seq != loadSeq) return;
-                for (Row r : check) { r.used = r.checked[0]; r.seconds = r.checked[1]; r.show(); }
+                for (Row r : check) { r.used = r.checked[0]; r.seconds = r.checked[1]; show7(r); }
                 title("كروت اليوزر منجر (" + list.size() + ")");
                 applyFilters();
             });
@@ -345,6 +382,16 @@ public class UserManagerActivity extends AppCompatActivity {
                 Toast.makeText(this, "تعذر تدقيق الاستهلاك: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 applyFilters();
             });
+        }
+    }
+
+    /** الراوتر يقبل الكرت لكن حسابنا يقول إنه منتهٍ: عُبئ من مكان لا نعرفه، فنصدق الراوتر. */
+    private void show7(Row r) {
+        r.show();
+        if (r.lookup && r.user.usageStatus.equals("expired") && live.contains(r.user.name)) {
+            r.user.usageStatus = "loading";
+            r.user.used += " (يشمل باقات سابقة)";
+            r.user.remaining = "معبأ، المتبقي غير معروف";
         }
     }
 
@@ -374,7 +421,7 @@ public class UserManagerActivity extends AppCompatActivity {
         UserManagerUser user;
         long used, limit, seconds;
         String uptimeLimit;
-        boolean connected;
+        boolean connected, lookup;
         long since;            // بداية الباقة الحالية، 0 إن كانت بلا مدة
         long[] total, checked; // {بايت، ثوانٍ}: عداد الراوتر منذ إنشاء الكرت، والباقة الحالية من السجل
 

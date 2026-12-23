@@ -201,7 +201,7 @@ public class AccountingActivity extends AppCompatActivity {
         for (Acc a : Session.accounts.values()) {
             if (!a.role.equals(Ledger.ROUTER) || !a.active || a.script >= RouterScript.VERSION || RouterOps.network(this, a.network) == null) continue;
             offered = true;
-            Ui.confirm(this, "تحديث سكربت الراوتر", "السكربت المثبت على «" + a.network + "» قديم ولا يرد على استعلام العملاء عن كروتهم.\nحدّثه الآن وأنت متصل بالراوتر.",
+            Ui.confirm(this, "تحديث سكربت الراوتر", "السكربت المثبت على «" + a.network + "» أقدم من التطبيق. التحديث يجعل استعلام العملاء عن كروتهم يعمل ويعرض رصيداً صحيحاً بعد التعبئة.\nحدّثه الآن وأنت متصل بالراوتر.",
                     "تحديث الآن", () -> router(a.network, r -> installScript(a.network, r)));
             return;
         }

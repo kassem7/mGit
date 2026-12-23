@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- تطبيق العميل: شاشة الدخول وشاشة تعبئة الكرت فقط -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+
+    <application>
+        <activity android:name="com.kassem.skymanv2.MainActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.usermanager.UMCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.ChangePasswordActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.SettingsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.MikrotikLoginActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.HotspotUsersActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.SavedNetworksActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.ConnectedUsersActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.ToolsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.AddUserActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.DashboardActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.BackupFilesActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.HotspotCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.AddHotspotUserActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.GenerateCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.usermanager.GenerateUMCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.ImportCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.usermanager.ImportUMCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.AddCardsActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.usermanager.AddUMCards" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.usermanager.UserManagerActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.ArchiveHotspotActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.accounting.AccountingActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.accounting.StatementActivity" tools:node="remove" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.provider" tools:node="remove" />
+    </application>
+
+</manifest>

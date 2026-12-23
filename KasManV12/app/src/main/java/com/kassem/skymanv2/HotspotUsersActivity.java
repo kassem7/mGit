@@ -29,7 +29,7 @@ import java.util.Map;
 
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class HotspotUsersActivity extends AppCompatActivity {
 
@@ -217,7 +217,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
 
@@ -384,7 +384,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
 
@@ -448,7 +448,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
                 if (user.id != null && !user.id.isEmpty()) {
@@ -480,7 +480,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
 
@@ -514,7 +514,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
                 if (user.id == null || user.id.isEmpty()) throw new Exception(".id غير متوفر");
@@ -541,90 +541,86 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
         }).start();
     }
 
+    private List<HotspotUser> toCards(List<Map<String, String>> users) {
+        List<HotspotUser> tempList = new ArrayList<>();
+        for (Map<String, String> user : users) {
+            String name = user.get("name");
+            String profile = user.get("profile");
+            String uptime = user.get("uptime");
+            String comment = user.get("comment");
+
+            String limitBytesTotal = user.get("limit-bytes-total");
+
+            String bytesIn = user.get("bytes-in");
+            String bytesOut = user.get("bytes-out");
+
+            long limit = parseLongSafe(limitBytesTotal);
+            long in = parseLongSafe(bytesIn);
+            long out = parseLongSafe(bytesOut);
+
+            long used = in + out;
+            long remaining = limit > 0 ? limit - used : 0;
+
+            String statusEnable = "true".equals(user.get("disabled")) ? "inactive" : "active";
+
+            String usageStatus;
+            if (remaining <= 0 && limit > 0) {
+                usageStatus = "expired";
+            } else if (used == 0) {
+                usageStatus = "unused";
+            } else {
+                usageStatus = "used";
+            }
+
+            String id = user.get(".id");
+            if (id == null) id = "";
+
+            tempList.add(new HotspotUser(
+                    name, profile, uptime,
+                    formatBytes(limit), formatBytes(used),
+                    formatBytes(remaining), comment,
+                    statusEnable, usageStatus, id, null
+            ));
+        }
+        return tempList;
+    }
+
     // ------------------ الحصول على المستخدمين من الراوتر -------------------
-        private void getHotspotUsers() {
+    private void getHotspotUsers() {
+        if (tvHeaderTitle != null) tvHeaderTitle.setText("جاري تحميل الكروت...");
         new Thread(() -> {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
 
-                // 1. جلب قائمة الاتصالات أولاً لاستخراج المسارات
-                java.util.Map<String, String> connectionMap = new java.util.HashMap<>();
-                try {
-                    List<Map<String, String>> connections = connection.execute("/ip/firewall/connection/print");
-                    for (Map<String, String> conn : connections) {
-                        String srcAddressFull = conn.get("src-address");
-                        String connMark = conn.get("connection-mark");
-                        if (srcAddressFull != null && connMark != null) {
-                            String ipOnly = srcAddressFull.split(":")[0];
-                            connectionMap.put(ipOnly, connMark);
-                        }
-                    }
-                } catch (Exception ignored) {}
-
-                List<Map<String, String>> users = connection.execute("/ip/hotspot/user/print");
-
-                List<HotspotUser> tempList = new ArrayList<>();
-                for (Map<String, String> user : users) {
-                    String name = user.get("name");
-                    String profile = user.get("profile");
-                    String uptime = user.get("uptime");
-                    String comment = user.get("comment");
-                    String address = user.get("address"); // نحتاج العنوان لجلب المسار
-
-                    String limitBytesTotal = user.get("limit-by-total");
-                    if (limitBytesTotal == null) limitBytesTotal = user.get("limit-bytes-total");
-
-                    String bytesIn = user.get("bytes-in");
-                    String bytesOut = user.get("bytes-out");
-
-                    long limit = parseLongSafe(limitBytesTotal);
-                    long in = parseLongSafe(bytesIn);
-                    long out = parseLongSafe(bytesOut);
-
-                    long used = in + out;
-                    long remaining = limit > 0 ? limit - used : 0;
-
-                    String statusEnable = "true".equals(user.get("disabled")) ? "inactive" : "active";
-
-                    String usageStatus;
-                    if (remaining <= 0 && limit > 0) {
-                        usageStatus = "expired";
-                    } else if (used == 0) {
-                        usageStatus = "unused";
-                    } else {
-                        usageStatus = "used";
-                    }
-
-                    String id = user.get(".id");
-                    if (id == null) id = "";
-                    
-                    // استخراج المسار بناءً على العنوان
-                    String starlinkPath = (address != null) ? connectionMap.get(address) : null;
-
-                    // هنا قمنا بتمرير 11 معاملاً (المعامل الأخير هو starlinkPath)
-                    tempList.add(new HotspotUser(
-                            name, profile, uptime,
-                            formatBytes(limit), formatBytes(used),
-                            formatBytes(remaining), comment,
-                            statusEnable, usageStatus, id, starlinkPath 
-                    ));
-                }
+                // لا نجلب /ip/firewall/connection هنا: كانت أثقل طلب ونتيجتها لا تُعرض في هذه الشاشة
+                List<HotspotUser> tempList = toCards(RouterSockets.print(connection, "/ip/hotspot/user/print",
+                        ".id,name,profile,uptime,comment,limit-bytes-total,bytes-in,bytes-out,disabled",
+                        rows -> {
+                            List<HotspotUser> some = toCards(rows);
+                            runOnUiThread(() -> {
+                                userList.clear();
+                                userList.addAll(some);
+                                applyFilters();
+                            });
+                        }));
 
                 runOnUiThread(() -> {
                     userList.clear();
                     userList.addAll(tempList);
+                    if (tvHeaderTitle != null) tvHeaderTitle.setText("كروت الهوتسبوت (" + tempList.size() + ")");
                     applyFilters();
                 });
 
-            } catch (MikrotikApiException e) {
+            } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() ->
-                        Toast.makeText(HotspotUsersActivity.this, "خطأ في الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show()
-                );
+                runOnUiThread(() -> {
+                    if (tvHeaderTitle != null) tvHeaderTitle.setText("تعذر تحميل الكروت");
+                    Toast.makeText(HotspotUsersActivity.this, "خطأ في الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }

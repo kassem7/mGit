@@ -56,15 +56,24 @@ public class ArchiveDatabaseHelper extends SQLiteOpenHelper {
         return db.insert(TABLE_FOLDERS, null, v);
     }
 
-    public void saveCardToFolder(long folderId, String name, String remain, String profile, String comment) {
+    /** حفظ كل الكروت في معاملة واحدة: أسرع بكثير من حفظ كل كرت وحده. */
+    public void saveCards(long folderId, List<CardModel> cards) {
         SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues v = new ContentValues();
-        v.put("folder_id", folderId);
-        v.put("name", name);
-        v.put("remain", remain);
-        v.put("profile", profile);
-        v.put("comment", comment);
-        db.insert(TABLE_CARDS, null, v);
+        db.beginTransaction();
+        try {
+            for (CardModel c : cards) {
+                ContentValues v = new ContentValues();
+                v.put("folder_id", folderId);
+                v.put("name", c.getName());
+                v.put("remain", c.getRemain());
+                v.put("profile", c.getProfile());
+                v.put("comment", c.getComment());
+                db.insert(TABLE_CARDS, null, v);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     public void updateCardProfile(String name, String newProfile) {

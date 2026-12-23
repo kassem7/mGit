@@ -18,6 +18,9 @@ public final class Session {
 
     public interface Done { void run(String error); }
 
+    /** دور هذا التطبيق: لكل من المدير والموزع والعميل تطبيق مستقل. */
+    static String appRole = com.kassem.skymanv2.BuildConfig.ROLE;
+
     static volatile Acc me;
     static volatile List<Pkg> packages = new ArrayList<>();
     static volatile Map<String, Acc> accounts = new LinkedHashMap<>();
@@ -44,6 +47,7 @@ public final class Session {
                 Acc a = Acc.from(id, t2.getResult().getData());
                 if (!a.active) { done.run("هذا الحساب موقوف. راجع المدير."); return; }
                 if (a.role.equals(Ledger.ROUTER)) { done.run("هذا حساب مخصص للراوتر فقط"); return; }
+                if (!a.role.equals(appRole)) { done.run("هذا حساب " + a.roleText() + ". استعمل تطبيق ال" + a.roleText() + "."); return; }
                 me = a;
                 listen();
                 done.run(null);

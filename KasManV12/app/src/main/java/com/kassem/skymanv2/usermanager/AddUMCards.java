@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import me.legrange.mikrotik.ApiConnection;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class AddUMCards extends AppCompatActivity {
 
@@ -100,7 +100,7 @@ public class AddUMCards extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                 connection.login(username, password);
 
                 try {
@@ -112,8 +112,8 @@ public class AddUMCards extends AppCompatActivity {
                 } catch (Exception e) {
                     // جلب بيانات v6
                     fullProfilesList = connection.execute("/tool/user-manager/profile/print");
-                    allLimitations = connection.execute("/tool/user-manager/limitation/print");
-                    profileToLimitLinks = connection.execute("/tool/user-manager/profile-limitation/print");
+                    allLimitations = connection.execute("/tool/user-manager/profile/limitation/print");
+                    profileToLimitLinks = connection.execute("/tool/user-manager/profile/profile-limitation/print");
                     isVersion7 = false;
                 }
 
@@ -254,15 +254,7 @@ public class AddUMCards extends AppCompatActivity {
                 connected = true;
 
                 // استخدام أسلوب المولد الناجح (علامات التنصيص)
-                if (isVersion7) {
-                    String cmd = "/user-manager/user/add name=\"" + name + "\" password=\"" + pass + "\" comment=\"" + comment + "\"";
-                    connection.execute(cmd);
-                    connection.execute("/user-manager/user-profile/add user=\"" + name + "\" profile=\"" + profile + "\"");
-                } else {
-                    String cmd = "/tool/user-manager/user/add username=\"" + name + "\" password=\"" + pass + "\" customer=\"" + username + "\" comment=\"" + comment + "\"";
-                    connection.execute(cmd);
-                    connection.execute("/tool/user-manager/user/create-and-activate-profile customer=\"" + username + "\" user=\"" + name + "\" profile=\"" + profile + "\"");
-                }
+                com.kassem.skymanv2.accounting.RouterOps.addUm(connection, isVersion7, name, pass, comment, username, profile);
 
                 if (ticket != null) ticket.done(1, "");
 

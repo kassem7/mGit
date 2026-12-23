@@ -60,7 +60,7 @@ import java.util.Arrays;
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class GenerateUMCardsActivity extends AppCompatActivity {
 
@@ -450,7 +450,7 @@ private String saveImageToInternalStorage(Bitmap bitmap) {
     new Thread(() -> {
         try {
             int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            ApiConnection connection = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, portNumber, 10000);
+            ApiConnection connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, portNumber, 10000);
             connection.login(mikrotikUsername, mikrotikPassword);
 
             try {
@@ -462,8 +462,8 @@ private String saveImageToInternalStorage(Bitmap bitmap) {
             } catch (Exception e) {
                 // التراجع لجلب بيانات v6
                 fullProfilesList = connection.execute("/tool/user-manager/profile/print");
-                allLimitations = connection.execute("/tool/user-manager/limitation/print");
-                profileToLimitLinks = connection.execute("/tool/user-manager/profile-limitation/print");
+                allLimitations = connection.execute("/tool/user-manager/profile/limitation/print");
+                profileToLimitLinks = connection.execute("/tool/user-manager/profile/profile-limitation/print");
                 isVersion7 = false;
             }
             connection.close();
@@ -695,7 +695,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
 
     try {
         int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-        ApiConnection connection = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, portNumber, 10000);
+        ApiConnection connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, portNumber, 10000);
         connection.login(mikrotikUsername, mikrotikPassword);
 
         // حلقة تكرارية لرفع الكروت
@@ -710,38 +710,8 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
             });
 
             try {
-                if (isVersion7) {
-                    // --- نظام الإصدار 7 ---
-                    String addUserCmd = "/user-manager/user/add name=\"" + card.getUsername() + "\"" +
-                                        " password=\"" + card.getPassword() + "\"";
-                    if (!TextUtils.isEmpty(card.getMikroComment())) {
-                        addUserCmd += " comment=\"" + card.getMikroComment() + "\"";
-                    }
-                    connection.execute(addUserCmd);
-
-                    if (!TextUtils.isEmpty(card.getProfile())) {
-                        String addProfileCmd = "/user-manager/user-profile/add user=\"" + card.getUsername() + "\"" +
-                                               " profile=\"" + card.getProfile() + "\"";
-                        connection.execute(addProfileCmd);
-                    }
-                } else {
-                    // --- نظام الإصدار 6 ---
-                    String addUserCmd = "/tool/user-manager/user/add username=\"" + card.getUsername() + "\"" +
-                                        " password=\"" + card.getPassword() + "\"" +
-                                        " customer=admin";
-                    if (!TextUtils.isEmpty(card.getMikroComment())) {
-                        addUserCmd += " comment=\"" + card.getMikroComment() + "\"";
-                    }
-                    connection.execute(addUserCmd);
-                    
-                    if (!TextUtils.isEmpty(card.getProfile())) {
-                        String addProfileCmd = "/tool/user-manager/user/create-and-activate-profile" +
-                                               " customer=admin" +
-                                               " user=\"" + card.getUsername() + "\"" +
-                                               " profile=\"" + card.getProfile() + "\"";
-                        connection.execute(addProfileCmd);
-                    }
-                }
+                com.kassem.skymanv2.accounting.RouterOps.addUm(connection, isVersion7, card.getUsername(), card.getPassword(),
+                        card.getMikroComment(), "admin", card.getProfile());
                 successCount++;
                 uploaded.add(card);
             } catch (Exception cmdEx) {

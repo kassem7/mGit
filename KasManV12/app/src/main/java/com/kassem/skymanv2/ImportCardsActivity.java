@@ -43,7 +43,7 @@ import android.view.View;
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class ImportCardsActivity extends AppCompatActivity {
 
@@ -518,7 +518,7 @@ public class ImportCardsActivity extends AppCompatActivity {
         int uploaded = 0;
         try {
             int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            ApiConnection connection = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, portNumber, 10000);
+            ApiConnection connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, portNumber, 10000);
             connection.login(mikrotikUsername, mikrotikPassword);
 
             for (CardData card : cards) {

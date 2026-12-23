@@ -22,7 +22,7 @@ import java.util.Map;
 
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class AddHotspotUserActivity extends AppCompatActivity {
 
@@ -86,7 +86,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                 connection.login(username, password);
 
                 List<Map<String, String>> profiles = connection.execute("/ip/hotspot/user/profile/print");
@@ -171,7 +171,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
 

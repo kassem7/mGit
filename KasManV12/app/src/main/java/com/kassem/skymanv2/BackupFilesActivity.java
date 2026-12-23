@@ -19,7 +19,7 @@ import java.util.Locale;
 
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class BackupFilesActivity extends AppCompatActivity {
 
@@ -76,7 +76,7 @@ public class BackupFilesActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                 connection.login(username, password);
 
                 runOnUiThread(() -> {
@@ -103,7 +103,7 @@ public class BackupFilesActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
 

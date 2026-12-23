@@ -47,7 +47,30 @@ android {
         }  
     }  
 
+    // ثلاثة تطبيقات من كود واحد، وكلها على قاعدة البيانات نفسها
+    flavorDimensions += "role"
+    productFlavors {
+        create("manager") {
+            dimension = "role"
+            buildConfigField("String", "ROLE", "\"manager\"")
+            manifestPlaceholders["appLabel"] = "KasMan المدير"
+        }
+        create("distributor") {
+            dimension = "role"
+            applicationIdSuffix = ".distributor"
+            buildConfigField("String", "ROLE", "\"distributor\"")
+            manifestPlaceholders["appLabel"] = "KasMan الموزع"
+        }
+        create("client") {
+            dimension = "role"
+            applicationIdSuffix = ".client"
+            buildConfigField("String", "ROLE", "\"client\"")
+            manifestPlaceholders["appLabel"] = "KasMan العميل"
+        }
+    }
+
     buildFeatures {  
+        buildConfig = true
         viewBinding = true
         dataBinding = true
     }  

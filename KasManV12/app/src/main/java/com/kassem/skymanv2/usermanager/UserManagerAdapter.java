@@ -102,6 +102,12 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
                 holder.name.setTextColor(Color.RED);
                 break;
 
+            case "loading": // الاستهلاك لم يُحسب بعد
+                holder.imgUsage.setImageResource(R.drawable.ic_usage_used);
+                holder.tvHint.setVisibility(View.GONE);
+                holder.name.setTextColor(Color.GRAY);
+                break;
+
             case "used": // كرت قيد الاستخدام حالياً
             default:
                 holder.imgUsage.setImageResource(R.drawable.ic_usage_used);

@@ -23,7 +23,7 @@ public class AccountLoginActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (Session.on()) { open(); return; }
-        LinearLayout body = Ui.screen(this, "تسجيل الدخول");
+        LinearLayout body = Ui.screen(this, "دخول " + title());
         if (Session.signedIn()) {
             body.addView(Ui.text(this, "جاري الدخول...", 16, Ui.GREY, false));
             Session.load(err -> { if (err == null) open(); else form(body, err); });
@@ -39,7 +39,13 @@ public class AccountLoginActivity extends AppCompatActivity {
         login = Ui.button(this, "دخول", Ui.GREEN, v -> signIn(Ui.val(user), pass.getText().toString()));
         c.addView(login);
         body.addView(c);
-        body.addView(Ui.button(this, "إعداد النظام لأول مرة (المدير)", Ui.GREY, v -> setup()));
+        if (Session.appRole.equals(Ledger.MANAGER)) body.addView(Ui.button(this, "إعداد النظام لأول مرة (المدير)", Ui.GREY, v -> setup()));
+    }
+
+    private static String title() {
+        Acc a = new Acc();
+        a.role = Session.appRole;
+        return "ال" + a.roleText();
     }
 
     private void signIn(String user, String pass) {

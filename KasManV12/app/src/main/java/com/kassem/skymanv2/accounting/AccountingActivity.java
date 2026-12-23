@@ -157,7 +157,7 @@ public class AccountingActivity extends AppCompatActivity {
             }
             render();
         }));
-        x.addView(Ui.button(this, "سكربت التنفيذ من الراوتر", Ui.BLUE, v -> routerScript()));
+        x.addView(Ui.button(this, "سكربت التعبئة على الراوتر", Ui.BLUE, v -> routerScript()));
         body.addView(x);
     }
 
@@ -176,22 +176,108 @@ public class AccountingActivity extends AppCompatActivity {
     }
 
     private void routerScript() {
-        LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "أنشئ أولاً حساباً من نوع «راوتر» لهذه الشبكة، ثم أدخل بياناته هنا. السكربت يحتوي كلمة مرور ذلك الحساب، فلا ترسله لأحد.", 13, Ui.GREY, false));
-        EditText user = Ui.field(c, "اسم مستخدم حساب الراوتر", "", Ui.TEXT);
-        EditText pass = Ui.field(c, "كلمة مروره", "", Ui.PASSWORD);
-        CheckBox v7 = new CheckBox(this);
-        v7.setText("RouterOS الإصدار 7");
-        v7.setChecked(true);
-        c.addView(v7);
-        Ui.form(this, "سكربت الراوتر", c, "إنشاء ومشاركة", () -> {
-            String u = Ui.val(user), p = pass.getText().toString();
-            Acc a = byUsername(u);
-            if (a == null || !a.role.equals(Ledger.ROUTER)) { Ui.toast(this, "لا يوجد حساب راوتر بهذا الاسم"); return false; }
-            if (!p.matches("[A-Za-z0-9]{8,}")) { Ui.toast(this, "كلمة مرور الراوتر: 8 أحرف إنجليزية أو أرقام على الأقل"); return false; }
-            Ui.share(this, RouterScript.build(Fire.projectId(), Fire.apiKey(), Fire.mail(u), p, a.network, v7.isChecked()));
-            return true;
+        String[] nets = getSharedPreferences("MikrotikNetworks", MODE_PRIVATE).getAll().keySet().toArray(new String[0]);
+        if (nets.length == 0) { Ui.toast(this, "أضف شبكة الراوتر أولاً من إدارة الميكروتك"); return; }
+        java.util.Arrays.sort(nets);
+        new AlertDialog.Builder(this).setTitle("على أي راوتر؟").setItems(nets, (d, w) -> new AlertDialog.Builder(this).setTitle(nets[w])
+                .setItems(new String[]{"تثبيت السكربت وتشغيله الآن", "إيقاف السكربت وحذفه من الراوتر"}, (d2, x) -> {
+                    if (x == 0) Ui.confirm(this, "تثبيت السكربت", "يُحفظ في الراوتر باسم " + RouterSetup.NAME + " داخل System > Scripts، ويعمل تلقائياً كل "
+                            + "30 ثانية لينفذ طلبات تعبئة العملاء حتى لو كان هاتفك مغلقاً.", "تثبيت", () -> router(nets[w], r -> installScript(nets[w], r)));
+                    else Ui.confirm(this, "حذف السكربت", "لن ينفذ الراوتر طلبات العملاء بعد ذلك.", "حذف", () -> router(nets[w], r -> {
+                        RouterSetup.remove(r);
+                        r.close();
+                        progress(null);
+                        result("حُذف السكربت من الراوتر.");
+                    }));
+                }).show()).show();
+    }
+
+    private interface OnRouter { void run(RawApi r) throws Exception; }
+    private AlertDialog wait;
+
+    private void progress(String s) {
+        runOnUiThread(() -> {
+            if (wait != null) wait.dismiss();
+            wait = s == null || isFinishing() ? null : new AlertDialog.Builder(this).setMessage(s).setCancelable(false).show();
         });
+    }
+
+    private void result(String s) {
+        runOnUiThread(() -> { if (!isFinishing()) new AlertDialog.Builder(this).setMessage(s).setPositiveButton("حسناً", null).show(); });
+    }
+
+    private void fail(Exception e) {
+        progress(null);
+        String m = String.valueOf(e.getMessage());
+        if (m.contains("device-mode")) m += "\n\nالراوتر يمنع السكربتات المجدولة. نفّذ في Terminal:\n/system device-mode update scheduler=yes fetch=yes\nثم أكّد بزر الراوتر أو فصل الكهرباء خلال 5 دقائق، وأعد التثبيت.";
+        else if (m.contains("not enough permissions")) m += "\n\nمستخدم الراوتر المحفوظ في التطبيق يحتاج صلاحيات كاملة (full).";
+        result("لم يكتمل الأمر: " + m);
+    }
+
+    /** يتصل بالراوتر في الخلفية. من يستلم الاتصال يغلقه عند النجاح. */
+    private void router(String net, OnRouter job) {
+        progress("جاري الاتصال بالراوتر...");
+        new Thread(() -> {
+            RawApi r = null;
+            try {
+                org.json.JSONObject n = RouterOps.network(this, net);
+                String port = n.optString("port");
+                r = new RawApi(n.getString("ip").trim(), port.isEmpty() ? 8728 : Integer.parseInt(port), n.getString("username"), n.getString("password"));
+                job.run(r);
+            } catch (Exception e) {
+                if (r != null) r.close();
+                fail(e);
+            }
+        }).start();
+    }
+
+    /** ينشئ دخولاً خاصاً بالراوتر بكلمة مرور عشوائية، ثم يثبت السكربت ويقرأ نتيجة أول تشغيل. */
+    private void installScript(String net, RawApi r) throws Exception {
+        boolean v7 = RouterSetup.v7(r);
+        String user = "router-" + random(8), pass = random(24);
+        Acc old = null;
+        for (Acc a : Session.accounts.values()) if (a.role.equals(Ledger.ROUTER) && a.network.equals(net)) old = a;
+        Acc known = old;
+        runOnUiThread(() -> {
+            progress("جاري تثبيت السكربت وتشغيله...");
+            Fire.creator(this).createUserWithEmailAndPassword(Fire.mail(user), pass).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { r.close(); fail(t.getException()); return; }
+                String uid = t.getResult().getUser().getUid();
+                Fire.creator(this).signOut();
+                Fire.db().collection("logins").whereEqualTo("account", known == null ? uid : known.id).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(q -> {
+                    if (!q.isSuccessful()) { r.close(); fail(q.getException()); return; }
+                    WriteBatch b = Fire.db().batch();
+                    for (DocumentSnapshot d : q.getResult().getDocuments()) b.delete(d.getReference());
+                    if (known == null) {
+                        Acc a = new Acc();
+                        a.role = Ledger.ROUTER; a.name = "راوتر " + net; a.username = user; a.network = net;
+                        Map<String, Object> m = a.profile();
+                        m.put("balance", 0L);
+                        m.put("lastOp", "");
+                        b.set(Fire.db().document("accounts/" + uid), m);
+                    } else b.update(Fire.db().document("accounts/" + known.id), "username", user, "active", true);
+                    b.set(Fire.db().document("logins/" + uid), AccountLoginActivity.one("account", known == null ? uid : known.id));
+                    b.commit().addOnCompleteListener(c -> {
+                        if (!c.isSuccessful()) { r.close(); fail(c.getException()); return; }
+                        new Thread(() -> {
+                            try {
+                                String s = RouterSetup.install(r, RouterScript.build(Fire.projectId(), Fire.apiKey(), Fire.mail(user), pass, net, v7));
+                                progress(null);
+                                result(s.startsWith("ok") ? "✅ السكربت يعمل على الراوتر ووصل إلى قاعدة البيانات.\nطلبات منفذة الآن: " + s.substring(2).trim()
+                                        : "ثُبّت السكربت لكنه لم يصل إلى قاعدة البيانات (" + s + ").\nتأكد أن الراوتر متصل بالإنترنت وأن DNS والوقت فيه صحيحان. سيعيد المحاولة تلقائياً.");
+                            } catch (Exception e) { fail(e); } finally { r.close(); }
+                        }).start();
+                    });
+                });
+            });
+        });
+    }
+
+    private static String random(int n) {
+        java.security.SecureRandom r = new java.security.SecureRandom();
+        StringBuilder b = new StringBuilder();
+        while (b.length() < n) b.append("abcdefghijkmnpqrstuvwxyz23456789".charAt(r.nextInt(32)));
+        return b.toString();
     }
 
     // ---------------- الحسابات ----------------
@@ -203,9 +289,9 @@ public class AccountingActivity extends AppCompatActivity {
 
     private void accounts() {
         body.addView(Ui.button(this, "+ حساب جديد", Ui.GREEN, v -> new AlertDialog.Builder(this).setTitle("نوع الحساب")
-                .setItems(new String[]{"عميل", "موزع", "راوتر (للتنفيذ التلقائي)"}, (d, w) -> {
+                .setItems(new String[]{"عميل", "موزع"}, (d, w) -> {
                     Acc a = new Acc();
-                    a.role = w == 0 ? Ledger.CLIENT : w == 1 ? Ledger.DISTRIBUTOR : Ledger.ROUTER;
+                    a.role = w == 0 ? Ledger.CLIENT : Ledger.DISTRIBUTOR;
                     accountForm(a);
                 }).show()));
         for (Acc a : Session.accounts.values()) {
@@ -227,8 +313,10 @@ public class AccountingActivity extends AppCompatActivity {
             t.add("كشف الحساب واستلام المبالغ");
             r.add(() -> startActivity(new Intent(this, StatementActivity.class).putExtra("account", a.id)));
         }
-        t.add("تعديل البيانات"); r.add(() -> accountForm(a));
-        t.add("دخول جديد (عند نسيان كلمة المرور)"); r.add(() -> newLogin(a));
+        if (!a.role.equals(Ledger.ROUTER)) { // دخول الراوتر يديره زر تثبيت السكربت
+            t.add("تعديل البيانات"); r.add(() -> accountForm(a));
+            t.add("دخول جديد (عند نسيان كلمة المرور)"); r.add(() -> newLogin(a));
+        }
         t.add(a.active ? "إيقاف الحساب" : "تفعيل الحساب");
         r.add(() -> Fire.db().document("accounts/" + a.id).update("active", !a.active));
         if (a.balance == 0) {

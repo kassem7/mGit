@@ -51,7 +51,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 
@@ -572,7 +572,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
         List<CardData> uploaded = new ArrayList<>();
         try {
             int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            ApiConnection conn = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, port, 10000);
+            ApiConnection conn = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
             conn.login(mikrotikUsername, mikrotikPassword);
             for (CardData card : cards) {
                 String cmd = "/ip/hotspot/user/add name=" + card.getUsername();
@@ -705,7 +705,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
             List<String> profiles = new ArrayList<>();
             try {
                 int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-                ApiConnection conn = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, port, 10000);
+                ApiConnection conn = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
                 conn.login(mikrotikUsername, mikrotikPassword);
                 List<Map<String, String>> res = conn.execute("/ip/hotspot/user/profile/print");
                 for (Map<String, String> m : res) {

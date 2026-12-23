@@ -8,7 +8,7 @@ import org.json.JSONObject;
 import java.util.List;
 import java.util.Map;
 
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 import me.legrange.mikrotik.ApiConnection;
 
@@ -31,7 +31,7 @@ public final class RouterOps {
         ApiConnection c = null;
         try {
             int p = port == null || port.isEmpty() ? 8728 : Integer.parseInt(port);
-            c = ApiConnection.connect(SocketFactory.getDefault(), ip, p, 10000);
+            c = ApiConnection.connect(RouterSockets.get(), ip, p, 10000);
             c.login(user, pass);
             return c;
         } catch (Exception e) {
@@ -90,23 +90,47 @@ public final class RouterOps {
         } catch (Exception ignored) {}
     }
 
+    public static boolean isV7(ApiConnection c) throws Exception {
+        try { RouterSockets.print(c, "/user-manager/profile/print", "name"); return true; }
+        catch (Exception e) { if (!rejected(e)) throw e; return false; }
+    }
+
     private static void refillUm(ApiConnection c, String card, String profile) throws Exception {
-        boolean v7;
-        try { c.execute("/user-manager/profile/print"); v7 = true; } catch (Exception e) { v7 = false; }
+        boolean v7 = isV7(c);
+        Map<String, String> u = v7 ? find(c, "/user-manager/user", "name", card) : find(c, "/tool/user-manager/user", "username", card);
+        assignUm(c, v7, u.get(".id"), card, profile);
+    }
+
+    /** يعطي كرت اليوزر منجر باقة جديدة ويبدأها من الصفر. */
+    public static void assignUm(ApiConnection c, boolean v7, String id, String card, String profile) throws Exception {
         if (v7) {
-            Map<String, String> u = find(c, "/user-manager/user", "name", card);
             List<Map<String, String>> old = c.execute("/user-manager/user-profile/print where user=\"" + card + "\"");
             // نضيف الجديد قبل حذف القديم حتى لا يبقى الكرت بلا باقة إن فشلت الإضافة
             c.execute("/user-manager/user-profile/add user=\"" + card + "\" profile=\"" + profile + "\"");
             for (Map<String, String> o : old) {
                 try { c.execute("/user-manager/user-profile/remove .id=" + o.get(".id")); } catch (Exception ignored) {}
             }
-            try { c.execute("/user-manager/user/set .id=" + u.get(".id") + " comment=\"" + profile + "\""); } catch (Exception ignored) {}
         } else {
             Map<String, String> u = find(c, "/tool/user-manager/user", "username", card);
             String customer = u.get("customer") == null ? "admin" : u.get("customer");
-            c.execute("/tool/user-manager/user/create-and-activate-profile customer=\"" + customer + "\" user=\"" + card + "\" profile=\"" + profile + "\"");
+            // الإصدار 6 يقبل الكرت هنا برقمه فقط
+            c.execute("/tool/user-manager/user/create-and-activate-profile .id=" + u.get(".id") + " customer=\"" + customer + "\" profile=\"" + profile + "\"");
             try { c.execute("/tool/user-manager/user/reset-counters .id=" + u.get(".id")); } catch (Exception ignored) {}
+        }
+        if (id != null) try { c.execute((v7 ? "/user-manager" : "/tool/user-manager") + "/user/set .id=" + id + " comment=\"" + profile + "\""); } catch (Exception ignored) {}
+    }
+
+    /** ينشئ كرت يوزر منجر مع باقته. إن رُفضت الباقة يُحذف الكرت حتى لا يبقى كرت بلا حد. */
+    public static void addUm(ApiConnection c, boolean v7, String name, String pass, String comment, String customer, String profile) throws Exception {
+        String user = (v7 ? "/user-manager" : "/tool/user-manager") + "/user", key = v7 ? "name" : "username";
+        c.execute(user + "/add " + key + "=\"" + name + "\" password=\"" + pass + "\"" + (v7 ? "" : " customer=\"" + customer + "\"")
+                + (comment == null || comment.isEmpty() ? "" : " comment=\"" + comment + "\""));
+        if (profile == null || profile.isEmpty()) return;
+        try {
+            assignUm(c, v7, null, name, profile);
+        } catch (Exception e) {
+            if (rejected(e)) try { c.execute(user + "/remove .id=" + find(c, user, key, name).get(".id")); } catch (Exception ignored) {}
+            throw e;
         }
     }
 }

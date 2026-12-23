@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 import me.legrange.mikrotik.ApiConnection;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class UserManagerActivity extends AppCompatActivity {
 
@@ -141,147 +142,169 @@ public class UserManagerActivity extends AppCompatActivity {
 
     // ... (الواردات والحقول تبقى كما هي) ...
 
- private void getUserManagerUsers() {
-    if (progressDialog == null) {
-        progressDialog = new ProgressDialog(this);
-        progressDialog.setMessage("جاري تحديث البيانات بدقة...");
-    }
-    runOnUiThread(() -> progressDialog.show());
+    private int loadSeq; // رقم آخر تحميل: نتجاهل نتائج تحميل أقدم منه
 
-    new Thread(() -> {
-        try {
-            if (connection == null || !connection.isConnected()) {
-                int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
-                connection.login(username, password);
-            }
+    /**
+     * الكروت تظهر أولاً، ثم يُكمل الاستهلاك.
+     * في الإصدار 7 الاستهلاك موزع على سجل الجلسات كله، وهو أكبر جدول في اليوزر منجر، فلا نجعل القائمة تنتظره.
+     */
+    private void getUserManagerUsers() {
+        int seq = ++loadSeq;
+        if (progressDialog == null) progressDialog = new ProgressDialog(this);
+        progressDialog.setMessage("جاري تحميل الكروت...");
+        progressDialog.show();
 
-            // فحص الإصدار وتحديد المسارات
+        new Thread(() -> {
             try {
-                connection.execute("/user-manager/user/print count-only");
-                rootPath = "/user-manager"; isVersion7 = true;
-            } catch (Exception e) {
-                rootPath = "/tool/user-manager"; isVersion7 = false;
-            }
-
-            // مابات لتخزين البيانات المساعدة لـ v7
-            Map<String, Long> limitBytesMap = new HashMap<>();
-            Map<String, String> limitUptimeMap = new HashMap<>();
-            Map<String, String> profileToLimitationMap = new HashMap<>();
-            Map<String, String> userToProfileMap = new HashMap<>();
-            List<Map<String, String>> activeSessions = new ArrayList<>();
-
-            if (isVersion7) {
-                // جلب بيانات Limitation وربطها بالبروفايلات
-                List<Map<String, String>> limits = connection.execute("/user-manager/limitation/print");
-                for (Map<String, String> lim : limits) {
-                    limitBytesMap.put(lim.get("name"), parseMikrotikBytes(lim.get("transfer-limit")));
-                    limitUptimeMap.put(lim.get("name"), lim.get("uptime-limit"));
+                if (connection == null || !connection.isConnected()) {
+                    int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection.login(username, password);
                 }
-                List<Map<String, String>> profLim = connection.execute("/user-manager/profile-limitation/print");
-                for (Map<String, String> pl : profLim) {
-                    profileToLimitationMap.put(pl.get("profile"), pl.get("limitation"));
+                try {
+                    connection.execute("/user-manager/user/print count-only");
+                    rootPath = "/user-manager"; isVersion7 = true;
+                } catch (Exception e) {
+                    if (!connection.isConnected()) throw e;
+                    rootPath = "/tool/user-manager"; isVersion7 = false;
                 }
-                List<Map<String, String>> userProf = connection.execute("/user-manager/user-profile/print");
-                for (Map<String, String> up : userProf) {
-                    userToProfileMap.put(up.get("user"), up.get("profile"));
+
+                Map<String, Long> limitBytes = new HashMap<>();
+                Map<String, String> limitUptime = new HashMap<>(), profileLimit = new HashMap<>(), userProfile = new HashMap<>();
+                String limits = isVersion7 ? "/user-manager" : "/tool/user-manager/profile"; // مكان الحدود يختلف بين الإصدارين
+                for (Map<String, String> m : RouterSockets.print(connection, limits + "/limitation/print", "name,transfer-limit,uptime-limit")) {
+                    limitBytes.put(m.get("name"), parseMikrotikBytes(m.get("transfer-limit")));
+                    limitUptime.put(m.get("name"), m.get("uptime-limit"));
                 }
-                activeSessions = connection.execute("/user-manager/session/print");
-            } else {
-                // جلب الجلسات النشطة لـ v6 لضمان الفورية
-                try { activeSessions = connection.execute("/tool/user-manager/session/print"); } catch (Exception ignored) {}
-            }
-
-            List<Map<String, String>> users = connection.execute(rootPath + "/user/print");
-            List<UserManagerUser> tempList = new ArrayList<>();
-
-            for (Map<String, String> userMap : users) {
-                String name = isVersion7 ? userMap.get("name") : userMap.get("username");
-                String profile = isVersion7 ? userToProfileMap.get(name) : userMap.get("actual-profile");
-                
-                long totalUsed = 0;
-                long totalLimit = 0;
-                long consumedSec = 0;
-                long limitUptimeSec = 0;
-                String uptimeLimitStr = "unlimited";
-                boolean isUserConnectedNow = false;
-
+                for (Map<String, String> m : RouterSockets.print(connection, limits + "/profile-limitation/print", "profile,limitation"))
+                    profileLimit.put(m.get("profile"), m.get("limitation"));
                 if (isVersion7) {
-                    // حساب بيانات v7 (تاريخي + جلسات مفتوحة)
-                    totalUsed = parseMikrotikBytes(userMap.get("total-download")) + parseMikrotikBytes(userMap.get("total-upload"));
-                    consumedSec = parseMikrotikTimeToSeconds(userMap.get("total-uptime"));
-
-                    for (Map<String, String> sess : activeSessions) {
-                        if (name != null && name.equals(sess.get("user"))) {
-                            totalUsed += parseMikrotikBytes(sess.get("download")) + parseMikrotikBytes(sess.get("upload"));
-                            consumedSec += parseMikrotikTimeToSeconds(sess.get("uptime"));
-                            isUserConnectedNow = true; 
+                    for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/user-profile/print", "user,profile"))
+                        userProfile.put(m.get("user"), m.get("profile"));
+                }
+                Function<List<Map<String, String>>, List<Row>> toRows = rows -> {
+                    List<Row> list = new ArrayList<>(rows.size());
+                    for (Map<String, String> m : rows) {
+                        Row r = new Row();
+                        String name = isVersion7 ? m.get("name") : m.get("username");
+                        String profile = isVersion7 ? userProfile.get(name) : m.get("actual-profile");
+                        if (isVersion7) {
+                            r.used = parseMikrotikBytes(m.get("total-download")) + parseMikrotikBytes(m.get("total-upload"));
+                            r.seconds = parseMikrotikTimeToSeconds(m.get("total-uptime"));
+                        } else {
+                            r.used = parseLongSafe(m.get("download-used")) + parseLongSafe(m.get("upload-used"));
+                            r.seconds = parseMikrotikTimeToSeconds(m.get("uptime-used"));
                         }
+                        String lim = profileLimit.get(profile);
+                        if (lim != null) {
+                            Long b = limitBytes.get(lim);
+                            r.limit = b == null ? 0 : b;
+                            r.uptimeLimit = limitUptime.get(lim);
+                        }
+                        r.user = new UserManagerUser(name, profile != null ? profile : "Default", "", formatBytes(r.limit), "", "",
+                                m.get("comment"), "true".equals(m.get("disabled")) ? "inactive" : "active", "", m.get(".id"));
+                        if (isVersion7) {
+                            // لا نعرض صفراً مؤقتاً حتى لا يُحذف كرت مستعمل على أنه غير مستعمل
+                            r.user.usageStatus = "loading";
+                            r.user.used = r.user.remaining = r.user.uptime = "جاري الحساب...";
+                        } else r.show();
+                        list.add(r);
                     }
-                    String limName = profileToLimitationMap.get(profile);
-                    if (limName != null) {
-                        totalLimit = limitBytesMap.getOrDefault(limName, 0L);
-                        uptimeLimitStr = limitUptimeMap.getOrDefault(limName, "unlimited");
-                        limitUptimeSec = parseMikrotikTimeToSeconds(uptimeLimitStr);
-                    }
-                } else {
-                    // حساب بيانات v6
-                    totalUsed = parseLongSafe(userMap.get("download-used")) + parseLongSafe(userMap.get("upload-used"));
-                    consumedSec = parseMikrotikTimeToSeconds(userMap.get("uptime-used"));
-                    totalLimit = parseLongSafe(userMap.get("transfer-limit"));
-                    uptimeLimitStr = userMap.get("uptime-limit") != null ? userMap.get("uptime-limit") : "unlimited";
-                    limitUptimeSec = parseMikrotikTimeToSeconds(uptimeLimitStr);
-
-                    for (Map<String, String> sess : activeSessions) {
-                        if (name != null && name.equals(sess.get("user"))) { isUserConnectedNow = true; break; }
-                    }
-                }
-
-                // --- منطق الحالة الذكي المطور (أولوية المنتهي) ---
-                String usageState = "unused"; 
-                boolean isDataFinished = (totalLimit > 0 && totalUsed >= totalLimit);
-                boolean isTimeFinished = (limitUptimeSec > 0 && consumedSec >= limitUptimeSec);
-
-                if (isDataFinished || isTimeFinished) {
-                    usageState = "expired"; // يظهر بالأحمر "منتهي" فوراً
-                } else if (isUserConnectedNow) {
-                    usageState = "used";    // يظهر بالأخضر "يعمل"
-                } else if (consumedSec > 0 || totalUsed > 1024) {
-                    usageState = "used";    // حالة مستخدم سابقاً
-                }
-
-                // تنسيق الوقت للعرض
-                String uptimeDisplay = formatSecondsToReadable(consumedSec);
-                if (uptimeLimitStr != null && !uptimeLimitStr.equals("unlimited") && !uptimeLimitStr.equals("0s")) {
-                    uptimeDisplay += " / " + uptimeLimitStr;
-                }
-
-                tempList.add(new UserManagerUser(
-                        name, profile != null ? profile : "Default",
-                        uptimeDisplay, formatBytes(totalLimit), formatBytes(totalUsed),
-                        (totalLimit > 0) ? formatBytes(Math.max(0, totalLimit - totalUsed)) : "غير محدود",
-                        userMap.get("comment"),
-                        "true".equals(userMap.get("disabled")) ? "inactive" : "active",
-                        usageState, userMap.get(".id")
-                ));
+                    return list;
+                };
+                List<Row> list = toRows.apply(RouterSockets.print(connection, rootPath + "/user/print", isVersion7
+                        ? ".id,name,comment,disabled,total-download,total-upload,total-uptime"
+                        : ".id,username,comment,disabled,actual-profile,download-used,upload-used,uptime-used", rows -> {
+                    List<Row> some = toRows.apply(rows);
+                    runOnUiThread(() -> {
+                        if (seq != loadSeq) return;
+                        userList.clear();
+                        for (Row r : some) userList.add(r.user);
+                        title("جاري تحميل بقية الكروت...");
+                        applyFilters();
+                        hideProgress();
+                    });
+                }));
+                runOnUiThread(() -> {
+                    if (seq != loadSeq) return;
+                    userList.clear();
+                    for (Row r : list) userList.add(r.user);
+                    title(isVersion7 ? "الكروت (" + list.size() + ") — جاري حساب الاستهلاك" : "كروت اليوزر منجر (" + list.size() + ")");
+                    applyFilters();
+                    hideProgress();
+                });
+                loadSessions(seq, list);
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (seq != loadSeq) return;
+                    hideProgress();
+                    title("تعذر تحميل الكروت");
+                    Toast.makeText(this, "خطأ في التحميل: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
             }
+        }).start();
+    }
 
-            runOnUiThread(() -> {
-                userList.clear();
-                userList.addAll(tempList);
-                applyFilters();
-                if (progressDialog != null) progressDialog.dismiss();
-            });
-
+    private void loadSessions(int seq, List<Row> list) {
+        Map<String, long[]> usage = new HashMap<>(); // المستخدم ← {بايت، ثوانٍ}
+        String error = null;
+        try {
+            // الإصدار 6 يعطي الاستهلاك مع الكرت، فنحتاج المتصلين الآن فقط
+            for (Map<String, String> s : isVersion7
+                    ? RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime")
+                    : RouterSockets.print(connection, "/tool/user-manager/session/print where active=true", "user")) {
+                long[] u = usage.computeIfAbsent(s.get("user"), k -> new long[2]);
+                u[0] += parseMikrotikBytes(s.get("download")) + parseMikrotikBytes(s.get("upload"));
+                u[1] += parseMikrotikTimeToSeconds(s.get("uptime"));
+            }
         } catch (Exception e) {
-            runOnUiThread(() -> { if (progressDialog != null) progressDialog.dismiss(); });
+            error = String.valueOf(e.getMessage());
         }
-    }).start();
-}
+        String failed = error;
+        if (failed != null && !isVersion7) return; // القائمة كاملة بدونها
+        runOnUiThread(() -> {
+            if (seq != loadSeq) return;
+            for (Row r : list) {
+                if (failed != null) { r.user.used = r.user.remaining = r.user.uptime = "غير متاح"; continue; }
+                long[] u = usage.get(r.user.name);
+                if (u != null) {
+                    r.connected = true;
+                    if (isVersion7) { r.used += u[0]; r.seconds += u[1]; }
+                }
+                r.show();
+            }
+            title("كروت اليوزر منجر (" + list.size() + ")");
+            if (failed != null) Toast.makeText(this, "تعذر حساب الاستهلاك: " + failed, Toast.LENGTH_LONG).show();
+            applyFilters();
+        });
+    }
+
+    private void title(String s) { if (tvHeaderTitle != null) tvHeaderTitle.setText(s); }
+    private void hideProgress() { if (progressDialog != null && !isDestroyed()) progressDialog.dismiss(); }
+
+    /** كرت مع أرقامه الخام. */
+    private final class Row {
+        UserManagerUser user;
+        long used, limit, seconds;
+        String uptimeLimit;
+        boolean connected;
+
+        void show() {
+            long maxSeconds = parseMikrotikTimeToSeconds(uptimeLimit);
+            boolean finished = (limit > 0 && used >= limit) || (maxSeconds > 0 && seconds >= maxSeconds);
+            user.usageStatus = finished ? "expired" : connected || seconds > 0 || used > 1024 ? "used" : "unused";
+            boolean timed = uptimeLimit != null && !uptimeLimit.equals("unlimited") && !uptimeLimit.equals("0s");
+            user.uptime = formatSecondsToReadable(seconds) + (timed ? " / " + uptimeLimit : "");
+            user.used = formatBytes(used);
+            user.remaining = limit > 0 ? formatBytes(Math.max(0, limit - used)) : "غير محدود";
+        }
+    }
 
 
 // أضف هذه الدالة المساعدة أيضاً (تأكد من وجود java.util.regex.* فوق)
 // دالة مساعدة لتحويل وقت ميكروتك إلى ثواني للجمع (v7)
+
+private static final java.util.regex.Pattern TIME = java.util.regex.Pattern.compile("(\\d+)([wdhms])");
 
 private long parseMikrotikTimeToSeconds(String time) {
     if (time == null || time.isEmpty() || time.equals("none") || time.equals("0s")) return 0;
@@ -291,8 +314,7 @@ private long parseMikrotikTimeToSeconds(String time) {
             String[] parts = time.split(":");
             return Long.parseLong(parts[0]) * 3600 + Long.parseLong(parts[1]) * 60 + (long) Double.parseDouble(parts[2]);
         }
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile("(\\d+)([wdhms])");
-        java.util.regex.Matcher m = p.matcher(time.toLowerCase());
+        java.util.regex.Matcher m = TIME.matcher(time.toLowerCase());
         while (m.find()) {
             long value = Long.parseLong(m.group(1));
             switch (m.group(2)) {
@@ -393,25 +415,7 @@ private String formatSecondsToReadable(long totalSeconds) {
 
     new Thread(() -> {
         try {
-            if (isVersion7) {
-                // v7: حذف الربط القديم وإضافة الربط بالبروفايل الجديد
-                List<Map<String, String>> old = connection.execute("/user-manager/user-profile/print where user=\"" + user.name + "\"");
-                for (Map<String, String> o : old) {
-                    connection.execute("/user-manager/user-profile/remove .id=" + o.get(".id"));
-                }
-                connection.execute("/user-manager/user-profile/add user=\"" + user.name + "\" profile=\"" + selectedProfile + "\"");
-                
-                // تحديث الملاحظة وتصفير العداد
-                connection.execute("/user-manager/user/set .id=" + user.id + " comment=\"" + selectedProfile + "\"");
-            } else {
-                // v6: تحديث البروفايل والملاحظة مباشرة
-                connection.execute("/tool/user-manager/user/set .id=" + user.id + 
-                                 " profile=\"" + selectedProfile + "\" comment=\"" + selectedProfile + "\"");
-            }
-            
-            // تصفير العدادات للنظامين
-            String resetPath = isVersion7 ? "/user-manager/user/reset-counters" : "/tool/user-manager/user/reset-counters";
-            connection.execute(resetPath + " .id=" + user.id);
+            com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, user.id, user.name, selectedProfile);
 
             runOnUiThread(() -> {
                 pd.dismiss();
@@ -471,6 +475,7 @@ private String formatSecondsToReadable(long totalSeconds) {
     if (s.isEmpty() || s.equals("none") || s.equals("unlimited")) return 0L;
 
     try {
+        if (Character.isDigit(s.charAt(s.length() - 1)) && s.indexOf('.') < 0) return Long.parseLong(s); // الحالة المعتادة، بلا تعابير نمطية
         double value = Double.parseDouble(s.replaceAll("[^0-9.]", ""));
         if (s.contains("gib") || s.contains("gb")) return (long) (value * 1024 * 1024 * 1024);
         if (s.contains("mib") || s.contains("mb")) return (long) (value * 1024 * 1024);
@@ -483,11 +488,13 @@ private String formatSecondsToReadable(long totalSeconds) {
 
 
     // تحويل الأرقام الطويلة إلى نص مقروء (مثلاً: 1024 يصبح 1 KB)
+   private static final ThreadLocal<java.text.DecimalFormat> SIZE = ThreadLocal.withInitial(() -> new java.text.DecimalFormat("#,##0.##"));
+
    private String formatBytes(long bytes) {
     if (bytes <= 0) return "0 B";
     final String[] units = new String[] { "B", "KB", "MB", "GB", "TB" };
     int digitGroups = (int) (Math.log10(bytes) / Math.log10(1024));
-    return new java.text.DecimalFormat("#,##0.##").format(bytes / Math.pow(1024, digitGroups)) + " " + units[digitGroups];
+    return SIZE.get().format(bytes / Math.pow(1024, digitGroups)) + " " + units[digitGroups];
 }
 
 
@@ -559,6 +566,8 @@ private String formatSecondsToReadable(long totalSeconds) {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        loadSeq++;
+        if (progressDialog != null) progressDialog.dismiss();
         new Thread(() -> {
             try { if (connection != null) connection.close(); } catch (Exception ignored) {}
         }).start();
@@ -567,28 +576,10 @@ private String formatSecondsToReadable(long totalSeconds) {
 private void updateUserManagerUser(UserManagerUser user, String newName, String newPass, String newProfile, String newComment) {
     new Thread(() -> {
         try {
-            if (isVersion7) {
-                // منطق إصدار 7
-                // 1. تحديث الاسم والملاحظة وكلمة المرور
-                String setCmd = "/user-manager/user/set .id=" + user.id + " name=\"" + newName + "\" comment=\"" + newComment + "\"";
-                if (!newPass.isEmpty()) setCmd += " password=\"" + newPass + "\"";
-                connection.execute(setCmd);
-
-                // 2. تحديث البروفايل (إذا تغير) عبر جدول الربط
-                if (!newProfile.equals(user.profile)) {
-                    List<Map<String, String>> old = connection.execute("/user-manager/user-profile/print where user=\"" + user.name + "\"");
-                    for (Map<String, String> o : old) {
-                        connection.execute("/user-manager/user-profile/remove .id=" + o.get(".id"));
-                    }
-                    connection.execute("/user-manager/user-profile/add user=\"" + newName + "\" profile=\"" + newProfile + "\"");
-                }
-            } else {
-                // منطق إصدار 6
-                String cmd = "/tool/user-manager/user/set .id=" + user.id + 
-                             " username=\"" + newName + "\" profile=\"" + newProfile + "\" comment=\"" + newComment + "\"";
-                if (!newPass.isEmpty()) cmd += " password=\"" + newPass + "\"";
-                connection.execute(cmd);
-            }
+            String cmd = rootPath + "/user/set .id=" + user.id + (isVersion7 ? " name=\"" : " username=\"") + newName + "\" comment=\"" + newComment + "\"";
+            if (!newPass.isEmpty()) cmd += " password=\"" + newPass + "\"";
+            connection.execute(cmd);
+            if (!newProfile.equals(user.profile)) com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, null, newName, newProfile);
 
             runOnUiThread(() -> {
                 Toast.makeText(this, "تم تحديث البيانات بنجاح", Toast.LENGTH_SHORT).show();
@@ -700,23 +691,7 @@ private long getLimitForProfile(String profile) {
         private void performFinalRenew(UserManagerUser user, String profileName) {
     new Thread(() -> {
         try {
-            if (isVersion7) {
-                // منطق الإصدار 7: حذف سجلات الربط القديمة ثم إضافة الربط الجديد
-                try {
-                    List<Map<String, String>> old = connection.execute("/user-manager/user-profile/print where user=\"" + user.name + "\"");
-                    for (Map<String, String> o : old) {
-                        connection.execute("/user-manager/user-profile/remove .id=" + o.get(".id"));
-                    }
-                } catch (Exception ignored) {}
-                
-                connection.execute("/user-manager/user-profile/add user=\"" + user.name + "\" profile=\"" + profileName + "\"");
-                connection.execute("/user-manager/user/set .id=" + user.id + " comment=\"" + profileName + "\"");
-                connection.execute("/user-manager/user/reset-counters .id=" + user.id);
-            } else {
-                // منطق الإصدار 6: تحديث مباشر للملف والملاحظة والعدادات
-                connection.execute("/tool/user-manager/user/set .id=" + user.id + " profile=\"" + profileName + "\" comment=\"" + profileName + "\"");
-                connection.execute("/tool/user-manager/user/reset-counters .id=" + user.id);
-            }
+            com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, user.id, user.name, profileName);
 
             runOnUiThread(() -> {
                 Toast.makeText(this, "تم التجديد بنجاح: " + profileName, Toast.LENGTH_SHORT).show();
@@ -736,7 +711,7 @@ private void performDeleteUser(UserManagerUser user) {
             // التأكد من الاتصال بالسيرفر
             if (connection == null || !connection.isConnected()) {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                 connection.login(username, password);
             }
 

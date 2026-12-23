@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.legrange.mikrotik.ApiConnection;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class ImportUMCardsActivity extends AppCompatActivity {
 
@@ -145,7 +145,7 @@ btnBack = findViewById(R.id.btnBack);
         int successCount = 0;
         try {
             int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            connection = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, port, 10000);
+            connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
             connection.login(mikrotikUsername, mikrotikPassword);
 
             // فحص إصدار الميكروتك (v6 أم v7) لتحديد المسار الصحيح
@@ -160,45 +160,10 @@ try {
 
             for (CardDataUm card : importedCards) {
                 try {
-                    // 1. أمر إضافة المستخدم
-                    StringBuilder addCmd = new StringBuilder(rootPath + "/user/add");
-                    if (rootPath.contains("tool")) {
-                        addCmd.append("=username=").append(card.getUsername());
-                        addCmd.append("=customer=").append(mikrotikUsername);
-                    } else {
-                        addCmd.append("=name=").append(card.getUsername());
-                    }
-                    addCmd.append("=password=").append(card.getPassword());
-                    connection.execute(addCmd.toString());
-
-                    // 2. أمر تفعيل البروفايل
-                    if (!TextUtils.isEmpty(card.getProfile())) {
-                        try {
-                            if (rootPath.contains("tool")) {
-                                connection.execute(rootPath + "/user/create-and-activate-profile=customer=" + mikrotikUsername + "=user=" + card.getUsername() + "=profile=" + card.getProfile());
-                            } else {
-                                connection.execute(rootPath + "/user/add-profile=numbers=" + card.getUsername() + "=profile=" + card.getProfile());
-                            }
-                        } catch (Exception ignored) {}
-                    }
-
-                    // 3. أمر إضافة القيود (حجم البيانات / وقت الصلاحية)
-                    if (!TextUtils.isEmpty(card.getDataLimit()) || !TextUtils.isEmpty(card.getValidity())) {
-                        StringBuilder setCmd = new StringBuilder(rootPath + "/user/set=numbers=" + card.getUsername());
-                        
-                        if (!TextUtils.isEmpty(card.getDataLimit())) {
-                            long bytes = (long) (Double.parseDouble(card.getDataLimit()) * 1024 * 1024 * 1024);
-                            String field = rootPath.contains("tool") ? "transfer-limit" : "limit-bytes-total";
-                            setCmd.append("=").append(field).append("=").append(bytes);
-                        }
-                        
-                        if (!TextUtils.isEmpty(card.getValidity())) {
-                            String uptime = card.getValidity().contains("d") ? card.getValidity() : card.getValidity() + "d";
-                            String field = rootPath.contains("tool") ? "uptime-limit" : "limit-uptime";
-                            setCmd.append("=").append(field).append("=").append(uptime);
-                        }
-                        connection.execute(setCmd.toString());
-                    }
+                    // حجم الكرت ومدته يأتيان من البروفايل في اليوزر منجر، فلا نرفع كرتاً بلا بروفايل
+                    if (TextUtils.isEmpty(card.getProfile())) continue;
+                    com.kassem.skymanv2.accounting.RouterOps.addUm(connection, !rootPath.contains("tool"), card.getUsername(),
+                            card.getPassword(), "", mikrotikUsername, card.getProfile());
                     successCount++;
                 } catch (Exception e) {
                     // تجاهل الخطأ للكرت الفردي (مثل كرت موجود مسبقاً) واكمال البقية
@@ -208,7 +173,7 @@ try {
             connection.close();
             int finalSuccessCount = successCount;
             runOnUiThread(() -> {
-                Toast.makeText(this, "✅ تم الانتهاء. نجح رفع: " + finalSuccessCount + " كرت", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "تم الانتهاء. رُفع " + finalSuccessCount + " من " + importedCards.size() + " كرت", Toast.LENGTH_LONG).show();
                 finish();
             });
 

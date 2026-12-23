@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 
 public class ConnectedUsersActivity extends AppCompatActivity {
 
@@ -133,7 +133,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                 connection.login(username, password);
                 runOnUiThread(() -> {
                     Toast.makeText(ConnectedUsersActivity.this, "تم الاتصال بالميكروتك", Toast.LENGTH_SHORT).show();
@@ -154,24 +154,12 @@ public class ConnectedUsersActivity extends AppCompatActivity {
         try {
             if (connection == null || !connection.isConnected()) {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                 connection.login(username, password);
             }
 
-            List<Map<String, String>> activeUsers = connection.execute("/ip/hotspot/active/print");
-            
-            java.util.Map<String, String> connectionMap = new java.util.HashMap<>();
-            try {
-                List<Map<String, String>> connections = connection.execute("/ip/firewall/connection/print");
-                for (Map<String, String> conn : connections) {
-                    String srcAddressFull = conn.get("src-address");
-                    String connMark = conn.get("connection-mark");
-                    if (srcAddressFull != null && connMark != null) {
-                        String ipOnly = srcAddressFull.split(":")[0];
-                        connectionMap.put(ipOnly, connMark);
-                    }
-                }
-            } catch (Exception ignored) {}
+            List<Map<String, String>> activeUsers = RouterSockets.print(connection, "/ip/hotspot/active/print",
+                    ".id,user,address,uptime,mac-address");
 
             List<HotspotUser> tempList = new ArrayList<>();
 
@@ -182,9 +170,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
                 String id = user.get(".id");
                 String macAddress = user.get("mac-address"); // استخراج الماك
 
-                String starlinkPath = connectionMap.get(address);
-
-                HotspotUser u = new HotspotUser(name, address, uptime, null, null, null, null, "active", null, id, starlinkPath);
+                HotspotUser u = new HotspotUser(name, address, uptime, null, null, null, null, "active", null, id, null);
                 u.macAddress = (macAddress != null) ? macAddress : "N/A"; // تعيين الماك
                 tempList.add(u);
             }
@@ -202,6 +188,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
                 }
                 Toast.makeText(ConnectedUsersActivity.this, "تم تحديث قائمة المتصلين", Toast.LENGTH_SHORT).show();
             });
+            loadPaths(tempList);
         } catch (Exception e) {
             e.printStackTrace();
             runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, "فشل في جلب قائمة المتصلين: " + e.getMessage(), Toast.LENGTH_LONG).show());
@@ -209,6 +196,22 @@ public class ConnectedUsersActivity extends AppCompatActivity {
     }).start();
 }
 
+
+    /** المسارات تحتاج جدول اتصالات الجدار الناري وهو كبير، فنكملها بعد ظهور القائمة. */
+    private void loadPaths(List<HotspotUser> shown) {
+        if (shown.isEmpty()) return;
+        java.util.Map<String, String> marks = new java.util.HashMap<>();
+        try {
+            for (Map<String, String> c : RouterSockets.print(connection, "/ip/firewall/connection/print", "src-address,connection-mark")) {
+                String src = c.get("src-address"), mark = c.get("connection-mark");
+                if (src != null && mark != null && !mark.isEmpty()) marks.put(src.split(":")[0], mark);
+            }
+        } catch (Exception e) { return; } // القائمة نفسها ظهرت، والمسار معلومة إضافية
+        runOnUiThread(() -> {
+            for (HotspotUser u : shown) u.starlinkPath = marks.get(u.profile); // profile هنا هو عنوان IP
+            applyFilters();
+        });
+    }
 
     private void showDisconnectDialog(HotspotUser user) {
         new AlertDialog.Builder(this)
@@ -224,7 +227,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
                 connection.execute("/ip/hotspot/active/remove .id=" + userId);
@@ -244,7 +247,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(SocketFactory.getDefault(), ip, portNumber, 10000);
+                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
                     connection.login(username, password);
                 }
                 for (HotspotUser user : toDisconnect) {

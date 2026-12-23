@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.net.SocketFactory;
+import com.kassem.skymanv2.RouterSockets;
 import me.legrange.mikrotik.ApiConnection;
 
 public class ArchiveHotspotActivity extends AppCompatActivity {
@@ -253,10 +253,12 @@ public class ArchiveHotspotActivity extends AppCompatActivity {
             try {
                 currentFolderId = dbHelper.createFolder(typeName);
                 int p = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                ApiConnection connection = ApiConnection.connect(SocketFactory.getDefault(), ip, p, 15000);
+                ApiConnection connection = ApiConnection.connect(RouterSockets.get(), ip, p, 15000);
                 connection.login(username, password);
 
-                List<Map<String, String>> results = connection.execute("/ip/hotspot/user/print");
+                List<Map<String, String>> results = RouterSockets.print(connection, "/ip/hotspot/user/print",
+                        "name,comment,profile,limit-bytes-total,bytes-in,bytes-out");
+                List<CardModel> cards = new java.util.ArrayList<>();
                 for (Map<String, String> u : results) {
                     String name = u.get("name");
                     String comment = u.get("comment") != null ? u.get("comment") : "";
@@ -269,8 +271,9 @@ public class ArchiveHotspotActivity extends AppCompatActivity {
                                Long.parseLong(u.get("bytes-out") != null ? u.get("bytes-out") : "0");
                     long remain = (limit > used) ? (limit - used) : 0;
 
-                    dbHelper.saveCardToFolder(currentFolderId, name, String.valueOf(remain), profile, comment);
+                    cards.add(new CardModel(name, String.valueOf(remain), profile, comment));
                 }
+                dbHelper.saveCards(currentFolderId, cards);
                 connection.close();
                 
                 runOnUiThread(() -> {
@@ -360,7 +363,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int p = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                ApiConnection conn = ApiConnection.connect(SocketFactory.getDefault(), ip, p, 15000);
+                ApiConnection conn = ApiConnection.connect(RouterSockets.get(), ip, p, 15000);
                 conn.login(username, password);
                 for (CardModel card : selected) {
                     String cmd = String.format("/ip/hotspot/user/add name=\"%s\" limit-bytes-total=%s profile=\"%s\" comment=\"%s\"",
@@ -426,7 +429,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int p = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                ApiConnection conn = ApiConnection.connect(SocketFactory.getDefault(), ip, p, 5000);
+                ApiConnection conn = ApiConnection.connect(RouterSockets.get(), ip, p, 5000);
                 conn.login(username, password);
                 conn.close();
                 runOnUiThread(() -> {

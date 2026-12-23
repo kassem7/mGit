@@ -125,6 +125,20 @@ android:padding="8dp"
 
         </LinearLayout>
 
+        <Button
+             android:layout_height="64dp"
+             android:layout_width="match_parent"
+             android:background="@drawable/btn_gradient_cyan"
+             android:elevation="8dp"
+             android:layout_marginStart="6dp"
+             android:layout_marginEnd="6dp"
+             android:layout_marginBottom="24dp"
+             android:textColor="#FFFFFF"
+             android:textSize="18sp"
+             android:id="@+id/btnAccounting"
+             android:text="المحاسبة"
+             android:textStyle="bold" />
+
                 <TextView
              android:layout_height="wrap_content"
              android:layout_width="wrap_content"

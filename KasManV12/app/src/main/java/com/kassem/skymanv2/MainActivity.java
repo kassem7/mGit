@@ -1,5 +1,9 @@
 package com.kassem.skymanv2;
 
+import com.kassem.skymanv2.accounting.AccountingActivity;
+import com.kassem.skymanv2.accounting.Session;
+import com.kassem.skymanv2.accounting.StatementActivity;
+
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -81,6 +85,21 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(MainActivity.this, ToolsActivity.class))
             );
         }
+
+        Button btnAccounting = findViewById(R.id.btnAccounting);
+        if (Session.isDistributor()) {
+            btnAccounting.setText("حسابي");
+            btnTools.setVisibility(android.view.View.GONE);
+        }
+        btnAccounting.setOnClickListener(v -> {
+            if (Session.on()) {
+                startActivity(new Intent(this, Session.isManager() ? AccountingActivity.class : StatementActivity.class));
+            } else {
+                new android.app.AlertDialog.Builder(this).setTitle("نظام المحاسبة")
+                        .setMessage("لتفعيل المحاسبة أضف ملف google-services.json من مشروع Firebase إلى مجلد app/src/main/assets ثم أعد بناء التطبيق.")
+                        .setPositiveButton("حسناً", null).show();
+            }
+        });
 
         if (btnSettings != null) {
             btnSettings.setOnClickListener(v ->

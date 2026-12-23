@@ -1,0 +1,102 @@
+package com.kassem.skymanv2.accounting;
+
+import android.content.Context;
+
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.ListenerRegistration;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** المستخدم الحالي وبياناته الحية. تُقرأ من النسخة المحلية عند انقطاع الإنترنت. */
+public final class Session {
+    private Session() {}
+
+    public interface Done { void run(String error); }
+
+    static volatile Acc me;
+    static volatile List<Pkg> packages = new ArrayList<>();
+    static volatile Map<String, Acc> accounts = new LinkedHashMap<>();
+    private static final List<ListenerRegistration> regs = new ArrayList<>();
+    private static final List<Runnable> watchers = new ArrayList<>();
+
+    /** true عندما تكون المحاسبة مفعلة والمستخدم داخلاً بحسابه. */
+    public static boolean on() { return Fire.configured() && me != null; }
+    public static boolean isManager() { return on() && me.role.equals(Ledger.MANAGER); }
+    public static boolean isDistributor() { return on() && me.role.equals(Ledger.DISTRIBUTOR); }
+    static boolean isClient() { return on() && me.role.equals(Ledger.CLIENT); }
+    static boolean signedIn() { return Fire.configured() && Fire.auth().getCurrentUser() != null; }
+
+    static void load(Done done) {
+        FirebaseUser u = Fire.auth().getCurrentUser();
+        if (u == null) { done.run("سجّل الدخول أولاً"); return; }
+        Fire.db().document("logins/" + u.getUid()).get().addOnCompleteListener(t -> {
+            if (!t.isSuccessful()) { done.run("تعذر الوصول إلى الحساب. تأكد من الإنترنت عند أول دخول."); return; }
+            DocumentSnapshot d = t.getResult();
+            String id = d.getString("account");
+            if (!d.exists() || id == null) { done.run("هذا الدخول غير مرتبط بحساب. راجع المدير."); return; }
+            Fire.db().document("accounts/" + id).get().addOnCompleteListener(t2 -> {
+                if (!t2.isSuccessful() || !t2.getResult().exists()) { done.run("تعذر قراءة الحساب"); return; }
+                Acc a = Acc.from(id, t2.getResult().getData());
+                if (!a.active) { done.run("هذا الحساب موقوف. راجع المدير."); return; }
+                if (a.role.equals(Ledger.ROUTER)) { done.run("هذا حساب مخصص للراوتر فقط"); return; }
+                me = a;
+                listen();
+                done.run(null);
+            });
+        });
+    }
+
+    private static void listen() {
+        stopListening();
+        String id = me.id;
+        regs.add(Fire.db().document("accounts/" + id).addSnapshotListener((d, e) -> {
+            if (d == null || !d.exists() || me == null) return;
+            me = Acc.from(id, d.getData());
+            changed();
+        }));
+        regs.add(Fire.db().collection("packages").addSnapshotListener((q, e) -> {
+            if (q == null) return;
+            List<Pkg> l = new ArrayList<>();
+            for (DocumentSnapshot d : q.getDocuments()) l.add(Pkg.from(d.getId(), d.getData()));
+            l.sort(Comparator.comparingLong(p -> p.bytes));
+            packages = l;
+            changed();
+        }));
+        if (isManager()) regs.add(Fire.db().collection("accounts").addSnapshotListener((q, e) -> {
+            if (q == null) return;
+            List<Acc> l = new ArrayList<>();
+            for (DocumentSnapshot d : q.getDocuments()) l.add(Acc.from(d.getId(), d.getData()));
+            l.sort(Comparator.comparing(a -> a.name));
+            Map<String, Acc> m = new LinkedHashMap<>();
+            for (Acc a : l) m.put(a.id, a);
+            accounts = m;
+            changed();
+        }));
+    }
+
+    static void watch(Runnable r) { watchers.add(r); }
+    static void unwatch(Runnable r) { watchers.remove(r); }
+    private static void changed() { for (Runnable r : new ArrayList<>(watchers)) r.run(); }
+    private static void stopListening() { for (ListenerRegistration r : regs) r.remove(); regs.clear(); }
+
+    static List<Pkg> activePackages() {
+        List<Pkg> l = new ArrayList<>();
+        for (Pkg p : packages) if (p.active) l.add(p);
+        return l;
+    }
+
+    public static void signOut(Context c) {
+        if (!Fire.configured()) return;
+        RefillService.stop(c);
+        stopListening();
+        me = null;
+        accounts = new LinkedHashMap<>();
+        packages = new ArrayList<>();
+        Fire.auth().signOut();
+    }
+}

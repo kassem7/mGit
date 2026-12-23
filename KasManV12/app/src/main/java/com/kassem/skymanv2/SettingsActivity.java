@@ -1,5 +1,8 @@
 package com.kassem.skymanv2;
 
+import com.kassem.skymanv2.accounting.Passwords;
+import com.kassem.skymanv2.accounting.Session;
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -36,13 +39,15 @@ public class SettingsActivity extends AppCompatActivity {
 
         // تغيير كلمة المرور
         layoutChangePassword.setOnClickListener(v -> {
-            startActivity(new Intent(SettingsActivity.this, ChangePasswordActivity.class));
+            if (Session.on()) Passwords.change(this);
+            else startActivity(new Intent(SettingsActivity.this, ChangePasswordActivity.class));
         });
 
         // تسجيل الخروج
         layoutLogout.setOnClickListener(v -> {
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putBoolean(KEY_LOGGED_IN, false).apply();
+            Session.signOut(this);
             Toast.makeText(this, "تم تسجيل الخروج", Toast.LENGTH_SHORT).show();
 
             Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);

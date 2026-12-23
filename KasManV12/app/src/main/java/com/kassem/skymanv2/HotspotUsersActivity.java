@@ -1,4 +1,6 @@
 package com.kassem.skymanv2;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 import android.text.TextUtils;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -85,6 +87,12 @@ public class HotspotUsersActivity extends AppCompatActivity {
             btnSelectAll.setText(selectAll ? "إلغاء التحديد" : "تحديد الكل");
         });
 
+        // الموزع يعبئ فقط؛ الحذف والتعديل للمدير
+        if (Session.isDistributor()) {
+            btnDelete.setVisibility(View.GONE);
+            btnSelectAll.setVisibility(View.GONE);
+        }
+
         btnDelete.setOnClickListener(v -> {
             List<HotspotUser> toDelete = adapter.getSelectedUsers();
             if (toDelete.isEmpty()) {
@@ -131,14 +139,19 @@ public class HotspotUsersActivity extends AppCompatActivity {
 
         PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
         popup.getMenu().add(0, 1, 0, "تجديد الاشتراك");
+        if (!Session.isDistributor()) {
         popup.getMenu().add(0, 2, 1, "تعديل الكرت");
         popup.getMenu().add(0, 3, 2, "حذف");
         popup.getMenu().add(0, 4, 3, ("active".equalsIgnoreCase(user.statusEnable) ? "تعطيل" : "تفعيل"));
+        }
 
         popup.setOnMenuItemClickListener((MenuItem item) -> {
             switch (item.getItemId()) {
                 case 1: // تجديد
-                    showRenewDialog(user, 0);
+                    if (Session.on()) {
+                        Billing.refill(this, "hotspot", ip, port, username, password, safe(user.name),
+                                () -> showRenewDialog(user, 0), this::getHotspotUsers);
+                    } else showRenewDialog(user, 0);
                     return true;
                 case 2: // تعديل
                     showEditCardDialog(user);

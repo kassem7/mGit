@@ -1,4 +1,5 @@
 package com.kassem.skymanv2;
+import com.kassem.skymanv2.accounting.Session;
 import com.kassem.skymanv2.usermanager.UserManagerActivity;
 
 import android.app.AlertDialog;
@@ -61,6 +62,10 @@ public class DashboardActivity extends AppCompatActivity {
             btnBack.setOnClickListener(v -> finish());
         }
         ActivationManager.setupHeaderStatus(this);
+        if (Session.isDistributor()) {
+            if (btnBackup != null) btnBackup.setVisibility(android.view.View.GONE);
+            if (btnShowBackups != null) btnShowBackups.setVisibility(android.view.View.GONE);
+        }
 
         // استلام بيانات الاتصال
         ip = getIntent().getStringExtra("ip");

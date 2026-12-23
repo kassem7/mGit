@@ -1,4 +1,6 @@
 package com.kassem.skymanv2;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -152,7 +154,10 @@ public class ImportCardsActivity extends AppCompatActivity {
             if (previewCards.isEmpty()) {
                 Toast.makeText(this, "لا يوجد كروت للرفع", Toast.LENGTH_SHORT).show();
             } else {
-                new Thread(() -> uploadCardsToMikrotik(previewCards)).start();
+                if (Session.on()) {
+                    Billing.create(this, "hotspot", mikrotikIp, mikrotikPort, previewCards.size(), "",
+                            t -> new Thread(() -> uploadCardsToMikrotik(previewCards, t)).start());
+                } else new Thread(() -> uploadCardsToMikrotik(previewCards, null)).start();
             }
         });
     }
@@ -509,7 +514,8 @@ public class ImportCardsActivity extends AppCompatActivity {
     }
 
     /** ---------------- رفع الكروت ---------------- **/
-    private void uploadCardsToMikrotik(List<CardData> cards) {
+    private void uploadCardsToMikrotik(List<CardData> cards, Billing.Ticket ticket) {
+        int uploaded = 0;
         try {
             int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
             ApiConnection connection = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, portNumber, 10000);
@@ -529,6 +535,7 @@ public class ImportCardsActivity extends AppCompatActivity {
                 }
                 if (!TextUtils.isEmpty(card.getProfile())) command += " profile=" + card.getProfile();
                 connection.execute(command);
+                uploaded++;
             }
 
             connection.close();
@@ -540,6 +547,8 @@ public class ImportCardsActivity extends AppCompatActivity {
         } catch (Exception e) {
             e.printStackTrace();
             runOnUiThread(() -> Toast.makeText(this, "خطأ أثناء رفع الكروت: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        } finally {
+            if (ticket != null) ticket.done(uploaded, uploaded < cards.size() ? "رُفع " + uploaded + " من " + cards.size() : "");
         }
     }
 

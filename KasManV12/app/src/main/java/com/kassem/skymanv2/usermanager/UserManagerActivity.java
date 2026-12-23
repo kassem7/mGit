@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 
 import com.kassem.skymanv2.R;
 import android.text.TextUtils;
@@ -93,6 +95,12 @@ public class UserManagerActivity extends AppCompatActivity {
             adapter.selectAll(selectAll);
             btnSelectAll.setText(selectAll ? "إلغاء التحديد" : "تحديد الكل");
         });
+
+        // الموزع يعبئ فقط؛ الحذف والتعديل للمدير
+        if (Session.isDistributor()) {
+            btnDelete.setVisibility(View.GONE);
+            btnSelectAll.setVisibility(View.GONE);
+        }
 
         btnDelete.setOnClickListener(v -> {
             List<UserManagerUser> toDelete = adapter.getSelectedUsers();
@@ -599,15 +607,22 @@ private void showItemPopupMenu(UserManagerUser user) {
 
     PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
     popup.getMenu().add(0, 1, 0, "تجديد الاشتراك");
+    if (!Session.isDistributor()) {
     popup.getMenu().add(0, 2, 1, "تعديل الكرت");
     popup.getMenu().add(0, 3, 2, "حذف");
     
     String toggleText = ("active".equalsIgnoreCase(user.statusEnable) ? "تعطيل" : "تفعيل");
     popup.getMenu().add(0, 4, 3, toggleText);
+    }
 
     popup.setOnMenuItemClickListener((MenuItem item) -> {
         switch (item.getItemId()) {
-            case 1: showRenewDialog(user, 0); return true;
+            case 1:
+                if (Session.on()) {
+                    Billing.refill(this, "um", ip, port, username, password, safe(user.name),
+                            () -> showRenewDialog(user, 0), this::getUserManagerUsers);
+                } else showRenewDialog(user, 0);
+                return true;
             case 2: showEditCardDialog(user); return true;
             case 3:
                 new AlertDialog.Builder(this)

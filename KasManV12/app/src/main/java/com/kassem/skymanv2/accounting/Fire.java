@@ -1,0 +1,70 @@
+package com.kassem.skymanv2.accounting;
+
+import android.content.Context;
+
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+
+/** يهيئ Firebase من الملف assets/google-services.json. بدون الملف يعمل التطبيق كما كان، بلا محاسبة. */
+public final class Fire {
+    private Fire() {}
+
+    static final String MAIL = "@kasman.local";
+    private static FirebaseOptions options;
+
+    static void init(Context c) {
+        try (InputStream in = c.getAssets().open("google-services.json")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            JSONObject root = new JSONObject(out.toString("UTF-8"));
+            JSONArray clients = root.getJSONArray("client");
+            JSONObject client = clients.getJSONObject(0);
+            for (int i = 0; i < clients.length(); i++) {
+                JSONObject info = clients.getJSONObject(i).getJSONObject("client_info");
+                if (c.getPackageName().equals(info.getJSONObject("android_client_info").getString("package_name"))) {
+                    client = clients.getJSONObject(i);
+                }
+            }
+            options = new FirebaseOptions.Builder()
+                    .setProjectId(root.getJSONObject("project_info").getString("project_id"))
+                    .setApplicationId(client.getJSONObject("client_info").getString("mobilesdk_app_id"))
+                    .setApiKey(client.getJSONArray("api_key").getJSONObject(0).getString("current_key"))
+                    .build();
+            FirebaseApp.initializeApp(c, options);
+        } catch (java.io.FileNotFoundException e) {
+            options = null;
+        } catch (Exception e) {
+            options = null;
+            android.util.Log.e("KasMan", "ملف google-services.json غير صالح", e);
+        }
+    }
+
+    public static boolean configured() { return options != null; }
+    static String projectId() { return options.getProjectId(); }
+    static String apiKey() { return options.getApiKey(); }
+    static FirebaseAuth auth() { return FirebaseAuth.getInstance(); }
+    static FirebaseFirestore db() { return FirebaseFirestore.getInstance(); }
+
+    /** نسخة ثانية ينشئ بها المدير حسابات غيره دون أن يخرج من حسابه. */
+    static FirebaseAuth creator(Context c) {
+        FirebaseApp app;
+        try { app = FirebaseApp.getInstance("creator"); }
+        catch (IllegalStateException e) { app = FirebaseApp.initializeApp(c.getApplicationContext(), options, "creator"); }
+        return FirebaseAuth.getInstance(app);
+    }
+
+    static String mail(String username) { return username.trim().toLowerCase(java.util.Locale.US) + MAIL; }
+    static boolean validUsername(String u) { return u.matches("[A-Za-z0-9._-]{3,30}"); }
+    /** أسماء الكروت تدخل في أوامر الراوتر، لذلك نحصرها في أحرف آمنة. */
+    static boolean validCard(String c) { return c.matches("[A-Za-z0-9._@-]{1,64}"); }
+    static boolean validProfile(String p) { return !p.matches(".*[\"\\\\$;\\[\\]{}\\r\\n].*"); }
+}

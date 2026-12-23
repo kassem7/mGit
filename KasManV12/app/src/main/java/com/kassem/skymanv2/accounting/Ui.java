@@ -1,0 +1,166 @@
+package com.kassem.skymanv2.accounting;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/** عناصر واجهة مشتركة لشاشات المحاسبة. */
+final class Ui {
+    private Ui() {}
+
+    static final int BLUE = 0xFF157EED, GREEN = 0xFF1B8A3E, RED = 0xFFC62828, GREY = 0xFF5F6B7A, ORANGE = 0xFFB65C00, BG = 0xFFF2F5F9;
+
+    static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
+
+    /** شاشة بعنوان أزرق ومحتوى قابل للتمرير. */
+    static LinearLayout screen(Activity a, String title) {
+        LinearLayout root = column(a);
+        root.setBackgroundColor(BG);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView h = text(a, title, 20, Color.WHITE, true);
+        h.setGravity(Gravity.CENTER);
+        h.setBackgroundColor(BLUE);
+        h.setPadding(dp(a, 16), dp(a, 16), dp(a, 16), dp(a, 16));
+        root.addView(h);
+        LinearLayout body = column(a);
+        body.setPadding(dp(a, 12), dp(a, 12), dp(a, 12), dp(a, 24));
+        ScrollView s = new ScrollView(a);
+        s.addView(body);
+        root.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
+        a.getWindow().setStatusBarColor(BLUE);
+        a.setContentView(root);
+        return body;
+    }
+
+    static LinearLayout column(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    static LinearLayout row(Context c, View... views) {
+        LinearLayout l = new LinearLayout(c);
+        for (View v : views) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+            p.setMargins(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+            l.addView(v, p);
+        }
+        return l;
+    }
+
+    static TextView text(Context c, String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        return t;
+    }
+
+    static LinearLayout card(Context c) {
+        LinearLayout l = column(c);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.WHITE);
+        g.setCornerRadius(dp(c, 10));
+        l.setBackground(g);
+        l.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0, dp(c, 4), 0, dp(c, 4));
+        l.setLayoutParams(p);
+        return l;
+    }
+
+    static LinearLayout stat(Context c, String label, String value, int color) {
+        LinearLayout l = card(c);
+        l.addView(text(c, label, 13, GREY, false));
+        l.addView(text(c, value, 18, color, true));
+        return l;
+    }
+
+    static Button button(Context c, String s, int color, View.OnClickListener l) {
+        Button b = new Button(c);
+        b.setText(s);
+        b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(c, 10));
+        b.setBackground(g);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0, dp(c, 4), 0, dp(c, 4));
+        b.setLayoutParams(p);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static EditText field(ViewGroup parent, String label, String value, int type) {
+        Context c = parent.getContext();
+        TextView t = text(c, label, 13, GREY, false);
+        t.setPadding(0, dp(c, 8), 0, 0);
+        parent.addView(t);
+        EditText e = new EditText(c);
+        e.setInputType(type);
+        e.setText(value);
+        e.setContentDescription(label);
+        parent.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        return e;
+    }
+
+    static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+    static final int NUMBER = InputType.TYPE_CLASS_NUMBER;
+    static final int PASSWORD = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+
+    static String val(EditText e) { return e.getText().toString().trim(); }
+
+    /** رقم موجب من الحقل، أو -1 إن كان فارغاً أو غير صالح. */
+    static long num(EditText e) { try { return Long.parseLong(val(e)); } catch (Exception x) { return -1; } }
+
+    interface Save { boolean run(); }
+
+    /** نافذة نموذج لا تُغلق إلا إذا كانت البيانات صحيحة. */
+    static AlertDialog form(Activity a, String title, LinearLayout content, String ok, Save save) {
+        content.setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 8));
+        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        ScrollView s = new ScrollView(a);
+        s.addView(content);
+        AlertDialog d = new AlertDialog.Builder(a).setTitle(title).setView(s)
+                .setPositiveButton(ok, null).setNegativeButton("إلغاء", null).create();
+        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { if (save.run()) d.dismiss(); }));
+        d.show();
+        return d;
+    }
+
+    static void confirm(Activity a, String title, String msg, String ok, Runnable r) {
+        new AlertDialog.Builder(a).setTitle(title).setMessage(msg)
+                .setPositiveButton(ok, (d, w) -> r.run()).setNegativeButton("إلغاء", null).show();
+    }
+
+    static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_LONG).show(); }
+
+    static String date(long at) { return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(at)); }
+
+    static int balanceColor(long b) { return b < 0 ? RED : b > 0 ? GREEN : GREY; }
+
+    static void share(Activity a, String text) {
+        a.startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND)
+                .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "مشاركة"));
+    }
+}

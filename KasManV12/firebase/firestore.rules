@@ -1,0 +1,113 @@
+rules_version = '2';
+// قواعد نظام المحاسبة: المدير / الموزع / العميل / الراوتر
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function cfg() { return /databases/$(db)/documents/config/main; }
+    function loginPath() { return /databases/$(db)/documents/logins/$(request.auth.uid); }
+    function hasLogin() { return signed() && exists(loginPath()); }
+    function myId() { return get(loginPath()).data.account; }
+    function accPath(id) { return /databases/$(db)/documents/accounts/$(id); }
+    function opPath(id) { return /databases/$(db)/documents/ops/$(id); }
+    function me() { return get(accPath(myId())).data; }
+    function role(r) { return hasLogin() && me().active == true && me().role == r; }
+    // إنشاء المدير الأول: مسموح مرة واحدة فقط قبل وجود config/main
+    function bootstrap() {
+      return signed() && !exists(cfg()) && getAfter(cfg()).data.owner == request.auth.uid;
+    }
+
+    match /config/main {
+      allow get: if signed();
+      allow create: if signed() && request.resource.data.owner == request.auth.uid;
+    }
+
+    match /logins/{uid} {
+      allow get: if signed() && request.auth.uid == uid;
+      allow read, write: if role('manager');
+      allow create: if uid == request.auth.uid && bootstrap() && request.resource.data.account == uid;
+    }
+
+    match /packages/{id} {
+      allow read: if hasLogin() && me().active == true;
+      allow write: if role('manager');
+    }
+
+    match /audit/{id} {
+      allow read, create: if role('manager');
+    }
+
+    match /accounts/{id} {
+      allow get: if hasLogin() && myId() == id;
+      allow read, write: if role('manager');
+      allow create: if id == request.auth.uid && bootstrap()
+        && request.resource.data.role == 'manager' && request.resource.data.balance == 0;
+      // الموزع والعميل لا يغيران رصيدهما إلا بنفس مقدار أثر عملية مسجلة في الدفعة نفسها
+      allow update: if hasLogin() && myId() == id && resource.data.active == true
+        && resource.data.role in ['distributor', 'client']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastOp'])
+        && balanceMatchesOp(id);
+    }
+    function balanceMatchesOp(id) {
+      let opId = request.resource.data.lastOp;
+      let after = getAfter(opPath(opId)).data;
+      let before = exists(opPath(opId)) ? get(opPath(opId)).data.delta : 0;
+      return after.account == id
+        && request.resource.data.balance - resource.data.balance == after.delta - before;
+    }
+
+    match /ops/{id} {
+      allow read, write: if role('manager');
+      allow read: if hasLogin() && me().active == true && resource.data.account == myId();
+      allow read: if role('router') && resource.data.byRole == 'client'
+        && resource.data.network == me().network && resource.data.status == 'pending';
+
+      allow create: if hasLogin() && saleValid(id, request.resource.data, me())
+        && (clientSale(request.resource.data, me()) || distributorSale(request.resource.data, me()));
+
+      // الموزع يثبت نتيجة عمليته المعلقة: العدد الناجح فقط يبقى محسوباً
+      allow update: if role('distributor') && resource.data.account == myId()
+        && resource.data.status == 'pending' && resource.data.byRole == 'distributor'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'count', 'amount', 'delta', 'error', 'doneAt'])
+        && settleValid(request.resource.data, resource.data);
+
+      // الراوتر: يحجز الطلب أو ينهيه، ولا يلمس المبالغ
+      allow update: if role('router') && resource.data.byRole == 'client'
+        && resource.data.network == me().network
+        && ((resource.data.status == 'pending' && request.resource.data.status in ['done', 'error'])
+            || (resource.data.status == 'done' && resource.data.executor == 'router'
+                && request.resource.data.status == 'error'))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'error', 'executor']);
+    }
+
+    function saleValid(id, o, m) {
+      let pk = get(/databases/$(db)/documents/packages/$(o.packageId)).data;
+      let acc = getAfter(accPath(myId())).data;
+      return m.active == true && o.account == myId() && o.by == myId() && o.byRole == m.role
+        && o.status == 'pending' && o.svc in ['hotspot', 'um']
+        && o.count is int && o.count > 0 && o.cash == false
+        && o.packageName == pk.name && o.bytes == pk.bytes
+        && o.umProfile == pk.umProfile
+        && o.price is int && (o.price == pk.price || o.price == pk.prevPrice)
+        && o.amount == o.price * o.count && o.delta == -o.amount
+        && acc.lastOp == id && acc.balance == m.balance + o.delta;
+    }
+    function clientSale(o, m) {
+      let pk = get(/databases/$(db)/documents/packages/$(o.packageId)).data;
+      return m.role == 'client' && o.kind == 'refill' && o.count == 1
+        && pk.active == true && o.price == pk.price && o.days == pk.days
+        && o.card == m.card && o.svc == m.svc && o.network == m.network
+        && m.balance + o.delta >= -m.creditLimit;
+    }
+    function distributorSale(o, m) {
+      return m.role == 'distributor' && o.kind in ['refill', 'create'];
+    }
+    function settleValid(n, o) {
+      return ((n.status == 'done' && n.count > 0 && n.count <= o.count)
+              || (n.status == 'failed' && n.count == 0))
+        && n.count is int && n.amount == o.price * n.count && n.delta == -n.amount
+        && getAfter(accPath(o.account)).data.balance
+             == get(accPath(o.account)).data.balance + n.delta - o.delta;
+    }
+  }
+}

@@ -4,7 +4,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
+        android:name=".accounting.App"
         android:allowBackup="true"
         android:label="KasManST7"
         android:icon="@mipmap/ic_launcher"
@@ -35,6 +40,17 @@
         <activity android:name=".usermanager.UserManagerActivity" />
 <activity android:name=".ArchiveHotspotActivity" />
 
+
+        <activity android:name=".accounting.AccountLoginActivity" />
+        <activity android:name=".accounting.AccountingActivity" />
+        <activity android:name=".accounting.StatementActivity" />
+        <activity android:name=".accounting.ClientActivity" />
+        <service android:name=".accounting.RefillService" android:exported="false" />
+        <receiver android:name=".accounting.RefillService$Boot" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

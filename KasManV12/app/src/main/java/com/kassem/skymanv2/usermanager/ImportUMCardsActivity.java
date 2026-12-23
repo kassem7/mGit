@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 
 import com.kassem.skymanv2.R;
 import android.app.Activity;
@@ -84,7 +86,10 @@ btnBack = findViewById(R.id.btnBack);
                 Toast.makeText(this, "⚠️ لا توجد كروت للاستيراد، اختر ملفاً أولاً", Toast.LENGTH_SHORT).show();
                 return;
             }
-            new Thread(this::processUpload).start();
+            if (Session.on()) {
+                Billing.create(this, "um", mikrotikIp, mikrotikPort, importedCards.size(), "",
+                        t -> new Thread(() -> processUpload(t)).start());
+            } else new Thread(() -> processUpload(null)).start();
         });
     }
 
@@ -136,7 +141,8 @@ btnBack = findViewById(R.id.btnBack);
         }
     }
 
-    private void processUpload() {
+    private void processUpload(Billing.Ticket ticket) {
+        int successCount = 0;
         try {
             int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
             connection = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, port, 10000);
@@ -152,7 +158,6 @@ try {
     rootPath = "/tool/user-manager"; // إذا فشل فهو إصدار 6
 }
 
-            int successCount = 0;
             for (CardDataUm card : importedCards) {
                 try {
                     // 1. أمر إضافة المستخدم
@@ -209,6 +214,8 @@ try {
 
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "❌ فشل الاتصال بالسيرفر: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        } finally {
+            if (ticket != null) ticket.done(successCount, successCount < importedCards.size() ? "رُفع " + successCount + " من " + importedCards.size() : "");
         }
     }
 

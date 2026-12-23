@@ -1,5 +1,8 @@
 package com.kassem.skymanv2;
 
+import com.kassem.skymanv2.accounting.AccountLoginActivity;
+import com.kassem.skymanv2.accounting.Fire;
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -25,6 +28,13 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // عند تفعيل المحاسبة يكون الدخول باسم مستخدم ودور
+        if (Fire.configured()) {
+            startActivity(new Intent(this, AccountLoginActivity.class));
+            finish();
+            return;
+        }
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 

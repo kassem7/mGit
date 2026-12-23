@@ -1,4 +1,6 @@
 package com.kassem.skymanv2;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -154,7 +156,18 @@ public class AddHotspotUserActivity extends AppCompatActivity {
             limitUptime = null;
         }
 
+        if (Session.on()) {
+            if (!Billing.validCard(this, name)) return;
+            Billing.create(this, "hotspot", ip, port, 1, name, t -> sendNewHotspotUser(name, pass,
+                    t.hotspotProfile().isEmpty() ? profile : t.hotspotProfile(), t.bytes(),
+                    t.days() > 0 ? t.days() + "d" : limitUptime, comment, t));
+        } else sendNewHotspotUser(name, pass, profile, limitBytes, limitUptime, comment, null);
+    }
+
+    private void sendNewHotspotUser(String name, String pass, String profile, long limitBytes, String limitUptime,
+                                    String comment, Billing.Ticket ticket) {
         new Thread(() -> {
+            boolean connected = false;
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
@@ -177,10 +190,12 @@ public class AddHotspotUserActivity extends AppCompatActivity {
                     command.append(" limit-uptime=").append(limitUptime);
                 }
                 if (!TextUtils.isEmpty(comment)) {
-                    command.append(" comment=").append(comment);
+                    command.append(" comment=\"").append(comment.replace("\"", "")).append("\"");
                 }
 
+                connected = true;
                 connection.execute(command.toString());
+                if (ticket != null) ticket.done(1, "");
 
                 runOnUiThread(() -> {
                     Toast.makeText(AddHotspotUserActivity.this, "تم إضافة المستخدم بنجاح: " + name, Toast.LENGTH_LONG).show();
@@ -189,6 +204,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
 
             } catch (Exception e) {
                 e.printStackTrace();
+                if (ticket != null) ticket.failed(e, connected);
                 runOnUiThread(() -> Toast.makeText(AddHotspotUserActivity.this, "فشل في إضافة المستخدم: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();

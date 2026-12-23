@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 
 import com.kassem.skymanv2.R;
 import android.os.Bundle;
@@ -235,10 +237,21 @@ public class AddUMCards extends AppCompatActivity {
             return;
         }
 
+        String comment = etNewUserComment.getText().toString().trim();
+        if (Session.on()) {
+            if (!Billing.validCard(this, name)) return;
+            Billing.create(this, "um", ip, port, 1, name, t -> sendNewUMUser(name, pass, t.umProfile(), comment, t));
+        } else if (spNewUserProfile.getSelectedItem() != null) {
+            sendNewUMUser(name, pass, spNewUserProfile.getSelectedItem().toString(), comment, null);
+        }
+    }
+
+    private void sendNewUMUser(String name, String pass, String profile, String comment, Billing.Ticket ticket) {
         new Thread(() -> {
+            boolean connected = false;
             try {
-                String profile = spNewUserProfile.getSelectedItem().toString();
-                String comment = etNewUserComment.getText().toString().trim();
+                if (connection == null || !connection.isConnected()) throw new Exception("غير متصل بالراوتر");
+                connected = true;
 
                 // استخدام أسلوب المولد الناجح (علامات التنصيص)
                 if (isVersion7) {
@@ -251,12 +264,15 @@ public class AddUMCards extends AppCompatActivity {
                     connection.execute("/tool/user-manager/user/create-and-activate-profile customer=\"" + username + "\" user=\"" + name + "\" profile=\"" + profile + "\"");
                 }
 
+                if (ticket != null) ticket.done(1, "");
+
                 runOnUiThread(() -> {
                     Toast.makeText(this, "تمت الإضافة بنجاح", Toast.LENGTH_SHORT).show();
                     finish();
                 });
             } catch (Exception e) {
                 final String em = e.getMessage();
+                if (ticket != null) ticket.failed(e, connected);
                 runOnUiThread(() -> Toast.makeText(this, "فشل: " + em, Toast.LENGTH_LONG).show());
             }
         }).start();

@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.RouterOps;
+import com.kassem.skymanv2.accounting.Session;
 
 import android.Manifest;
 import android.app.ProgressDialog;
@@ -50,6 +53,7 @@ import java.util.Map;
 
 import javax.net.SocketFactory;
 import me.legrange.mikrotik.ApiConnection;
+import me.legrange.mikrotik.MikrotikApiException;
 
 public class GenerateCardsActivity extends AppCompatActivity {
 
@@ -92,6 +96,9 @@ public class GenerateCardsActivity extends AppCompatActivity {
 
         setupBackgroundSpinner();
         setupProfilesSpinner();
+
+        // طباعة التجربة تنتج كروتاً غير محسوبة، لذلك لا تظهر للموزع
+        if (Session.isDistributor()) btnGenerateCardsTest.setVisibility(View.GONE);
 
         ivCardPreview.post(this::updateLivePreview);
     }
@@ -192,7 +199,8 @@ public class GenerateCardsActivity extends AppCompatActivity {
     }
 
     private void checkPermissionAndStart(boolean isTest) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+        // من أندرويد 11 لا يُمنح هذا الإذن ولا يلزم للحفظ في التنزيلات
+        if (android.os.Build.VERSION.SDK_INT < 30 && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PERMISSION_REQUEST_CODE);
         } else {
             validateAndStart(isTest);
@@ -211,16 +219,44 @@ public class GenerateCardsActivity extends AppCompatActivity {
     int cardsPerColumn = sbCardsPerColumn.getProgress() <= 0 ? 1 : sbCardsPerColumn.getProgress();
     int totalCards = pages * (cardsPerRow * cardsPerColumn);
 
+    if (!isTest && Session.on()) {
+        if (spinnerProfiles.getSelectedItem() == null) {
+            Toast.makeText(this, "لم تُحمّل بروفايلات الراوتر بعد. تأكد من الاتصال ثم أعد المحاولة.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Billing.create(this, "hotspot", mikrotikIp, mikrotikPort, totalCards, "", t -> {
+            etDataLimit.setText(t.gb());
+            if (t.days() > 0) etValidityDays.setText(String.valueOf(t.days()));
+            generate(pages, totalCards, false, t);
+        });
+    } else generate(pages, totalCards, isTest, null);
+}
+
+    private void generate(int pages, int totalCards, boolean isTest, Billing.Ticket ticket) {
     // 1. تحضير بيانات الكروت
-    List<CardData> cards = prepareCardsData(totalCards);
+    String profile = ticket != null && !ticket.hotspotProfile().isEmpty() ? ticket.hotspotProfile() : (String) spinnerProfiles.getSelectedItem();
+    List<CardData> prepared = prepareCardsData(totalCards, profile);
 
     showLoadingDialog("جاري العمل", "برجاء الانتظار...");
     
     new Thread(() -> {
         try {
             // 2. إذا لم يكن وضع Test، يتم الرفع للميكروتك أولاً
+            List<CardData> cards = prepared;
             if (!isTest) {
-                uploadCardsToMikrotik(cards);
+                List<CardData> uploaded = uploadCardsToMikrotik(prepared);
+                if (ticket != null) {
+                    // تُحسب وتُطبع الكروت التي قبلها الراوتر فقط
+                    ticket.done(uploaded.size(), uploaded.size() < prepared.size() ? "فشل رفع " + (prepared.size() - uploaded.size()) + " كرت" : "");
+                    cards = uploaded;
+                    if (uploaded.isEmpty()) {
+                        runOnUiThread(() -> {
+                            dismissLoadingDialog();
+                            Toast.makeText(this, "لم يُرفع أي كرت ولم يُحسب أي مبلغ", Toast.LENGTH_LONG).show();
+                        });
+                        return;
+                    }
+                }
             }
 
             // 3. توليد سكريبت الميكروتك (نص) مقسم حسب الصفحات
@@ -250,7 +286,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
 }
 
 
-    private List<CardData> prepareCardsData(int totalCards) {
+    private List<CardData> prepareCardsData(int totalCards, String profile) {
         List<CardData> cards = new ArrayList<>();
         int uLen = 6;
         try { uLen = Integer.parseInt(etUsernameLength.getText().toString()); } catch (Exception e) {}
@@ -270,7 +306,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
 
             cards.add(new CardData(uname, pwd, etValidityDays.getText().toString(), etDataLimit.getText().toString(),
                     etNetworkName.getText().toString(), etComment.getText().toString(), etMikroComment.getText().toString(),
-                    (String) spinnerProfiles.getSelectedItem()));
+                    profile));
         }
         return cards;
     }
@@ -531,7 +567,9 @@ public class GenerateCardsActivity extends AppCompatActivity {
 }
 
 
-    private void uploadCardsToMikrotik(List<CardData> cards) {
+    /** يعيد الكروت التي قبلها الراوتر. */
+    private List<CardData> uploadCardsToMikrotik(List<CardData> cards) {
+        List<CardData> uploaded = new ArrayList<>();
         try {
             int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
             ApiConnection conn = ApiConnection.connect(SocketFactory.getDefault(), mikrotikIp, port, 10000);
@@ -546,12 +584,19 @@ public class GenerateCardsActivity extends AppCompatActivity {
                     long bytes = (long)(Double.parseDouble(card.getDataLimit()) * 1024 * 1024 * 1024);
                     cmd += " limit-bytes-total=" + bytes;
                 }
-                conn.execute(cmd);
+                try {
+                    conn.execute(cmd);
+                    uploaded.add(card);
+                } catch (MikrotikApiException e) {
+                    if (!RouterOps.rejected(e)) throw e;
+                    // كرت مرفوض (مكرر مثلاً): نكمل البقية
+                }
             }
             conn.close();
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "خطأ بالرفع: " + e.getMessage(), Toast.LENGTH_SHORT).show());
         }
+        return uploaded;
     }
 
     private void saveSettings() {

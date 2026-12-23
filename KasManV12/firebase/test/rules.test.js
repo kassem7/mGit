@@ -1,0 +1,120 @@
+const { test, before, beforeEach, after } = require('node:test');
+const fs = require('fs');
+const { initializeTestEnvironment, assertSucceeds: ok, assertFails: no } = require('@firebase/rules-unit-testing');
+const { doc, setDoc, getDoc, writeBatch, increment, updateDoc, deleteDoc, collection, query, where, getDocs, setLogLevel } = require('firebase/firestore');
+setLogLevel('silent');
+const GB = 1073741824;
+let env;
+before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-kasman', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } }); });
+after(() => env.cleanup());
+const db = u => env.authenticatedContext(u).firestore();
+const seed = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
+const get = async p => { let d; await seed(async s => { d = (await getDoc(doc(s, p))).data(); }); return d; };
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seed(async s => {
+    await setDoc(doc(s, 'config/main'), { owner: 'mgr' });
+    const acc = (id, o) => Promise.all([
+      setDoc(doc(s, 'logins/' + id), { account: id }),
+      setDoc(doc(s, 'accounts/' + id), { active: true, balance: 0, creditLimit: 0, lastOp: '', network: 'n1', ...o })]);
+    await acc('mgr', { role: 'manager' });
+    await acc('dist', { role: 'distributor', creditLimit: 50000 });
+    await acc('cli', { role: 'client', creditLimit: 1500, card: 'c1', svc: 'hotspot' });
+    await acc('cli2', { role: 'client', creditLimit: 9000, card: 'c2', svc: 'hotspot' });
+    await acc('rtr', { role: 'router' });
+    await setDoc(doc(s, 'packages/p2'), { name: '2', bytes: 2 * GB, price: 500, prevPrice: 400, days: 0, umProfile: '2G', active: true });
+    await setDoc(doc(s, 'packages/p4'), { name: '4', bytes: 4 * GB, price: 1000, prevPrice: 1000, days: 0, umProfile: '4G', active: true });
+  });
+});
+const op = (who, role, o = {}) => {
+  const c = o.count ?? 1, price = o.price ?? 500;
+  return { account: who, by: who, byRole: role, kind: 'refill', svc: 'hotspot', network: 'n1', card: 'c1', packageId: 'p2',
+    packageName: '2', bytes: 2 * GB, days: 0, umProfile: '2G', price, count: c, amount: price * c, delta: -price * c, cash: false, status: 'pending', ...o };
+};
+const send = (u, id, o, delta = o.delta) => {
+  const d = db(u), b = writeBatch(d);
+  b.set(doc(d, 'ops/' + id), o);
+  b.update(doc(d, 'accounts/' + u), { balance: increment(delta), lastOp: id });
+  return b.commit();
+};
+test('client refills own card and is charged, up to the credit limit', async () => {
+  for (const i of [1, 2, 3]) await ok(send('cli', 'o' + i, op('cli', 'client')));
+  await no(send('cli', 'o4', op('cli', 'client')));
+  if ((await get('accounts/cli')).balance !== -1500) throw Error('balance');
+});
+test('client cannot cheat', async () => {
+  const bad = [{ card: 'c2' }, { bytes: 48 * GB }, { price: 1, amount: 1, delta: -1 }, { price: 400 }, { kind: 'create' }, { status: 'done' },
+    { count: 2 }, { days: 365 }, { delta: 0 }, { delta: 500 }, { network: 'n2' }, { cash: true }, { umProfile: '48G' }, { account: 'cli2' }];
+  for (const b of bad) await no(send('cli', 'x', op('cli', 'client', b)));
+  await no(send('cli', 'x', op('cli', 'client'), 0));
+  await no(setDoc(doc(db('cli'), 'ops/x'), op('cli', 'client')));
+  await no(updateDoc(doc(db('cli'), 'accounts/cli'), { balance: 99999 }));
+  await no(updateDoc(doc(db('cli'), 'accounts/cli'), { creditLimit: 99999 }));
+  await no(updateDoc(doc(db('cli'), 'accounts/cli'), { role: 'manager' }));
+  await no(updateDoc(doc(db('cli'), 'packages/p2'), { price: 1 }));
+});
+test('client cannot change, delete or replay an op, or see others', async () => {
+  await ok(send('cli', 'o1', op('cli', 'client')));
+  const d = db('cli');
+  await no(updateDoc(doc(d, 'ops/o1'), { status: 'failed' }));
+  await no(deleteDoc(doc(d, 'ops/o1')));
+  await no(send('cli', 'o1', op('cli', 'client')));
+  await no(getDoc(doc(d, 'accounts/cli2')));
+  await no(getDoc(doc(db('cli2'), 'ops/o1')));
+  await no(getDocs(collection(d, 'ops')));
+  await ok(getDocs(query(collection(d, 'ops'), where('account', '==', 'cli'))));
+});
+test('distributor: reserve, settle partially, refund the rest', async () => {
+  await ok(send('dist', 'o1', op('dist', 'distributor', { kind: 'create', count: 10, card: '' })));
+  const d = db('dist'), b = writeBatch(d);
+  b.update(doc(d, 'ops/o1'), { status: 'done', count: 7, amount: 3500, delta: -3500 });
+  b.update(doc(d, 'accounts/dist'), { balance: increment(1500), lastOp: 'o1' });
+  await ok(b.commit());
+  if ((await get('accounts/dist')).balance !== -3500) throw Error('balance');
+  await no(updateDoc(doc(d, 'ops/o1'), { status: 'failed', count: 0, amount: 0, delta: 0 }));
+});
+test('distributor: full success, old offline price; no free refund, no payments', async () => {
+  const d = db('dist');
+  await ok(send('dist', 'o1', op('dist', 'distributor', { price: 400 })));
+  await no(updateDoc(doc(d, 'ops/o1'), { status: 'done', count: 1, amount: 0, delta: 0 }));
+  await ok(updateDoc(doc(d, 'ops/o1'), { status: 'done' }));
+  await no(send('dist', 'o2', op('dist', 'distributor', { price: 100 })));
+  await no(send('dist', 'o3', op('dist', 'distributor', { kind: 'payment', delta: 5000 })));
+  await no(deleteDoc(doc(d, 'ops/o1')));
+});
+test('disabled account is blocked', async () => {
+  await ok(updateDoc(doc(db('mgr'), 'accounts/dist'), { active: false }));
+  await no(send('dist', 'o1', op('dist', 'distributor')));
+});
+test('router sees and finishes only pending client refills on its network', async () => {
+  await send('cli', 'o1', op('cli', 'client'));
+  await send('dist', 'o2', op('dist', 'distributor'));
+  const d = db('rtr');
+  const q = await ok(getDocs(query(collection(d, 'ops'), where('byRole', '==', 'client'), where('network', '==', 'n1'), where('status', '==', 'pending'))));
+  if (q.size !== 1) throw Error('size');
+  await no(updateDoc(doc(d, 'ops/o1'), { status: 'done', delta: 0 }));
+  await no(updateDoc(doc(d, 'ops/o2'), { status: 'done' }));
+  await ok(updateDoc(doc(d, 'ops/o1'), { status: 'done' }));
+  await no(getDoc(doc(d, 'accounts/cli')));
+});
+test('manager can add, edit, delete, take payments', async () => {
+  await send('cli', 'o1', op('cli', 'client'));
+  const d = db('mgr'); let b = writeBatch(d);
+  b.set(doc(d, 'ops/pay'), { account: 'cli', kind: 'payment', amount: 500, delta: 500, status: 'done' });
+  b.update(doc(d, 'accounts/cli'), { balance: increment(500), lastOp: 'pay' });
+  await ok(b.commit());
+  b = writeBatch(d);
+  b.delete(doc(d, 'ops/o1')); b.update(doc(d, 'accounts/cli'), { balance: increment(500) }); b.set(doc(d, 'audit/a'), { action: 'delete' });
+  await ok(b.commit());
+  if ((await get('accounts/cli')).balance !== 500) throw Error('balance');
+});
+test('first manager bootstrap works once; strangers get nothing', async () => {
+  const boot = u => { const d = db(u), b = writeBatch(d);
+    b.set(doc(d, 'config/main'), { owner: u }); b.set(doc(d, 'logins/' + u), { account: u });
+    b.set(doc(d, 'accounts/' + u), { role: 'manager', active: true, balance: 0 }); return b.commit(); };
+  await no(boot('evil'));
+  await no(getDoc(doc(db('evil'), 'packages/p2')));
+  await no(setDoc(doc(db('evil'), 'logins/evil'), { account: 'mgr' }));
+  await env.clearFirestore();
+  await ok(boot('first')); await no(boot('second'));
+});

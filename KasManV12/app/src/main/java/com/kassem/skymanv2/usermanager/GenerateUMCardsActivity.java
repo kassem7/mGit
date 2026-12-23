@@ -1,6 +1,8 @@
 
 
 package com.kassem.skymanv2.usermanager;
+import com.kassem.skymanv2.accounting.Billing;
+import com.kassem.skymanv2.accounting.Session;
 import com.kassem.skymanv2.BackgroundDropdownHelper; 
 import com.kassem.skymanv2.R;
 import android.Manifest;
@@ -333,6 +335,8 @@ sbCardsPerColumn.setOnSeekBarChangeListener(gridListener);
     }
 });
 
+        // طباعة التجربة تنتج كروتاً غير محسوبة، لذلك لا تظهر للموزع
+        if (Session.isDistributor()) btnGenerateCardsTest.setVisibility(View.GONE);
         //تجربة الطباعة
         btnGenerateCardsTest.setOnClickListener(v -> {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
@@ -602,9 +606,23 @@ private void validateAndStartGenerationTest() {
         passwordLength = Integer.parseInt(sPass);
     }
 
-    String selectedProfile = (String) spinnerProfiles.getSelectedItem();
     int cardsPerPage = 100;
     int totalCards = pages * cardsPerPage;
+    int finalPasswordLength = passwordLength;
+    if (Session.on()) {
+        Billing.create(this, "um", mikrotikIp, mikrotikPort, totalCards, "", t -> {
+            etDataLimit.setText(t.gb());
+            if (t.days() > 0) etValidityDays.setText(String.valueOf(t.days()));
+            generate(prefix, pages, totalCards, usernameLength, finalPasswordLength, t.umProfile(), t);
+        });
+    } else {
+        generate(prefix, pages, totalCards, usernameLength, passwordLength, (String) spinnerProfiles.getSelectedItem(), null);
+    }
+}
+
+    private void generate(String prefix, int pages, int totalCards, int usernameLength, int passwordLength,
+                          String selectedProfile, Billing.Ticket ticket) {
+    int checkedRadioButtonId = radioGroupPassword.getCheckedRadioButtonId();
     List<CardData> cards = new ArrayList<>(totalCards);
 
     // 1. إظهار شريط التقدم قبل بدء العمل
@@ -642,7 +660,13 @@ private void validateAndStartGenerationTest() {
     // 3. بدء عملية الرفع والطباعة في Thread منفصل
     new Thread(() -> {
         // الرفع للميكروتك (مررنا الـ progressDialog ليتم تحديثه من داخل الدالة)
-        uploadCardsToUserManager(cards, progressDialog);
+        List<CardData> uploaded = uploadCardsToUserManager(cards, progressDialog);
+        // مع المحاسبة تُحسب وتُطبع الكروت التي قبلها الراوتر فقط
+        if (ticket != null) {
+            ticket.done(uploaded.size(), uploaded.size() < cards.size() ? "فشل رفع " + (cards.size() - uploaded.size()) + " كرت" : "");
+            if (uploaded.isEmpty()) return;
+        }
+        List<CardData> printable = ticket != null ? uploaded : cards;
 
         runOnUiThread(() -> {
             // تحديث الرسالة لتوضيح بدء عملية إنشاء الـ PDF
@@ -651,7 +675,7 @@ private void validateAndStartGenerationTest() {
             String selectedBg = autoCompleteBackground.getText().toString();
             
             // استدعاء دالة الـ PDF
-            createPdfWithCardLayout(cards, selectedBg, pages);
+            createPdfWithCardLayout(printable, selectedBg, pages);
             
             // إغلاق شريط التقدم بعد الانتهاء تماماً
             if (progressDialog.isShowing()) {
@@ -663,7 +687,8 @@ private void validateAndStartGenerationTest() {
 
 
    // رفع الكروت إلى User Manager مع تحديث شريط التقدم
-private void uploadCardsToUserManager(List<CardData> cards, android.app.ProgressDialog progressDialog) {
+private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.app.ProgressDialog progressDialog) {
+    List<CardData> uploaded = new ArrayList<>();
     StringBuilder errorLog = new StringBuilder();
     int successCount = 0;
     int failCount = 0;
@@ -718,6 +743,7 @@ private void uploadCardsToUserManager(List<CardData> cards, android.app.Progress
                     }
                 }
                 successCount++;
+                uploaded.add(card);
             } catch (Exception cmdEx) {
                 failCount++;
                 errorLog.append("• ").append(card.getUsername()).append(": ")
@@ -764,6 +790,7 @@ private void uploadCardsToUserManager(List<CardData> cards, android.app.Progress
             Toast.makeText(this, "خطأ في الاتصال الرئيسي: " + e.getMessage(), Toast.LENGTH_LONG).show();
         });
     }
+    return uploaded;
 }
 
 

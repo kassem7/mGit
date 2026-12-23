@@ -5,7 +5,7 @@
 2. من **Authentication ← Sign-in method** فعّل **Email/Password**. (التطبيق يحوّل اسم المستخدم إلى بريد داخلي، فلا يحتاج أحد بريداً حقيقياً.)
 3. من **Firestore Database** أنشئ قاعدة بيانات بوضع **Production**.
 4. في تبويب **Rules** الصق محتوى `firebase/firestore.rules` كاملاً ثم **Publish**. لا تتخطَّ هذه الخطوة: هي التي تمنع التلاعب بالأرصدة.
-5. من **Project settings** أضف تطبيق Android باسم الحزمة `com.kassem.KasManST7`، ونزّل `google-services.json`.
+5. من **Project settings** أضف تطبيق Android باسم الحزمة `com.kassem.KasManAccounting`، ونزّل `google-services.json`.
 6. ضع الملف في `app/src/main/assets/google-services.json` ثم ابنِ التطبيق. البناء يحتاج Android SDK 34.
 
 بدون هذا الملف يعمل التطبيق كما كان سابقاً، بلا محاسبة.

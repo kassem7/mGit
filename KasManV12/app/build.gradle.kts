@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {  
-        applicationId = "com.kassem.KasManST7"  
+        applicationId = "com.kassem.KasManAccounting"  
         minSdk = 26
         targetSdk = 33  
         versionCode = 1  

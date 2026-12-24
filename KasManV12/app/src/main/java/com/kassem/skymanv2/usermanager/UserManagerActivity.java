@@ -144,7 +144,7 @@ public class UserManagerActivity extends AppCompatActivity {
 
     // ... (الواردات والحقول تبقى كما هي) ...
 
-    private int loadSeq; // رقم آخر تحميل: نتجاهل نتائج تحميل أقدم منه
+    private volatile int loadSeq; // رقم آخر تحميل: نتجاهل نتائج تحميل أقدم منه
 
     /**
      * الكروت تظهر أولاً، ثم يُكمل الاستهلاك.
@@ -300,14 +300,16 @@ public class UserManagerActivity extends AppCompatActivity {
                 long[] b = r.since == 0 || r.total[0] + r.total[1] == 0 ? new long[2] : saved(saved.getString(prefix + r.user.name, ""), r);
                 if (b == null) check.add(r); else before.put(r, b);
             }
+            Map<Row, long[]> exact = new HashMap<>(before); // نسخة للشاشة: الخيط يكمل ويغير الأصل
+            int left = check.size();
             runOnUiThread(() -> {
                 if (seq != loadSeq) return;
                 for (Row r : list) {
-                    long[] b = before.get(r);
+                    long[] b = exact.get(r);
                     if (b != null) { r.used = r.total[0] - b[0]; r.seconds = r.total[1] - b[1]; r.show(); }
                     else if (r.total != null) r.unsure("جاري التدقيق");
                 }
-                title(check.isEmpty() ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + check.size() + " كرت");
+                title(left == 0 ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + left + " كرت");
                 applyFilters();
             });
             save(saved, prefix, list, before);
@@ -341,14 +343,41 @@ public class UserManagerActivity extends AppCompatActivity {
                 if (end) return;
             }
 
+            // الأحدث أولاً: الكرت المعبأ قريباً يكتمل بعد دفعة أو دفعتين
+            Map<String, long[]> recent = new HashMap<>();
+            try {
+                SessionTail.read(connection, () -> seq != loadSeq, rows -> {
+                    long oldest = Long.MAX_VALUE;
+                    for (int i = 0; i < rows.size(); i++) {
+                        Map<String, String> s = rows.get(i);
+                        long at = com.kassem.skymanv2.accounting.RouterOps.epoch(s.get("started")), since = started.getOrDefault(s.get("user"), 0L);
+                        if (at == 0) throw new IllegalStateException("تاريخ غير معروف");
+                        // آخر الدفعة كلها أقدم، لا جلسة واحدة بساعة خاطئة
+                        if (i >= rows.size() - 5) oldest = oldest == Long.MAX_VALUE ? at : Math.max(oldest, at);
+                        if (at < since) continue;
+                        long[] u = recent.computeIfAbsent(s.get("user"), k -> new long[2]);
+                        u[0] += parseMikrotikBytes(s.get("download")) + parseMikrotikBytes(s.get("upload"));
+                        u[1] += parseMikrotikTimeToSeconds(s.get("uptime"));
+                    }
+                    List<Row> ready = new ArrayList<>();
+                    for (Row r : check) if (rows.size() >= 5 && r.total != null && r.since > oldest) ready.add(r);
+                    if (!ready.isEmpty()) try { finish(seq, saved, prefix, list, check, ready, recent); } catch (Exception e) { throw new IllegalStateException(e); }
+                    return check.isEmpty();
+                });
+            } catch (Exception e) {
+                if (!connection.isConnected()) throw e; // وإلا نقرأ السجل كاملاً
+            }
+            if (check.isEmpty() || seq != loadSeq) return;
+
             Map<String, long[]> now = new HashMap<>(), old = new HashMap<>(); // المستخدم ← {بايت، ثوانٍ} في الباقة الحالية وقبلها
-            for (Map<String, String> s : RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime,started", rows -> {})) {
+            for (Map<String, String> s : RouterSockets.print(connection, "/user-manager/session/print", "user,download,upload,uptime,started", rows -> {}, () -> seq != loadSeq)) {
                 Long since = started.get(s.get("user"));
                 boolean earlier = since != null && since > 0 && com.kassem.skymanv2.accounting.RouterOps.epoch(s.get("started")) < since;
                 long[] u = (earlier ? old : now).computeIfAbsent(s.get("user"), k -> new long[2]);
                 u[0] += parseMikrotikBytes(s.get("download")) + parseMikrotikBytes(s.get("upload"));
                 u[1] += parseMikrotikTimeToSeconds(s.get("uptime"));
             }
+            if (seq != loadSeq) return;
             ids.clear();
             for (Row r : check) if (r.total != null) ids.add(r.user.id);
             Map<String, long[]> last = ids.isEmpty() ? null : com.kassem.skymanv2.accounting.RouterOps.totals(connection, ids);
@@ -383,6 +412,29 @@ public class UserManagerActivity extends AppCompatActivity {
                 applyFilters();
             });
         }
+    }
+
+    /** كروت عُرفت كل جلساتها منذ بدء باقتها: نعرضها ونخرجها من قائمة التدقيق. */
+    private void finish(int seq, android.content.SharedPreferences saved, String prefix, List<Row> list, List<Row> check, List<Row> ready, Map<String, long[]> used) throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (Row r : ready) { r.checked = used.getOrDefault(r.user.name, new long[2]).clone(); ids.add(r.user.id); }
+        Map<String, long[]> last = com.kassem.skymanv2.accounting.RouterOps.totals(connection, ids);
+        Map<Row, long[]> before = new HashMap<>();
+        for (Row r : ready) {
+            long[] t = last == null ? null : last.get(r.user.id);
+            // نحفظ ما قبل الباقة فقط إن لم يتحرك العداد أثناء القراءة، وإلا نعيد الحساب في المرة القادمة
+            if (t != null && t[0] + t[1] == r.total[0] && t[2] == r.total[1] && r.total[0] >= r.checked[0] && r.total[1] >= r.checked[1])
+                before.put(r, new long[]{r.total[0] - r.checked[0], r.total[1] - r.checked[1]});
+        }
+        save(saved, prefix, list, before);
+        check.removeAll(ready);
+        int left = check.size();
+        runOnUiThread(() -> {
+            if (seq != loadSeq) return;
+            for (Row r : ready) { r.used = r.checked[0]; r.seconds = r.checked[1]; show7(r); }
+            title(left == 0 ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + left + " كرت");
+            applyFilters();
+        });
     }
 
     /** الراوتر يقبل الكرت لكن حسابنا يقول إنه منتهٍ: عُبئ من مكان لا نعرفه، فنصدق الراوتر. */

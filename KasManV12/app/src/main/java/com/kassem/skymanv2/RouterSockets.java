@@ -57,6 +57,12 @@ public final class RouterSockets extends SocketFactory {
     /** مثل print لكنه يسلّم أول FIRST صف فور وصولها، حتى تظهر الشاشة قبل اكتمال قائمة كبيرة. */
     public static List<Map<String, String>> print(ApiConnection c, String query, String fields, Consumer<List<Map<String, String>>> first)
             throws MikrotikApiException, InterruptedException {
+        return print(c, query, fields, first, () -> false);
+    }
+
+    /** stop: يوقف القراءة عندما لا تعود الشاشة تحتاجها، حتى لا تبطئ ما بعدها. */
+    public static List<Map<String, String>> print(ApiConnection c, String query, String fields, Consumer<List<Map<String, String>>> first, java.util.function.BooleanSupplier stop)
+            throws MikrotikApiException, InterruptedException {
         List<Map<String, String>> rows = new ArrayList<>();
         MikrotikApiException[] error = new MikrotikApiException[1];
         AtomicLong last = new AtomicLong(System.nanoTime());
@@ -72,6 +78,7 @@ public final class RouterSockets extends SocketFactory {
             @Override public void completed() { end.countDown(); }
         });
         while (!end.await(1, TimeUnit.SECONDS)) {
+            if (stop.getAsBoolean()) { try { c.cancel(tag); } catch (MikrotikApiException ignored) {} return rows; }
             if (!c.isConnected()) throw new ApiConnectionException("انقطع الاتصال بالراوتر");
             if (System.nanoTime() - last.get() > 60_000_000_000L) {
                 try { c.cancel(tag); } catch (MikrotikApiException ignored) {}
@@ -81,6 +88,26 @@ public final class RouterSockets extends SocketFactory {
         if (error[0] == null) return rows;
         if (!c.isConnected() || error[0] instanceof ApiConnectionException) throw error[0];
         return c.execute(query);
+    }
+
+    /** يعيد أول max صف ثم يوقف القراءة. إن قال الراوتر "no such item" نعيد ما وصل قبلها. */
+    public static List<Map<String, String>> some(ApiConnection c, String command, int max) throws MikrotikApiException, InterruptedException {
+        List<Map<String, String>> rows = java.util.Collections.synchronizedList(new ArrayList<>());
+        MikrotikApiException[] error = new MikrotikApiException[1];
+        CountDownLatch end = new CountDownLatch(1);
+        String tag = c.execute(command, new ResultListener() {
+            @Override public void receive(Map<String, String> row) {
+                if (rows.size() < max) rows.add(row);
+                if (rows.size() >= max) end.countDown();
+            }
+            @Override public void error(MikrotikApiException e) { error[0] = e; end.countDown(); }
+            @Override public void completed() { end.countDown(); }
+        });
+        for (int s = 0; !end.await(1, TimeUnit.SECONDS); s++)
+            if (s >= 60 || !c.isConnected()) throw new ApiConnectionException("توقف الراوتر عن الرد");
+        if (rows.size() >= max) try { c.cancel(tag); } catch (MikrotikApiException ignored) {}
+        else if (error[0] != null && !String.valueOf(error[0].getMessage()).contains("no such item")) throw error[0];
+        return new ArrayList<>(rows);
     }
 
     private static final int FIRST = 100;

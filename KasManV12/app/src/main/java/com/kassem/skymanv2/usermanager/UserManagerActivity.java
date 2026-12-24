@@ -216,6 +216,7 @@ public class UserManagerActivity extends AppCompatActivity {
                             if (pack != null && pack.seconds > 0 && parseMikrotikTimeToSeconds(r.uptimeLimit) > 0)
                                 r.uptimeLimit = formatSecondsToReadable(parseMikrotikTimeToSeconds(r.uptimeLimit) + pack.seconds).replace(" ", "");
                         }
+                        if (pack != null) r.meter = pack.meter;
                         r.user = new UserManagerUser(name, profile != null ? profile : "Default", "", r.limit > 0 ? formatBytes(r.limit) : "غير محدود", "", "",
                                 m.get("comment"), "true".equals(m.get("disabled")) ? "inactive" : "active", "", m.get(".id"));
                         if (isVersion7) {
@@ -285,8 +286,8 @@ public class UserManagerActivity extends AppCompatActivity {
      * فنحسبه من سجل الجلسات مرة واحدة ونحفظه في الهاتف، ولا نقرأ السجل بعدها إلا لكرت جديد أو مجدد.
      */
     private void usage7(int seq, List<Row> list) {
-        String prefix = com.kassem.skymanv2.accounting.Um7.key(ip, port, "");
-        android.content.SharedPreferences saved = com.kassem.skymanv2.accounting.Um7.saved(this);
+        String prefix = ip + ":" + (TextUtils.isEmpty(port) ? "8728" : port) + "|";
+        android.content.SharedPreferences saved = getSharedPreferences("UmUsageBefore", MODE_PRIVATE);
         try {
             List<String> ids = new ArrayList<>();
             for (Row r : list) ids.add(r.user.id);
@@ -300,6 +301,7 @@ public class UserManagerActivity extends AppCompatActivity {
                 if (t == null) { check.add(r); continue; }
                 r.total = new long[]{t[0] + t[1], t[2]};
                 r.connected = t[3] > 0;
+                if (com.kassem.skymanv2.accounting.Um7.over(t, r.meter)) { before.put(r, new long[]{r.meter[0] + r.meter[1], r.meter[2]}); continue; }
                 // باقة محدودة لا نعرف متى بدأت: نبحث عن تعبئتها في سجل المحاسبة
                 r.lookup = r.since == 0 && r.total[0] + r.total[1] > 0 && (r.limit > 0 || parseMikrotikTimeToSeconds(r.uptimeLimit) > 0);
                 if (r.lookup) { check.add(r); continue; }
@@ -481,6 +483,7 @@ public class UserManagerActivity extends AppCompatActivity {
         String uptimeLimit;
         boolean connected, lookup;
         long since;            // بداية الباقة الحالية، 0 إن كانت بلا مدة
+        long[] meter;          // قراءة العداد عند التعبئة
         long[] total, checked; // {بايت، ثوانٍ}: عداد الراوتر منذ إنشاء الكرت، والباقة الحالية من السجل
 
         /** مجموع قد يشمل باقة سابقة: نعرضه مع التنبيه، ولا نصنف الكرت منتهياً أو غير مستعمل حتى لا يُحذف خطأً. */
@@ -593,7 +596,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
                     EditText etComment = view.findViewById(R.id.etComment);
 
                     etCardName.setText(user.name);
-                    etComment.setText(user.comment);
+                    etComment.setText(com.kassem.skymanv2.accounting.Um7.shown(user.comment));
 
                     ArrayAdapter<String> pAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, profileNames);
                     pAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -779,7 +782,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
 private void updateUserManagerUser(UserManagerUser user, String newName, String newPass, String newProfile, String newComment) {
     new Thread(() -> {
         try {
-            String cmd = rootPath + "/user/set .id=" + user.id + (isVersion7 ? " name=\"" : " username=\"") + newName + "\" comment=\"" + newComment + "\"";
+            String cmd = rootPath + "/user/set .id=" + user.id + (isVersion7 ? " name=\"" : " username=\"") + newName + "\" comment=\"" + com.kassem.skymanv2.accounting.Um7.restore(newComment, user.comment) + "\"";
             if (!newPass.isEmpty()) cmd += " password=\"" + newPass + "\"";
             connection.execute(cmd);
             if (!newProfile.equals(user.profile)) com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, null, newName, newProfile);
@@ -894,8 +897,8 @@ private long getLimitForProfile(String profile) {
         private void performFinalRenew(UserManagerUser user, String profileName) {
     new Thread(() -> {
         try {
-            com.kassem.skymanv2.accounting.Um7.remember(this, ip, port, user.name, com.kassem.skymanv2.accounting.RouterOps.refill(connection, "um", user.name, 0, 0, profileName,
-                    () -> com.kassem.skymanv2.accounting.RefillLog.times(this, connection, ip, port)));
+            com.kassem.skymanv2.accounting.RouterOps.refill(connection, "um", user.name, 0, 0, profileName,
+                    () -> com.kassem.skymanv2.accounting.RefillLog.times(this, connection, ip, port));
 
             runOnUiThread(() -> {
                 Toast.makeText(this, "تم التجديد بنجاح: " + profileName, Toast.LENGTH_SHORT).show();

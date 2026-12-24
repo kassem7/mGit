@@ -22,13 +22,24 @@ public class Um7Test {
     }
 
     @Test public void markIsReplacedAndRead() {
-        String s = Um7.Mark.write("abd_20_7 [2026-01-01 01:01:01 +5MB +1d02:03:04]", AT, 1258 * MB + 5, 183600);
+        String s = Um7.Mark.write("abd_20_7 [2026-01-01 01:01:01 +5MB +1d02:03:04]", AT, 1258 * MB + 5, 183600, null);
         assertEquals("abd_20_7 [2026-12-24 05:31:25 +1258MB +2d3h]", s);
         Um7.Mark k = Um7.Mark.read(s);
         assertEquals(AT, k.at); assertEquals(1258 * MB, k.bytes); assertEquals(183600, k.seconds);
-        assertEquals("[2026-12-24 05:31:25]", Um7.Mark.write(null, AT, 0, 0));
+        assertEquals("[2026-12-24 05:31:25]", Um7.Mark.write(null, AT, 0, 0, null));
         assertEquals(93784, Um7.Mark.read("x [2026-01-01 01:01:01 +5MB +1d02:03:04]").seconds);
         assertEquals(0, Um7.Mark.read("3000").at);
+    }
+
+    @Test public void meterIsKeptButHidden() {
+        String s = Um7.Mark.write("3000", AT, 40 * MB, 3600, new long[]{4000000000L, 5, 93784});
+        assertEquals("3000 [2026-12-24 05:31:25 +40MB +1h @4000000000/5/1d2h3m4s]", s);
+        assertArrayEquals(new long[]{4000000000L, 5, 93784}, Um7.Mark.read(s).meter);
+        assertArrayEquals(new long[]{1, 2, 950400 + 3600}, Um7.Mark.read("x [2026-12-24 05:31:25 @1/2/1w4d01:00:00]").meter);
+        assertEquals("3000 [2026-12-24 05:31:25 +40MB +1h]", Um7.shown(s));
+        assertEquals("ali " + s.substring(5), Um7.restore("ali [2026-12-24 05:31:25 +40MB +1h]", s));
+        assertEquals("ali", Um7.restore("ali", s));
+        assertEquals("x", Um7.restore("x", "y"));
     }
 
     @Test public void unfinishedCardStacks() {

@@ -195,6 +195,12 @@ public final class RouterOps {
         if (v7) {
             List<Map<String, String>> old = c.execute("/user-manager/user-profile/print where user=\"" + card + "\"");
             long at = clock(c);
+            long[] meter = null;
+            if (id != null || !old.isEmpty()) try {
+                String uid = find(c, "/user-manager/user", "name", card).get(".id");
+                Map<String, long[]> t = totals(c, java.util.Collections.singletonList(uid));
+                meter = t == null ? null : t.get(uid);
+            } catch (Exception e) { if (!c.isConnected()) throw e; }
             // نضيف الجديد قبل حذف القديم حتى لا يبقى الكرت بلا باقة إن فشلت الإضافة
             c.execute("/user-manager/user-profile/add user=\"" + card + "\" profile=\"" + profile + "\"");
             for (Map<String, String> o : old) {
@@ -203,7 +209,7 @@ public final class RouterOps {
             if (id == null && old.isEmpty()) return; // كرت جديد: لا استهلاك قبله
             try {
                 Map<String, String> u = find(c, "/user-manager/user", "name", card);
-                c.execute("/user-manager/user/set .id=" + u.get(".id") + " comment=\"" + Um7.Mark.write(id != null ? profile : u.get("comment"), at, 0, 0) + "\"");
+                c.execute("/user-manager/user/set .id=" + u.get(".id") + " comment=\"" + Um7.Mark.write(id != null ? profile : u.get("comment"), at, 0, 0, meter) + "\"");
             } catch (Exception ignored) {}
             return;
         } else {

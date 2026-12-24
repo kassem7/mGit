@@ -63,7 +63,6 @@ public final class Billing {
                 c = RouterOps.connect(ip, port, user, pass);
                 ApiConnection on = c;
                 Um7.Refilled r = RouterOps.refill(c, svc, card, t.pkg.bytes, t.pkg.days, t.pkg.umProfile, () -> RefillLog.times(a, on, ip, port));
-                Um7.remember(a, ip, port, card, r);
                 t.done(1, "");
                 msg = "تمت تعبئة " + card + " بباقة " + t.pkg.name + " ✅" + (r != null && r.leftBytes > 0 ? "\nأُضيفت فوق الباقي: " + CardInfo.size(r.leftBytes) : "");
             } catch (RouterOps.NoCard | RouterOps.Unreachable e) {

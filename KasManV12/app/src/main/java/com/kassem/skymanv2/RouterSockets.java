@@ -117,7 +117,7 @@ public final class RouterSockets extends SocketFactory {
         private OutputStream out;
 
         @Override public synchronized InputStream getInputStream() throws IOException {
-            if (in == null) in = new BufferedInputStream(super.getInputStream(), 64 * 1024);
+            if (in == null) in = new SkipEmpty(new BufferedInputStream(super.getInputStream(), 64 * 1024));
             return in;
         }
 
@@ -128,6 +128,68 @@ public final class RouterSockets extends SocketFactory {
             }
             return out;
         }
+    }
+
+    /**
+     * منذ RouterOS 7.18 تبدأ إجابة القائمة الفارغة بجملة "!empty" قبل "!done". المكتبة لا تعرفها فتتعطل وتبقى تنتظر.
+     * نحذف هذه الجملة من الوارد. الكلمة في البروتوكول: طولها ثم بايتاتها، والجملة تنتهي بكلمة طولها صفر.
+     */
+    static final class SkipEmpty extends InputStream {
+        private static final byte[] EMPTY = "!empty".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        private final InputStream in;
+        private byte[] word = new byte[0]; // الكلمة الحالية مع طولها
+        private int at, head;              // موضع القراءة، وعدد بايتات الطول
+        private boolean start = true;      // التالية أول كلمة في جملة
+
+        SkipEmpty(InputStream in) { this.in = in; }
+
+        private boolean fill() throws IOException {
+            while (at == word.length) {
+                if (!next()) return false;
+                if (start && word.length - head == EMPTY.length && java.util.Arrays.equals(java.util.Arrays.copyOfRange(word, head, word.length), EMPTY)) {
+                    do { if (!next()) return false; } while (word.length > head);
+                    at = word.length;
+                    continue;
+                }
+                start = word.length == head;
+            }
+            return true;
+        }
+
+        private boolean next() throws IOException {
+            int b = in.read();
+            if (b < 0) return false;
+            head = (b & 0x80) == 0 ? 1 : (b & 0xC0) == 0x80 ? 2 : (b & 0xE0) == 0xC0 ? 3 : (b & 0xF0) == 0xE0 ? 4 : 5;
+            byte[] h = new byte[head];
+            h[0] = (byte) b;
+            int n = head == 5 ? 0 : b & (0xFF >> head);
+            for (int i = 1; i < head; i++) {
+                int x = in.read();
+                if (x < 0) return false;
+                h[i] = (byte) x;
+                n = n << 8 | x;
+            }
+            if (n < 0) throw new IOException("كلمة أطول من الممكن");
+            word = java.util.Arrays.copyOf(h, head + n);
+            for (int i = head; i < word.length; ) {
+                int k = in.read(word, i, word.length - i);
+                if (k < 0) return false;
+                i += k;
+            }
+            at = 0;
+            return true;
+        }
+
+        @Override public int read() throws IOException { return fill() ? word[at++] & 0xFF : -1; }
+        @Override public int read(byte[] b, int off, int len) throws IOException {
+            if (len == 0) return 0;
+            if (!fill()) return -1;
+            int n = Math.min(len, word.length - at);
+            System.arraycopy(word, at, b, off, n);
+            at += n;
+            return n;
+        }
+        @Override public void close() throws IOException { in.close(); }
     }
 
     /** المكتبة لا تستدعي flush. كل أمر في بروتوكول الميكروتك ينتهي ببايت صفر، فنرسل عنده. */

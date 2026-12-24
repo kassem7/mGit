@@ -138,8 +138,8 @@ public class RefillService extends Service {
             claimed = claim(id);
             if (!claimed) return;
             ApiConnection on = c;
-            Um7.remember(this, n.getString("ip"), n.optString("port"), o.card, RouterOps.refill(c, o.svc, o.card, o.bytes, o.days, o.umProfile,
-                    () -> RefillLog.times(this, on, n.optString("ip"), n.optString("port"))));
+            RouterOps.refill(c, o.svc, o.card, o.bytes, o.days, o.umProfile,
+                    () -> RefillLog.times(this, on, n.optString("ip"), n.optString("port")));
             Books.settle(o, 1, "");
             notifyText("تمت تعبئة " + o.card + " — " + o.packageName);
         } catch (RouterOps.NoCard e) {

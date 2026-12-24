@@ -60,7 +60,7 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
         holder.comment.setText(
                 (user.comment == null || user.comment.isEmpty())
                         ? "ملاحظة: -"
-                        : "ملاحظة: " + user.comment
+                        : "ملاحظة: " + com.kassem.skymanv2.accounting.Um7.shown(user.comment)
         );
 
         /* ====== معالجة الـ Checkbox لضمان دقة التحديد الجماعي ====== */

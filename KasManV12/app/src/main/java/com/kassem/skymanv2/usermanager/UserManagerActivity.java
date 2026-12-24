@@ -172,7 +172,8 @@ public class UserManagerActivity extends AppCompatActivity {
                 }
 
                 Map<String, Long> limitBytes = new HashMap<>();
-                Map<String, String> limitUptime = new HashMap<>(), profileLimit = new HashMap<>(), userProfile = new HashMap<>();
+                Map<String, String> limitUptime = new HashMap<>(), profileLimit = new HashMap<>(), validity = new HashMap<>();
+                Map<String, List<Map<String, String>>> attached = new HashMap<>();
                 String limits = isVersion7 ? "/user-manager" : "/tool/user-manager/profile"; // مكان الحدود يختلف بين الإصدارين
                 for (Map<String, String> m : RouterSockets.print(connection, limits + "/limitation/print", "name,transfer-limit,uptime-limit")) {
                     limitBytes.put(m.get("name"), parseMikrotikBytes(m.get("transfer-limit")));
@@ -181,16 +182,12 @@ public class UserManagerActivity extends AppCompatActivity {
                 for (Map<String, String> m : RouterSockets.print(connection, limits + "/profile-limitation/print", "profile,limitation"))
                     profileLimit.put(m.get("profile"), m.get("limitation"));
                 if (isVersion7) {
-                    Map<String, String> validity = new HashMap<>();
                     for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/profile/print", "name,validity"))
                         validity.put(m.get("name"), m.get("validity"));
                     started.clear();
                     live.clear();
-                    for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/user-profile/print", "user,profile,state,end-time")) {
-                        if (userProfile.containsKey(m.get("user")) && !"running-active".equals(m.get("state"))) continue;
-                        userProfile.put(m.get("user"), m.get("profile"));
-                        if ("running-active".equals(m.get("state"))) live.add(m.get("user"));
-                        started.put(m.get("user"), com.kassem.skymanv2.accounting.RouterOps.started(m.get("end-time"), validity.get(m.get("profile"))));
+                    for (Map<String, String> m : RouterSockets.print(connection, "/user-manager/user-profile/print", ".id,user,profile,state,end-time")) {
+                        attached.computeIfAbsent(m.get("user"), k -> new ArrayList<>()).add(m);
                     }
                 }
                 Function<List<Map<String, String>>, List<Row>> toRows = rows -> {
@@ -198,7 +195,13 @@ public class UserManagerActivity extends AppCompatActivity {
                     for (Map<String, String> m : rows) {
                         Row r = new Row();
                         String name = isVersion7 ? m.get("name") : m.get("username");
-                        String profile = isVersion7 ? userProfile.get(name) : m.get("actual-profile");
+                        String profile = m.get("actual-profile");
+                        com.kassem.skymanv2.accounting.Um7.Pack pack = isVersion7 ? com.kassem.skymanv2.accounting.Um7.pack(attached.get(name), validity, m.get("comment")) : null;
+                        if (pack != null) {
+                            if (!pack.profile.isEmpty()) profile = pack.profile;
+                            started.put(name, pack.since);
+                            if (pack.live) live.add(name);
+                        }
                         if (!isVersion7) {
                             r.used = parseLongSafe(m.get("download-used")) + parseLongSafe(m.get("upload-used"));
                             r.seconds = parseMikrotikTimeToSeconds(m.get("uptime-used"));
@@ -208,6 +211,10 @@ public class UserManagerActivity extends AppCompatActivity {
                             Long b = limitBytes.get(lim);
                             r.limit = b == null ? 0 : b;
                             r.uptimeLimit = limitUptime.get(lim);
+                            // تعبئة تراكمية: الباقي قبلها فوق حدود الباقة
+                            if (pack != null && r.limit > 0) r.limit += pack.bytes;
+                            if (pack != null && pack.seconds > 0 && parseMikrotikTimeToSeconds(r.uptimeLimit) > 0)
+                                r.uptimeLimit = formatSecondsToReadable(parseMikrotikTimeToSeconds(r.uptimeLimit) + pack.seconds).replace(" ", "");
                         }
                         r.user = new UserManagerUser(name, profile != null ? profile : "Default", "", r.limit > 0 ? formatBytes(r.limit) : "غير محدود", "", "",
                                 m.get("comment"), "true".equals(m.get("disabled")) ? "inactive" : "active", "", m.get(".id"));
@@ -278,8 +285,8 @@ public class UserManagerActivity extends AppCompatActivity {
      * فنحسبه من سجل الجلسات مرة واحدة ونحفظه في الهاتف، ولا نقرأ السجل بعدها إلا لكرت جديد أو مجدد.
      */
     private void usage7(int seq, List<Row> list) {
-        String prefix = ip + ":" + (TextUtils.isEmpty(port) ? "8728" : port) + "|";
-        android.content.SharedPreferences saved = getSharedPreferences("UmUsageBefore", MODE_PRIVATE);
+        String prefix = com.kassem.skymanv2.accounting.Um7.key(ip, port, "");
+        android.content.SharedPreferences saved = com.kassem.skymanv2.accounting.Um7.saved(this);
         try {
             List<String> ids = new ArrayList<>();
             for (Row r : list) ids.add(r.user.id);
@@ -289,8 +296,7 @@ public class UserManagerActivity extends AppCompatActivity {
             for (Row r : list) {
                 long[] t = first == null ? null : first.get(r.user.id);
                 Long s = started.get(r.user.name);
-                r.since = s != null && s > 0 ? s : com.kassem.skymanv2.accounting.RouterOps.marked(r.user.comment);
-                started.put(r.user.name, r.since);
+                r.since = s == null ? 0 : s;
                 if (t == null) { check.add(r); continue; }
                 r.total = new long[]{t[0] + t[1], t[2]};
                 r.connected = t[3] > 0;
@@ -346,7 +352,7 @@ public class UserManagerActivity extends AppCompatActivity {
             // الأحدث أولاً: الكرت المعبأ قريباً يكتمل بعد دفعة أو دفعتين
             Map<String, long[]> recent = new HashMap<>();
             try {
-                SessionTail.read(connection, () -> seq != loadSeq, rows -> {
+                com.kassem.skymanv2.accounting.SessionTail.read(connection, () -> seq != loadSeq, rows -> {
                     long oldest = Long.MAX_VALUE;
                     for (int i = 0; i < rows.size(); i++) {
                         Map<String, String> s = rows.get(i);
@@ -888,7 +894,8 @@ private long getLimitForProfile(String profile) {
         private void performFinalRenew(UserManagerUser user, String profileName) {
     new Thread(() -> {
         try {
-            com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, user.id, user.name, profileName);
+            com.kassem.skymanv2.accounting.Um7.remember(this, ip, port, user.name, com.kassem.skymanv2.accounting.RouterOps.refill(connection, "um", user.name, 0, 0, profileName,
+                    () -> com.kassem.skymanv2.accounting.RefillLog.times(this, connection, ip, port)));
 
             runOnUiThread(() -> {
                 Toast.makeText(this, "تم التجديد بنجاح: " + profileName, Toast.LENGTH_SHORT).show();

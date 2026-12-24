@@ -106,7 +106,9 @@ public class RefillService extends Service {
             String card = d.getString("card");
             if (n == null || card == null || !Fire.validCard(card)) return;
             c = RouterOps.connect(n.getString("ip"), n.optString("port"), n.getString("username"), n.getString("password"));
-            Tasks.await(d.getReference().update("status", "ok", "data", RouterOps.info(c, d.getString("svc"), card),
+            ApiConnection on = c;
+            Tasks.await(d.getReference().update("status", "ok", "data", RouterOps.info(c, d.getString("svc"), card,
+                            () -> RefillLog.times(this, on, n.optString("ip"), n.optString("port"))),
                     "at", com.google.firebase.firestore.FieldValue.serverTimestamp()), 30, TimeUnit.SECONDS);
         } catch (Exception e) {
             later("إعادة المحاولة بعد دقيقة: " + e.getMessage());
@@ -135,7 +137,9 @@ public class RefillService extends Service {
             c = RouterOps.connect(n.getString("ip"), n.optString("port"), n.getString("username"), n.getString("password"));
             claimed = claim(id);
             if (!claimed) return;
-            RouterOps.refill(c, o.svc, o.card, o.bytes, o.days, o.umProfile);
+            ApiConnection on = c;
+            Um7.remember(this, n.getString("ip"), n.optString("port"), o.card, RouterOps.refill(c, o.svc, o.card, o.bytes, o.days, o.umProfile,
+                    () -> RefillLog.times(this, on, n.optString("ip"), n.optString("port"))));
             Books.settle(o, 1, "");
             notifyText("تمت تعبئة " + o.card + " — " + o.packageName);
         } catch (RouterOps.NoCard e) {

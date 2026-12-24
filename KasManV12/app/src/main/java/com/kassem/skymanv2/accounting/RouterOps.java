@@ -7,6 +7,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import com.kassem.skymanv2.RouterSockets;
 
@@ -60,7 +61,7 @@ public final class RouterOps {
         return ip;
     }
 
-    private static Map<String, String> find(ApiConnection c, String path, String key, String card) throws Exception {
+    static Map<String, String> find(ApiConnection c, String path, String key, String card) throws Exception {
         for (Map<String, String> m : c.execute(path + "/print where " + key + "=\"" + card + "\"")) {
             if (card.equals(m.get(key))) return m;
         }
@@ -72,8 +73,11 @@ public final class RouterOps {
     /** المتبقي من الكرت + حجم الباقة. */
     static long newLimit(long limit, long used, long bytes) { return Math.max(0, limit - used) + bytes; }
 
-    public static void refill(ApiConnection c, String svc, String card, long bytes, long days, String umProfile) throws Exception {
-        if ("um".equals(svc)) refillUm(c, card, umProfile); else refillHotspot(c, card, bytes, days);
+    /** log انظر Um7.info. يعيد نتيجة تعبئة اليوزر منجر 7، أو null لغيره. */
+    public static Um7.Refilled refill(ApiConnection c, String svc, String card, long bytes, long days, String umProfile, Supplier<Map<String, Long>> log) throws Exception {
+        if ("um".equals(svc)) return refillUm(c, card, umProfile, log);
+        refillHotspot(c, card, bytes, days);
+        return null;
     }
 
     private static void refillHotspot(ApiConnection c, String card, long bytes, long days) throws Exception {
@@ -96,44 +100,28 @@ public final class RouterOps {
     }
 
     /** تفاصيل الكرت بصيغة CardInfo، أو CardInfo.NONE إن لم يوجد. نفس حساب سكربت الراوتر. */
-    static String info(ApiConnection c, String svc, String card) throws Exception {
+    static String info(ApiConnection c, String svc, String card, Supplier<Map<String, Long>> log) throws Exception {
         try {
             if (!"um".equals(svc)) {
                 Map<String, String> u = find(c, "/ip/hotspot/user", "name", card);
                 return CardInfo.join(svc, card, u.get("disabled"), num(u.get("limit-bytes-total")), num(u.get("bytes-out")), num(u.get("bytes-in")),
                         CardInfo.seconds(u.get("uptime")), CardInfo.seconds(u.get("limit-uptime")), false, clean(u.get("profile")));
             }
-            boolean v7 = isV7(c);
-            Map<String, String> u = v7 ? find(c, "/user-manager/user", "name", card) : find(c, "/tool/user-manager/user", "username", card);
-            String profile = v7 ? "" : clean(u.get("actual-profile"));
-            long down = num(u.get("download-used")), up = num(u.get("upload-used")), sec = CardInfo.seconds(u.get("uptime-used")), since = 0;
-            if (v7) {
-                Map<String, String> a = null;
-                for (Map<String, String> m : c.execute("/user-manager/user-profile/print where user=\"" + card + "\""))
-                    if (a == null || "running-active".equals(m.get("state"))) a = m;
-                if (a != null) {
-                    profile = clean(a.get("profile"));
-                    for (Map<String, String> p : c.execute("/user-manager/profile/print"))
-                        if (profile.equals(p.get("name"))) since = started(a.get("end-time"), p.get("validity"));
-                }
-                if (since == 0) since = marked(u.get("comment"));
-                Map<String, long[]> all = totals(c, java.util.Collections.singletonList(u.get(".id")));
-                long[] t = all == null ? null : all.get(u.get(".id"));
-                if (t != null && (since == 0 || t[0] + t[1] + t[2] == 0)) { down = t[0]; up = t[1]; sec = t[2]; }
-                else for (Map<String, String> s : c.execute("/user-manager/session/print where user=\"" + card + "\"")) {
-                    if (since > 0 && epoch(s.get("started")) < since) continue;
-                    down += num(s.get("download")); up += num(s.get("upload")); sec += CardInfo.seconds(s.get("uptime"));
-                }
+            if (isV7(c)) {
+                CardInfo i = Um7.info(c, find(c, "/user-manager/user", "name", card), log);
+                return CardInfo.join(svc, card, String.valueOf(i.disabled), i.limit, i.download, i.upload, i.seconds, i.maxSeconds, i.all, i.profile);
             }
+            Map<String, String> u = find(c, "/tool/user-manager/user", "username", card);
+            String profile = clean(u.get("actual-profile"));
             long limit = 0, max = 0;
-            String base = v7 ? "/user-manager" : "/tool/user-manager/profile";
+            String base = "/tool/user-manager/profile";
             for (Map<String, String> l : c.execute(base + "/profile-limitation/print")) {
                 if (profile.isEmpty() || !profile.equals(l.get("profile"))) continue;
                 for (Map<String, String> k : c.execute(base + "/limitation/print")) if (k.get("name").equals(l.get("limitation"))) {
                     limit = num(k.get("transfer-limit")); max = CardInfo.seconds(k.get("uptime-limit"));
                 }
             }
-            return CardInfo.join(svc, card, u.get("disabled"), limit, down, up, sec, max, v7 && since == 0 && !profile.isEmpty(), profile);
+            return CardInfo.join(svc, card, u.get("disabled"), limit, num(u.get("download-used")), num(u.get("upload-used")), CardInfo.seconds(u.get("uptime-used")), max, false, profile);
         } catch (NoCard e) { return CardInfo.NONE; }
     }
 
@@ -176,7 +164,7 @@ public final class RouterOps {
         try { return format().parse(s).getTime(); } catch (Exception e) { return 0; }
     }
 
-    private static java.text.SimpleDateFormat format() {
+    static java.text.SimpleDateFormat format() {
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
         f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         return f;
@@ -188,23 +176,6 @@ public final class RouterOps {
         return e == 0 || v == 0 ? 0 : e - v;
     }
 
-    private static final java.util.regex.Pattern MARK = java.util.regex.Pattern.compile("\\s*\\[(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)\\]$");
-
-    /**
-     * باقة بلا مدة لا يذكر الراوتر متى بدأت، وعداد الكرت لا يُصفّر أبداً في الإصدار 7، فيبدو الكرت المعبأ منتهياً.
-     * لذلك نكتب وقت التعبئة بساعة الراوتر في آخر الملاحظة: "3000 [2026-12-24 00:38:05]". يكتبه السكربت ويقرؤه أيضاً.
-     */
-    static String mark(String comment, long at) {
-        String s = MARK.matcher(clean(comment)).replaceFirst("");
-        return at == 0 ? s : (s + " [" + format().format(new java.util.Date(at)) + "]").trim();
-    }
-
-    /** وقت آخر تعبئة من الملاحظة، أو 0. */
-    public static long marked(String comment) {
-        java.util.regex.Matcher m = MARK.matcher(clean(comment));
-        return m.find() ? epoch(m.group(1)) : 0;
-    }
-
     /** ساعة الراوتر المحلية بنفس مقياس epoch، أو 0 إن كانت صيغتها قديمة. */
     static long clock(ApiConnection c) {
         try {
@@ -213,13 +184,13 @@ public final class RouterOps {
         } catch (Exception e) { return 0; }
     }
 
-    private static void refillUm(ApiConnection c, String card, String profile) throws Exception {
-        boolean v7 = isV7(c);
-        Map<String, String> u = v7 ? find(c, "/user-manager/user", "name", card) : find(c, "/tool/user-manager/user", "username", card);
-        assignUm(c, v7, u.get(".id"), card, profile);
+    private static Um7.Refilled refillUm(ApiConnection c, String card, String profile, Supplier<Map<String, Long>> log) throws Exception {
+        if (isV7(c)) return Um7.refill(c, card, profile, profile, log);
+        assignUm(c, false, find(c, "/tool/user-manager/user", "username", card).get(".id"), card, profile);
+        return null;
     }
 
-    /** يعطي كرت اليوزر منجر باقة جديدة ويبدأها من الصفر. */
+    /** يبدل باقة كرت اليوزر منجر دون تراكم. للتعبئة انظر refill. */
     public static void assignUm(ApiConnection c, boolean v7, String id, String card, String profile) throws Exception {
         if (v7) {
             List<Map<String, String>> old = c.execute("/user-manager/user-profile/print where user=\"" + card + "\"");
@@ -232,7 +203,7 @@ public final class RouterOps {
             if (id == null && old.isEmpty()) return; // كرت جديد: لا استهلاك قبله
             try {
                 Map<String, String> u = find(c, "/user-manager/user", "name", card);
-                c.execute("/user-manager/user/set .id=" + u.get(".id") + " comment=\"" + mark(id != null ? profile : u.get("comment"), at) + "\"");
+                c.execute("/user-manager/user/set .id=" + u.get(".id") + " comment=\"" + Um7.Mark.write(id != null ? profile : u.get("comment"), at, 0, 0) + "\"");
             } catch (Exception ignored) {}
             return;
         } else {

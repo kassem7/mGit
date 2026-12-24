@@ -50,8 +50,30 @@ public final class RouterScript {
     /** يعيد تفاصيل كرت يوزر منجر من الإصدار 7. يحسب الجلسات منذ بدء الباقة الحالية فقط، كما يفعل اليوزر منجر نفسه. */
     private static final String UM7 = ":local u [/user-manager user find name=$card]\n" +
             ":if ([:len $u] = 0) do={ :return \"\" }\n" +
+            ":local cm \"\"\n" +
+            ":do { :set cm [:tostr [/user-manager user get $u comment]] } on-error={}\n" +
+            ":local mk 0s\n" +
+            ":local mb 0\n" +
+            ":local mt 0s\n" +
+            ":local has 0\n" +
+            ":local i [:find $cm \"[20\"]\n" +
+            ":if ([:typeof $i] = \"num\") do={ :do {\n" +
+            ":local m [:totime [:pick $cm ($i + 1) ($i + 20)]]\n" +
+            ":if ([:typeof $m] = \"time\") do={\n" +
+            ":set mk $m\n" +
+            ":set has 1\n" +
+            ":local z [:find $cm \"]\" $i]\n" +
+            ":local s ($i + 20)\n" +
+            ":local e [:find $cm \"MB\" $i]\n" +
+            ":if ([:typeof $e] = \"num\") do={ :set mb ([:tonum [:pick $cm ($s + 2) $e]] * 1048576); :set s ($e + 2) }\n" +
+            ":if ($s < $z) do={ :set mt [:totime [:pick $cm ($s + 2) $z]] }\n" +
+            "} } on-error={} }\n" +
+            ":local xs [/user-manager user-profile find user=$card]\n" +
             ":local a \"\"\n" +
-            ":foreach x in=[/user-manager user-profile find user=$card] do={ :if (([:len $a] = 0) || ([/user-manager user-profile get $x state] = \"running-active\")) do={ :set a $x } }\n" +
+            ":local act \"\"\n" +
+            ":foreach x in=$xs do={ :set a $x; :if (([:len $act] = 0) && ([/user-manager user-profile get $x state] = \"running-active\")) do={ :set act $x } }\n" +
+            ":local many (([:len $xs] > 1) && ($has = 1))\n" +
+            ":if ((!$many) && ([:len $act] > 0)) do={ :set a $act }\n" +
             ":local p \"\"\n" +
             ":local lim 0\n" +
             ":local lt 0s\n" +
@@ -61,9 +83,8 @@ public final class RouterScript {
             ":set p [/user-manager user-profile get $a profile]\n" +
             ":foreach l in=[/user-manager profile-limitation find profile=$p] do={ :local k [/user-manager limitation find name=[/user-manager profile-limitation get $l limitation]]; :set lim [/user-manager limitation get $k transfer-limit]; :set lt [/user-manager limitation get $k uptime-limit] }\n" +
             ":do { :set since ([:totime [/user-manager user-profile get $a end-time]] - [/user-manager profile get [find name=$p] validity]); :if ([:typeof $since] = \"time\") do={ :set all 0 } } on-error={}\n" +
+            ":if ($has = 1) do={ :if ($many || ($all = 1) || (($mk + 5s) >= $since)) do={ :set since $mk; :set all 0; :if ($lim > 0) do={ :set lim ($lim + $mb) }; :if ($lt > 0s) do={ :set lt ($lt + $mt) } } }\n" +
             "}\n" +
-            // باقة بلا مدة: وقت التعبئة مكتوب آخر الملاحظة، انظر RouterOps.mark
-            ":if ($all = 1) do={ :do { :local cm [/user-manager user get $u comment]; :local n [:len $cm]; :local m [:totime [:pick $cm ($n - 20) ($n - 1)]]; :if (([:pick $cm ($n - 21)] = \"[\") && ([:typeof $m] = \"time\")) do={ :set since $m; :set all 0 } } on-error={} }\n" +
             ":local dn 0\n" +
             ":local up 0\n" +
             ":local t 0s\n" +
@@ -72,19 +93,44 @@ public final class RouterScript {
             ":if ($all = 0) do={ :set ok ([:totime [/user-manager session get $s started]] >= $since) }\n" +
             ":if ($ok) do={ :set dn ($dn + [/user-manager session get $s download]); :set up ($up + [/user-manager session get $s upload]); :set t ($t + [/user-manager session get $s uptime]) } }\n" +
             ":return ([/user-manager user get $u disabled] . \"|\" . $lim . \"|\" . $dn . \"|\" . $up . \"|\" . $t . \"|\" . $lt . \"|\" . $all . \"|\" . $p)";
-    /** يعبئ كرت الإصدار 7 ثم يكتب وقت التعبئة آخر ملاحظته بنفس صيغة RouterOps.mark، دون تغيير بقيتها. */
-    private static final String REFILL7 = ":local d ([/system clock get date] . \" \" . [/system clock get time])\n" +
-            ":local old [/user-manager user-profile find user=\"CARD\"]\n" +
+    /** هل للكرت باقة محدودة لم تنته؟ 1 تعني تعبئة تراكمية، وعندها تُقطع جلسته ليُحسب ما بعدها على الرصيد الجديد. */
+    private static final String PLAN7 = ":local act \"\"\n" +
+            ":foreach x in=[/user-manager user-profile find user=\"CARD\"] do={ :local s [/user-manager user-profile get $x state]; :if (([:len $act] = 0) && (($s = \"running-active\") || ($s = \"waiting\"))) do={ :set act $x } }\n" +
+            ":local ok 0\n" +
+            ":if ([:len $act] > 0) do={ :foreach l in=[/user-manager profile-limitation find profile=[/user-manager user-profile get $act profile]] do={ :local k [/user-manager limitation find name=[/user-manager profile-limitation get $l limitation]]; :if (([/user-manager limitation get $k transfer-limit] > 0) || ([/user-manager limitation get $k uptime-limit] > 0s)) do={ :set ok 1 } } }\n" +
+            ":if ($ok = 1) do={ :local h [/ip hotspot active find user=\"CARD\"]; :if ([:len $h] > 0) do={ /ip hotspot active remove $h; :delay 2s } }\n" +
+            ":return $ok";
+    /** يعبئ كرت الإصدار 7 بقواعد Um7.refill ويكتب العلامة آخر ملاحظته دون تغيير بقيتها. inf نتيجة UM7 قبل التعبئة. */
+    private static final String REFILL7 = ":local xs [/user-manager user-profile find user=\"CARD\"]\n" +
+            ":local dead [:toarray \"\"]\n" +
+            ":local act 0\n" +
+            ":foreach x in=$xs do={ :local s [/user-manager user-profile get $x state]; :if (($plan = 1) && (($s = \"running-active\") || ($s = \"waiting\"))) do={ :set act 1 }; :if ($act = 0) do={ :set dead ($dead , $x) } }\n" +
             "/user-manager user-profile add user=\"CARD\" profile=\"PROF\"\n" +
-            "/user-manager user-profile remove $old\n" +
+            ":foreach x in=$dead do={ /user-manager user-profile remove $x }\n" +
+            ":if ($plan = 0) do={ /ip hotspot active remove [find user=\"CARD\"] }\n" +
             ":if ([:pick $d 4] = \"-\") do={ :do {\n" +
+            ":local more \"\"\n" +
+            ":if ([:len $inf] > 0) do={ :do {\n" +
+            ":local t (\"|\" . $inf)\n" +
+            ":local v [:toarray \"\"]\n" +
+            ":local s 0\n" +
+            ":for k from=1 to=6 do={ :local e [:find $t \"|\" $s]; :set v ($v , [:pick $t ($s + 1) $e]); :set s $e }\n" +
+            ":local left ([:tonum ($v->1)] - [:tonum ($v->2)] - [:tonum ($v->3)])\n" +
+            ":local wait ([:totime ($v->5)] - [:totime ($v->4)])\n" +
+            ":local open (([:tonum ($v->1)] = 0) || ($left > 0))\n" +
+            ":local time (([:totime ($v->5)] = 0s) || ($wait > 0s))\n" +
+            ":if ($open && $time) do={\n" +
+            ":if ($left >= 1048576) do={ :set more (\" +\" . ($left / 1048576) . \"MB\") }\n" +
+            ":if ($wait > 0s) do={ :set more ($more . \" +\" . $wait) }\n" +
+            "}\n" +
+            "} on-error={} }\n" +
             ":local u [/user-manager user find name=\"CARD\"]\n" +
             ":local cm \"\"\n" +
             ":do { :set cm [:tostr [/user-manager user get $u comment]] } on-error={}\n" +
-            ":local p ([:len $cm] - 21)\n" +
-            ":if ($p >= 0) do={ :if ([:pick $cm $p] = \"[\") do={ :if ($p > 0) do={ :set p ($p - 1) }; :set cm [:pick $cm 0 $p] } }\n" +
+            ":local i [:find $cm \"[20\"]\n" +
+            ":if ([:typeof $i] = \"num\") do={ :if ($i > 0) do={ :set i ($i - 1) }; :set cm [:pick $cm 0 $i] }\n" +
             ":if ([:len $cm] > 0) do={ :set cm ($cm . \" \") }\n" +
-            "/user-manager user set $u comment=($cm . \"[\" . $d . \"]\")\n" +
+            "/user-manager user set $u comment=($cm . \"[\" . $d . $more . \"]\")\n" +
             "} on-error={} }";
     private static final String UM6 = ":local u [/tool user-manager user find username=$card]\n" +
             ":if ([:len $u] = 0) do={ :return \"\" }\n" +
@@ -95,12 +141,13 @@ public final class RouterScript {
             ":foreach l in=[/tool user-manager profile profile-limitation find profile=$p] do={ :local k [/tool user-manager profile limitation find name=[/tool user-manager profile profile-limitation get $l limitation]]; :set lim [/tool user-manager profile limitation get $k transfer-limit]; :set lt [/tool user-manager profile limitation get $k uptime-limit] }\n" +
             ":return ([/tool user-manager user get $u disabled] . \"|\" . $lim . \"|\" . [$g u=$u k=\"download-used\"] . \"|\" . [$g u=$u k=\"upload-used\"] . \"|\" . [$g u=$u k=\"uptime-used\"] . \"|\" . $lt . \"|0|\" . $p)";
 
+    private static String card(String s) { return q(s).replace("CARD", "$card").replace("PROF", "$prof"); }
     private static String q(String s) { return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n"); }
 
     /** متغير على الراوتر يكتب فيه السكربت نتيجة آخر تشغيل، ليقرأها التطبيق. */
     static final String STATUS = "kasmanStatus";
     /** يُزاد مع كل تغيير في السكربت، فيعرض تطبيق المدير تحديثه على الراوترات القديمة. */
-    static final int VERSION = 4;
+    static final int VERSION = 5;
     /** رمز الدخول محفوظ في الراوتر 50 دقيقة، فلا يسجل الدخول من جديد في كل مرة. */
     static final String[] GLOBALS = {STATUS, "kasmanToken", "kasmanSince"};
     /** أقصى عدد طلبات في التشغيل الواحد. */
@@ -118,7 +165,7 @@ public final class RouterScript {
         String info = "\"" + q(f[0]) + "\" . $doc . \"" + q(f[1]) + "\" . $data . \"" + q(f[2]) + "\"";
         String umFind = v7 ? "/user-manager user find name=" : "/tool user-manager user find username=";
         String umRun = v7
-                ? "\"" + q(REFILL7).replace("CARD", "$card").replace("PROF", "$prof") + "\""
+                ? "\"" + card(REFILL7) + "\""
                 : "\":local u [/tool user-manager user find username=\\\"$card\\\"]; :local cu [/tool user-manager user get \\$u customer]; "
                 + "/tool user-manager user create-and-activate-profile \\$u customer=\\$cu profile=\\\"$prof\\\"; /tool user-manager user reset-counters \\$u\"";
         return "# KasMan customer refills. Installed and updated by the app, do not edit.\n"
@@ -186,8 +233,14 @@ public final class RouterScript {
                 + "      :if ($there = 0) do={ :log error (\"kasman: no card \" . $card) } else={\n"
                 + "        :do {\n"
                 + "          :if ($svc = \"um\") do={\n"
+                + (v7 ? "            :local d ([/system clock get date] . \" \" . [/system clock get time])\n"
+                + "            :local g [:parse \"" + card(PLAN7) + "\"]\n"
+                + "            :local plan [$g]\n"
+                + "            :local inf \"\"\n"
+                + "            :if ($plan = 1) do={ :do { :set g [:parse \"" + q(UM7) + "\"]; :set inf [$g card=$card] } on-error={} }\n"
                 + "            :local f [:parse " + umRun + "]\n"
-                + "            $f\n"
+                + "            [$f plan=$plan inf=$inf d=$d]\n"
+                : "            :local f [:parse " + umRun + "]\n            $f\n")
                 + "          } else={\n"
                 + "            :local id [/ip hotspot user find name=$card]\n"
                 + "            :local left ([:tonum [/ip hotspot user get $id limit-bytes-total]] - [/ip hotspot user get $id bytes-in] - [/ip hotspot user get $id bytes-out])\n"

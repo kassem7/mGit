@@ -1,4 +1,4 @@
-package com.kassem.skymanv2.usermanager;
+package com.kassem.skymanv2.accounting;
 
 import com.kassem.skymanv2.RouterSockets;
 
@@ -14,7 +14,7 @@ import me.legrange.mikrotik.ApiConnection;
  * يقرأ سجل جلسات اليوزر منجر 7 من الأحدث إلى الأقدم.
  * الراوتر يبحث في السجل كله عند أي شرط، لكنه يعطي الجلسة برقمها فوراً، والأرقام متسلسلة بترتيب البدء.
  */
-final class SessionTail {
+public final class SessionTail {
     private static final String PRINT = "/user-manager/session/print";
     private static final int BLOCK = 50, NEAR = 6, MAX_MISSING = 300;
 
@@ -28,8 +28,29 @@ final class SessionTail {
      * يسلّم الجلسات دفعات حتى يكتفي done (يعيد true). يعيد false إن لم تنفع الطريقة أو احتاجت أكثر من ثلث السجل،
      * وعندها تكون قراءته كاملاً أسرع.
      */
-    static boolean read(ApiConnection c, BooleanSupplier stop, Predicate<List<Map<String, String>>> done) throws Exception {
+    public static boolean read(ApiConnection c, BooleanSupplier stop, Predicate<List<Map<String, String>>> done) throws Exception {
         return new SessionTail(c, stop).read(done);
+    }
+
+    /** استهلاك كرت منذ since: {تنزيل، رفع، ثوانٍ}. since=0 يعني كل جلساته. */
+    static long[] used(ApiConnection c, String card, long since) throws Exception {
+        if (since > 0) try {
+            long[] t = new long[3];
+            if (read(c, () -> false, rows -> {
+                for (Map<String, String> s : rows) if (card.equals(s.get("user"))) add(t, s, since);
+                boolean old = rows.size() >= 5;
+                for (int i = Math.max(0, rows.size() - 5); i < rows.size(); i++) old &= RouterOps.epoch(rows.get(i).get("started")) < since;
+                return old;
+            })) return t;
+        } catch (Exception e) { if (!c.isConnected()) throw e; }
+        long[] t = new long[3];
+        for (Map<String, String> s : RouterSockets.print(c, PRINT + " where user=\"" + card + "\"", "user,download,upload,uptime,started")) add(t, s, since);
+        return t;
+    }
+
+    private static void add(long[] t, Map<String, String> s, long since) {
+        if (since > 0 && RouterOps.epoch(s.get("started")) < since) return;
+        t[0] += CardInfo.num(s.get("download")); t[1] += CardInfo.num(s.get("upload")); t[2] += CardInfo.seconds(s.get("uptime"));
     }
 
     private boolean read(Predicate<List<Map<String, String>>> done) throws Exception {

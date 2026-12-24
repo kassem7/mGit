@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  * svc|card|disabled|limit|download|upload|uptime|uptimeLimit|all|profile
  * all=1 تعني أن الاستهلاك قد يشمل باقات سابقة لأن الراوتر لا يعطي تاريخ بدء الباقة.
  */
-final class CardInfo {
+public final class CardInfo {
     static final String NONE = "none";
     String svc, card, profile;
     boolean disabled, all;
@@ -41,12 +41,12 @@ final class CardInfo {
         return used() > 0 || seconds > 0 ? "نشط (قيد الاستخدام)" : "جديد (لم يُستخدم)";
     }
 
-    static long num(String s) { try { return Long.parseLong(s); } catch (Exception e) { return 0; } }
+    public static long num(String s) { try { return Long.parseLong(s); } catch (Exception e) { return 0; } }
 
     private static final Pattern UNIT = Pattern.compile("(\\d+)([wdhms])"), CLOCK = Pattern.compile("(\\d+):(\\d+):(\\d+)");
 
     /** يقرأ صيغتي الميكروتك: 1h47m59s و 4w2d00:00:00. */
-    static long seconds(String s) {
+    public static long seconds(String s) {
         if (s == null) return 0;
         long t = 0;
         Matcher m = UNIT.matcher(s);
@@ -57,7 +57,7 @@ final class CardInfo {
         return t;
     }
 
-    static String time(long s) {
+    public static String time(long s) {
         if (s <= 0) return "0s";
         StringBuilder b = new StringBuilder();
         long[] n = {604800, 86400, 3600, 60, 1};
@@ -65,7 +65,7 @@ final class CardInfo {
         return b.toString();
     }
 
-    static String size(long b) {
+    public static String size(long b) {
         String[] u = {"B", "KB", "MB", "GB", "TB"};
         double v = b;
         int i = 0;

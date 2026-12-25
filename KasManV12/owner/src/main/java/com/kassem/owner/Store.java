@@ -9,6 +9,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.WriteBatch;
 import com.kassem.licence.Vault;
 import com.kassem.skymanv2.accounting.Fire;
+import com.kassem.skymanv2.accounting.Live;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -110,7 +111,7 @@ final class Store {
     private static void listen() {
         if (reg != null) reg.remove();
         boolean[] first = {true};
-        reg = Fire.db().collection("customers").addSnapshotListener((q, e) -> {
+        reg = Live.on(Fire.db().collection("customers"), (q, e) -> {
             if (q == null) { if (e != null) failed(e); return; }
             Set<String> there = new HashSet<>();
             for (DocumentSnapshot s : q.getDocuments()) {

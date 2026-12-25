@@ -78,7 +78,7 @@ public class AccountingActivity extends AppCompatActivity {
         long[] r = bounds();
         com.google.firebase.firestore.Query from = Fire.col("ops").whereGreaterThanOrEqualTo("at", r[0]);
         if (r[1] != Long.MAX_VALUE) from = from.whereLessThan("at", r[1]);
-        reg = from.addSnapshotListener((q, e) -> {
+        reg = Live.on(from, (q, e) -> {
             if (q == null) return;
             List<Op> l = new ArrayList<>();
             for (DocumentSnapshot d : q.getDocuments()) l.add(Op.from(d.getId(), d.getData()));

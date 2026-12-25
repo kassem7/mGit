@@ -104,7 +104,7 @@ public class ClientActivity extends AppCompatActivity {
         version.setGravity(Gravity.CENTER);
         body.addView(version);
         Session.watch(refresh);
-        reg = Fire.col("ops").whereEqualTo("account", Session.me.id).addSnapshotListener((x, e) -> {
+        reg = Live.on(Fire.col("ops").whereEqualTo("account", Session.me.id), (x, e) -> {
             if (x == null) return;
             List<Op> l = new ArrayList<>();
             for (DocumentSnapshot d : x.getDocuments()) l.add(Op.from(d.getId(), d.getData()));
@@ -120,7 +120,7 @@ public class ClientActivity extends AppCompatActivity {
             open = now;
             if (filled && Session.on()) ask(); else render();
         });
-        cardReg = card().addSnapshotListener((d, e) -> {
+        cardReg = Live.on(card(), (d, e) -> {
             if (d == null || !Session.on()) return;
             boolean first = answer == null;
             answer = d;

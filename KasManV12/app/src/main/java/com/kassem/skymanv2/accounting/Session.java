@@ -62,12 +62,12 @@ public final class Session {
     private static void listen() {
         stopListening();
         String id = me.id;
-        regs.add(Fire.at("accounts/" + id).addSnapshotListener((d, e) -> {
+        regs.add(Live.on(Fire.at("accounts/" + id), (d, e) -> {
             if (d == null || !d.exists() || me == null) return;
             me = Acc.from(id, d.getData());
             changed();
         }));
-        regs.add(Fire.col("packages").addSnapshotListener((q, e) -> {
+        regs.add(Live.on(Fire.col("packages"), (q, e) -> {
             if (q == null) return;
             List<Pkg> l = new ArrayList<>();
             for (DocumentSnapshot d : q.getDocuments()) l.add(Pkg.from(d.getId(), d.getData()));
@@ -75,7 +75,7 @@ public final class Session {
             packages = l;
             changed();
         }));
-        if (isManager()) regs.add(Fire.col("accounts").addSnapshotListener((q, e) -> {
+        if (isManager()) regs.add(Live.on(Fire.col("accounts"), (q, e) -> {
             if (q == null) return;
             List<Acc> l = new ArrayList<>();
             for (DocumentSnapshot d : q.getDocuments()) l.add(Acc.from(d.getId(), d.getData()));

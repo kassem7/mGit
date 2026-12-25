@@ -524,7 +524,62 @@ public class AccountingActivity extends AppCompatActivity {
 
     // ---------------- الباقات ----------------
 
+    // ربط الباقات باليوزر منجر يبدأ وحده عند فتح الشاشة إذا وُجدت باقة غير مربوطة
+    private boolean linking;
+    private String tried = "", linkText = "";
+
+    private void linkCard() {
+        StringBuilder key = new StringBuilder();
+        for (Pkg p : Session.packages) if (p.active && p.umProfile.isEmpty()) key.append(p.id).append(',').append(p.bytes).append(',').append(p.days).append(';');
+        List<String> nets = new ArrayList<>(com.kassem.licence.Vault.prefs(this, "MikrotikNetworks").getAll().keySet());
+        java.util.Collections.sort(nets);
+        if (key.length() > 0 && !linking && !tried.contentEquals(key) && nets.size() == 1) {
+            tried = key.toString();
+            link(nets.get(0));
+        }
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.text(this, "الربط باليوزر منجر", 16, Ui.BLUE, true));
+        c.addView(Ui.text(this, linking ? "جاري ربط الباقات بالراوتر..." : !linkText.isEmpty() ? linkText
+                : nets.isEmpty() ? "أضف الراوتر في التطبيق أولاً حتى تُربط الباقات به."
+                : key.length() > 0 ? "اختر الراوتر، ويربط التطبيق الباقات به وينشئ الناقص عليه." : "كل الباقات مربوطة. لتجهيز راوتر آخر بالباقات نفسها اضغط الزر.", 13, Ui.GREY, false));
+        if (!linking && !nets.isEmpty()) c.addView(Ui.soft(this, "ربط الباقات بالراوتر", v -> {
+            if (nets.size() == 1) { link(nets.get(0)); render(); }
+            else new AlertDialog.Builder(this).setTitle("اختر الراوتر").setItems(nets.toArray(new String[0]), (d, w) -> { link(nets.get(w)); render(); }).show();
+        }));
+        body.addView(c);
+    }
+
+    private void link(String net) {
+        if (linking) return;
+        linking = true;
+        List<Pkg> l = new ArrayList<>();
+        for (Pkg p : Session.packages) if (p.active) l.add(p);
+        Net.background(() -> {
+            org.json.JSONObject n = RouterOps.network(this, net);
+            me.legrange.mikrotik.ApiConnection c = RouterOps.connect(n.getString("ip").trim(), n.optString("port"), n.getString("username"), n.getString("password"));
+            try { return UmLink.run(c, l); } finally { c.close(); }
+        }, (v, e) -> {
+            linking = false;
+            if (e != null) {
+                String m = String.valueOf(e.getMessage());
+                linkText = "⚠️ لم يكتمل الربط مع «" + net + "»: " + (m.contains("no such command") ? "اليوزر منجر غير مثبت على هذا الراوتر."
+                        : m.contains("not enough permissions") ? "مستخدم الراوتر المحفوظ في التطبيق يحتاج صلاحيات كاملة (full)." : m);
+            } else {
+                UmLink.Result r = (UmLink.Result) v;
+                WriteBatch b = Fire.db().batch();
+                for (Pkg p : l) if (r.profiles.containsKey(p.id) && !r.profiles.get(p.id).equals(p.umProfile)) b.update(Fire.at("packages/" + p.id), "umProfile", r.profiles.get(p.id));
+                b.commit().addOnFailureListener(x -> Ui.toast(getApplicationContext(), "تعذر الحفظ: " + x.getMessage()));
+                linkText = (r.linked.isEmpty() ? "" : "✅ رُبطت بباقات موجودة:\n" + String.join("\n", r.linked) + "\n")
+                        + (r.created.isEmpty() ? "" : "✅ أُنشئت على «" + net + "»:\n" + String.join("\n", r.created) + "\n")
+                        + (r.unclear.isEmpty() ? "" : "⚠️ لها أكثر من باقة بالحجم نفسه ومدد مختلفة. افتح الباقة واكتب الاسم المطلوب:\n" + String.join("\n", r.unclear));
+                linkText = linkText.isEmpty() ? "✅ كل الباقات مربوطة وموجودة على «" + net + "»." : linkText.trim();
+            }
+            if (!isDestroyed() && tab == 2) render();
+        });
+    }
+
     private void packages() {
+        linkCard();
         body.addView(Ui.button(this, "+ باقة جديدة", Ui.GREEN, v -> packageForm(new Pkg())));
         for (Pkg p : Session.packages) {
             LinearLayout c = Ui.card(this);
@@ -541,8 +596,8 @@ public class AccountingActivity extends AppCompatActivity {
         EditText name = Ui.field(c, "اسم الباقة", old.name, Ui.TEXT);
         EditText gb = Ui.field(c, "الحجم (جيجا)", old.bytes == 0 ? "" : old.gb(), Ui.NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         EditText price = Ui.field(c, "السعر (ريال)", old.price == 0 ? "" : String.valueOf(old.price), Ui.NUMBER);
-        EditText days = Ui.field(c, "المدة بالأيام للهوتسبوت (0 = لا تغيّر المدة)", String.valueOf(old.days), Ui.NUMBER);
-        EditText um = Ui.field(c, "بروفايل يوزر منجر (كما هو على الراوتر)", old.umProfile, Ui.TEXT);
+        EditText days = Ui.field(c, "المدة بالأيام (0 = بلا مدة)", String.valueOf(old.days), Ui.NUMBER);
+        EditText um = Ui.field(c, "بروفايل يوزر منجر (اتركه فارغاً ليُربط تلقائياً)", old.umProfile, Ui.TEXT);
         EditText hs = Ui.field(c, "بروفايل الهوتسبوت للكروت الجديدة (اختياري)", old.hotspotProfile, Ui.TEXT);
         CheckBox on = new CheckBox(this);
         on.setText("معروضة للبيع");
@@ -556,6 +611,8 @@ public class AccountingActivity extends AppCompatActivity {
             p.umProfile = Ui.val(um); p.hotspotProfile = Ui.val(hs); p.active = on.isChecked();
             if (p.name.isEmpty() || p.bytes <= 0 || p.price <= 0 || p.days < 0) { Ui.toast(this, "أكمل الاسم والحجم والسعر والمدة"); return false; }
             if (!Fire.validProfile(p.umProfile) || !Fire.validProfile(p.hotspotProfile)) { Ui.toast(this, "اسم البروفايل يحتوي رموزاً غير مدعومة"); return false; }
+            // باقة أنشأها التطبيق لحجم أو مدة تغيرا: تُربط من جديد بما يطابقها
+            if ((p.bytes != old.bytes || p.days != old.days) && p.umProfile.equals(old.umProfile) && p.umProfile.equals(UmLink.autoName(old))) p.umProfile = "";
             p.prevPrice = old.price == 0 ? p.price : old.price != p.price ? old.price : old.prevPrice;
             String id = old.id.isEmpty() ? Fire.col("packages").document().getId() : old.id;
             Fire.at("packages/" + id).set(p.map()).addOnFailureListener(e -> Ui.toast(getApplicationContext(), "تعذر الحفظ: " + e.getMessage()));

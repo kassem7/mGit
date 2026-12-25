@@ -1,64 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F2F5F9"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#F0F2F5"
-        android:layoutDirection="rtl"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:background="#157EED"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="14dp">
 
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="70dp"
-            android:background="#1A73E8"
-            android:elevation="4dp"
-            android:padding="12dp">
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:layoutDirection="ltr"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/btnBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="رجوع"
+                android:padding="8dp"
+                android:src="@drawable/ic_arrow_back" />
 
             <LinearLayout
-                android:id="@+id/btnOpenArchive"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:background="@drawable/bg_archive_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="6dp">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@android:drawable/ic_menu_save"
-                    app:tint="#FFFFFF" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:text="المجلدات"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
+                android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="استوديو أرشيف الهوتسبوت"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -66,256 +52,255 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="جاري التحقق من الاتصال..."
-                    android:textColor="#E8F0FE"
-                    android:textSize="11sp" />
+                    android:textColor="#E3F0FE"
+                    android:textSize="12sp" />
             </LinearLayout>
-
-            <ImageView
-                android:id="@+id/btnBack"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:scaleX="-1"
-                android:src="@android:drawable/ic_menu_revert"
-                app:tint="#FFFFFF" />
-        </RelativeLayout>
-
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="8dp"
-            android:layout_marginVertical="6dp"
-            app:cardCornerRadius="10dp"
-            app:cardElevation="2dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="10dp">
-
-                <EditText
-                    android:id="@+id/etSearch"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:background="@android:drawable/editbox_background"
-                    android:drawablePadding="8dp"
-                    android:drawableStart="@android:drawable/ic_menu_search"
-                    android:hint="ابحث بالاسم أو البروفايل أو الملاحظة..."
-                    android:inputType="text"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:textAlignment="viewStart"
-                    android:textColor="#202124"
-                    android:textColorHint="#757575"
-                    android:textSize="14sp" />
-
-                <HorizontalScrollView
-                    android:id="@+id/filterScroll"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/filterRow"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp">
-
-                    <TextView
-                        android:id="@+id/tvStats"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
-                        android:text="النتائج: 0 كرت"
-                        android:textColor="#5F6368"
-                        android:textSize="11sp" />
-
-                    <CheckBox
-                        android:id="@+id/chkSelectAll"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:buttonTint="#1A73E8"
-                        android:text="تحديد الكل"
-                        android:textColor="#202124"
-                        android:textSize="11sp" />
-                </RelativeLayout>
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp">
-
-            <Button
-                android:id="@+id/btnSyncAll"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:backgroundTint="#34A853"
-                android:text="سحب الكل"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
 
             <Space
-                android:layout_width="6dp"
-                android:layout_height="wrap_content" />
-
-            <Button
-                android:id="@+id/btnSync500"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:backgroundTint="#FBBC05"
-                android:text="سحب 500"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                android:layout_width="44dp"
+                android:layout_height="44dp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/btnOpenFoldersList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:elevation="1dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_arc_glass"
             android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="15dp"
-            android:paddingVertical="10dp">
+            android:gravity="center_vertical"
+            android:minHeight="52dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_arc_folder" />
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginEnd="6dp"
-                    android:src="@android:drawable/ic_menu_info_details"
-                    app:tint="#1A73E8" />
+                android:layout_marginHorizontal="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/tvCurrentFolderName"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="المجلد الحالي: (لم يتم اختيار مجلد)"
-                    android:textColor="#1A73E8"
-                    android:textSize="13sp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvFolderInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAlignment="viewStart"
+                    android:textColor="#E3F0FE"
+                    android:textSize="12sp" />
             </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="المجلدات"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_arc_down" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:elevation="2dp"
+        android:orientation="vertical"
+        android:paddingTop="10dp"
+        android:paddingBottom="4dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSyncAll"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.4"
+                android:background="@drawable/btn_arc_blue"
+                android:drawableStart="@drawable/ic_arc_download"
+                android:paddingHorizontal="14dp"
+                android:text="سحب كل الكروت"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSync500"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_arc_tint"
+                android:text="سحب 500"
+                android:textColor="#0B5FB8"
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvCards"
+        <EditText
+            android:id="@+id/etSearch"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:padding="2dp" />
+            android:layout_height="46dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_arc_field"
+            android:drawableStart="@drawable/ic_arc_search"
+            android:drawablePadding="8dp"
+            android:drawableTint="#5F6B7A"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingHorizontal="12dp"
+            android:textAlignment="viewStart"
+            android:textColor="#17324D"
+            android:textColorHint="#5F6B7A"
+            android:textSize="14sp" />
 
-        <androidx.cardview.widget.CardView
+        <HorizontalScrollView
+            android:id="@+id/filterScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="0dp"
-            app:cardElevation="8dp">
+            android:layout_marginTop="10dp"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:scrollbars="none">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/filterRow"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#FFFFFF"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="8dp">
-
-                <Spinner
-                    android:id="@+id/spNewProfile"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1.5" />
-
-                <EditText
-                    android:id="@+id/etManualProfile"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:background="@android:drawable/edit_text"
-                    android:hint="يدوي"
-                    android:textColor="#202124"
-                    android:textColorHint="#757575"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:id="@+id/btnUpdateProfile"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="4dp"
-                    android:backgroundTint="#1A73E8"
-                    android:text="تحديث"
-                    android:textColor="#FFFFFF"
-                    android:textSize="10sp" />
-
-                <ImageButton
-                    android:id="@+id/btnShare"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="4dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:src="@android:drawable/ic_menu_share"
-                    app:tint="#1A73E8" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#F8F9FA"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="10dp">
+            android:paddingHorizontal="12dp">
 
-            <Button
-                android:id="@+id/btnDelete"
+            <TextView
+                android:id="@+id/tvStats"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:backgroundTint="#D93025"
-                android:text="حذف المحدد"
-                android:textColor="#FFFFFF"
+                android:textAlignment="viewStart"
+                android:textColor="#5F6B7A"
                 android:textSize="13sp" />
 
-            <Space
-                android:layout_width="8dp"
-                android:layout_height="wrap_content" />
-
-            <Button
-                android:id="@+id/btnRestore"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1.8"
-                android:backgroundTint="#1A73E8"
-                android:text="استعادة للسيرفر"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+            <CheckBox
+                android:id="@+id/chkSelectAll"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="#157EED"
+                android:text="تحديد الكل"
+                android:textColor="#17324D"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
-</layout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvCards"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp" />
+
+        <TextView
+            android:id="@+id/tvEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.3"
+            android:padding="32dp"
+            android:textColor="#5F6B7A"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/selectionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:elevation="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="10dp"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnRestore"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_arc_blue"
+            android:drawableStart="@drawable/ic_arc_restore"
+            android:paddingHorizontal="12dp"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnUpdateProfile"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/btn_arc_tint"
+            android:src="@drawable/ic_arc_swap"
+            app:tint="#0B5FB8" />
+
+        <ImageButton
+            android:id="@+id/btnShare"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/btn_arc_tint"
+            android:contentDescription="مشاركة المحدد كملف"
+            android:src="@drawable/ic_arc_share"
+            app:tint="#0B5FB8" />
+
+        <ImageButton
+            android:id="@+id/btnDelete"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/btn_arc_red"
+            android:contentDescription="حذف المحدد من المجلد"
+            android:src="@drawable/ic_arc_delete"
+            app:tint="#C62828" />
+    </LinearLayout>
+</LinearLayout>

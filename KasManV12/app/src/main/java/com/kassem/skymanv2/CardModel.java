@@ -4,13 +4,13 @@ import com.kassem.skymanv2.accounting.CardInfo;
 
 import java.util.Map;
 
-/** كرت هوتسبوت محفوظ في الأرشيف. */
+/** كرت هوتسبوت أو يوزر منجر محفوظ في الأرشيف. */
 public class CardModel {
-    /** مجلدات الإصدارات القديمة حفظت المتبقي فقط، فالقيم الأخرى غير معروفة. */
+    /** قيمة لا نعرفها: مجلدات الإصدارات القديمة حفظت المتبقي فقط. */
     public static final long UNKNOWN = -1;
 
     public enum State {
-        NEW("غير مستخدم", 0xFF2E7D32), USED("مستعمل", 0xFF1A73E8), DONE("منتهي", 0xFFD93025), OLD("مجلد قديم", 0xFF70757A);
+        NEW("غير مستخدم", 0xFF2E7D32), USED("مستعمل", 0xFF1769C2), DONE("منتهي", 0xFFC62828), OLD("غير معروف", 0xFF5F6B7A);
         public final String label;
         public final int color;
         State(String label, int color) { this.label = label; this.color = color; }
@@ -39,6 +39,13 @@ public class CardModel {
 
     private static String text(String s) { return s == null ? "" : s; }
 
+    /** درجة فاتحة من اللون للخلفيات. */
+    public static int tint(int color) {
+        int r = 0xFF000000;
+        for (int i = 0; i <= 16; i += 8) r |= (255 - (255 - (color >> i & 255)) * 14 / 100) << i;
+        return r;
+    }
+
     public State state() {
         if (limit == UNKNOWN || used == UNKNOWN) return State.OLD;
         if ((limit > 0 && used >= limit) || (maxSeconds > 0 && seconds >= maxSeconds)) return State.DONE;
@@ -61,6 +68,27 @@ public class CardModel {
             used = 0;
         }
         if (days > 0) { maxSeconds = days * 86400; seconds = 0; }
+    }
+
+    /** باقة يوزر منجر كاملة تحل محل رصيد الكرت. */
+    public void replace(String pack, long bytes, long time) {
+        profile = pack; limit = bytes; maxSeconds = time; used = 0; seconds = 0;
+    }
+
+    /** تعبئة بباقة يوزر منجر، كقاعدة التعبئة أونلاين: تُضاف إلى باقي باقة محدودة لم تنته، وإلا تحل محلها. */
+    public void refill(String pack, long bytes, long time) {
+        boolean add = (state() == State.NEW || state() == State.USED) && (limit > 0 || maxSeconds > 0);
+        long b = add && limit > 0 && bytes > 0 ? left() : 0, t = add && maxSeconds > 0 && time > 0 ? maxSeconds - seconds : 0;
+        replace(pack, bytes + b, time + t);
+    }
+
+    /** 0..100 من المتبقي حجماً أو وقتاً، أيهما أقل. -1 إن كان بلا حد أو غير معروف. */
+    public int percentLeft() {
+        if (state() == State.OLD || (limit <= 0 && maxSeconds <= 0)) return -1;
+        double p = 1;
+        if (limit > 0) p = Math.min(p, (double) left() / limit);
+        if (maxSeconds > 0) p = Math.min(p, Math.max(0, (double) (maxSeconds - seconds) / maxSeconds));
+        return (int) Math.ceil(p * 100);
     }
 
     public boolean matches(String q) {

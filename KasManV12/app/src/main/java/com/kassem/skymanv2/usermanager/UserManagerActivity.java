@@ -217,7 +217,8 @@ public class UserManagerActivity extends AppCompatActivity {
                                 r.uptimeLimit = formatSecondsToReadable(parseMikrotikTimeToSeconds(r.uptimeLimit) + pack.seconds).replace(" ", "");
                         }
                         if (pack != null) r.meter = pack.meter;
-                        r.user = new UserManagerUser(name, profile != null ? profile : "Default", "", r.limit > 0 ? formatBytes(r.limit) : "غير محدود", "", "",
+                        r.none = pack != null ? pack.profile.isEmpty() : profile == null || profile.isEmpty();
+                        r.user = new UserManagerUser(name, r.none ? "بلا باقة" : profile != null ? profile : "Default", "", r.none ? "0 B" : r.limit > 0 ? formatBytes(r.limit) : "غير محدود", "", "",
                                 m.get("comment"), "true".equals(m.get("disabled")) ? "inactive" : "active", "", m.get(".id"));
                         if (isVersion7) {
                             // لا نعرض صفراً مؤقتاً حتى لا يُحذف كرت مستعمل على أنه غير مستعمل
@@ -482,6 +483,7 @@ public class UserManagerActivity extends AppCompatActivity {
         long used, limit, seconds;
         String uptimeLimit;
         boolean connected, lookup;
+        boolean none;          // بلا باقة: الراوتر يرفض دخوله
         long since;            // بداية الباقة الحالية، 0 إن كانت بلا مدة
         long[] meter;          // قراءة العداد عند التعبئة
         long[] total, checked; // {بايت، ثوانٍ}: عداد الراوتر منذ إنشاء الكرت، والباقة الحالية من السجل
@@ -497,12 +499,12 @@ public class UserManagerActivity extends AppCompatActivity {
 
         void show() {
             long maxSeconds = parseMikrotikTimeToSeconds(uptimeLimit);
-            boolean finished = (limit > 0 && used >= limit) || (maxSeconds > 0 && seconds >= maxSeconds);
+            boolean finished = none || (limit > 0 && used >= limit) || (maxSeconds > 0 && seconds >= maxSeconds);
             user.usageStatus = finished ? "expired" : connected || seconds > 0 || used > 1024 ? "used" : "unused";
             boolean timed = uptimeLimit != null && !uptimeLimit.equals("unlimited") && !uptimeLimit.equals("0s");
             user.uptime = formatSecondsToReadable(seconds) + (timed ? " / " + uptimeLimit : "");
             user.used = formatBytes(used);
-            user.remaining = limit > 0 ? formatBytes(Math.max(0, limit - used)) : "غير محدود";
+            user.remaining = none ? "0 B" : limit > 0 ? formatBytes(Math.max(0, limit - used)) : "غير محدود";
         }
     }
 
@@ -585,7 +587,8 @@ private static String formatSecondsToReadable(long totalSeconds) {
                 String profilePath = isVersion7 ? "/user-manager/profile/print" : "/tool/user-manager/profile/print";
                 List<Map<String, String>> profiles = connection.execute(profilePath);
                 List<String> profileNames = new ArrayList<>();
-                for (Map<String, String> p : profiles) profileNames.add(p.get("name"));
+                for (Map<String, String> p : profiles)
+                    if (!com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name")) || p.get("name").equals(user.profile)) profileNames.add(p.get("name")); // باقته الحالية تبقى مختارة
 
                 runOnUiThread(() -> {
                     loading.dismiss();
@@ -869,7 +872,7 @@ private long getLimitForProfile(String profile) {
             
             List<String> profileNames = new ArrayList<>();
             for (Map<String, String> p : profiles) {
-                if (p.get("name") != null) profileNames.add(p.get("name"));
+                if (p.get("name") != null && !com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name"))) profileNames.add(p.get("name"));
             }
 
             runOnUiThread(() -> {

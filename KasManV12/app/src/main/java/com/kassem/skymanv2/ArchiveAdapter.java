@@ -1,11 +1,10 @@
 package com.kassem.skymanv2;
 
 import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -30,7 +29,10 @@ public class ArchiveAdapter extends RecyclerView.Adapter<ArchiveAdapter.ViewHold
     private String query = "";
     private Filter filter = Filter.ALL;
 
-    public ArchiveAdapter(Listener listener) { this.listener = listener; }
+    private final boolean um;
+    private final String label;
+
+    public ArchiveAdapter(Listener listener, boolean um) { this.listener = listener; this.um = um; label = um ? "الباقة" : "البروفايل"; }
 
     public void setCards(List<CardModel> cards) { all.clear(); all.addAll(cards); refresh(); }
     public void setQuery(String q) { query = q.trim().toLowerCase(); refresh(); }
@@ -95,49 +97,59 @@ public class ArchiveAdapter extends RecyclerView.Adapter<ArchiveAdapter.ViewHold
         CardModel c = shown.get(position);
         CardModel.State s = c.state();
         h.name.setText(ltr(c.name));
-        h.profile.setText("البروفايل: " + ltr(c.profile));
-        h.uptime.setText("مدة التشغيل: " + (s == CardModel.State.OLD ? "غير معروف" : ltr(CardInfo.time(c.seconds) + (c.maxSeconds > 0 ? " / " + CardInfo.time(c.maxSeconds) : ""))));
-        h.limit.setText("الباقة: " + size(c.limit, "بلا حد") + " | المستهلك: " + size(c.used, null));
-        h.remain.setText("المتبقي: " + (c.limit == 0 ? "بلا حد" : c.limit == CardModel.UNKNOWN ? "غير معروف" : ltr(CardInfo.size(c.left()))));
-        h.remain.setTextColor(s == CardModel.State.DONE ? s.color : CardModel.State.NEW.color);
-        h.comment.setText("ملاحظة: " + (c.comment.isEmpty() ? "-" : ltr(c.comment)));
+        h.remain.setText(s == CardModel.State.DONE ? "انتهى الرصيد" : c.limit == CardModel.UNKNOWN || (um && s == CardModel.State.OLD) ? "المتبقي غير معروف"
+                : c.limit == 0 ? "حجم بلا حد" : "المتبقي " + ltr(CardInfo.size(c.left())));
+        h.remain.setTextColor(s.color);
+        // كرت منتهٍ أعيد من الأرشيف حده بايت واحد، ولا معنى لعرضه
+        h.limit.setText(c.limit == 1 ? label + ": " + pack(c) : label + ": " + pack(c) + "، استهلك " + size(c.used, null)
+                + (c.limit > 0 ? " من " + ltr(CardInfo.size(c.limit)) : ""));
+        h.uptime.setText("مدة التشغيل: " + (s == CardModel.State.OLD ? "غير معروفة" : ltr(CardInfo.time(c.seconds)) + (c.maxSeconds > 0 ? " من " + ltr(CardInfo.time(c.maxSeconds)) : "")));
+        h.comment.setVisibility(c.comment.isEmpty() ? View.GONE : View.VISIBLE);
+        h.comment.setText("ملاحظة: " + ltr(c.comment));
         h.badge.setText(s.label);
-        h.badge.setBackgroundTintList(ColorStateList.valueOf(s.color));
-        h.stripe.setBackgroundColor(s.color);
-        h.status.setImageResource(c.disabled ? R.drawable.disable : R.drawable.enable);
-        h.status.setContentDescription(c.disabled ? "معطل" : "مفعل");
-        h.usage.setImageResource(s == CardModel.State.DONE ? R.drawable.ic_usage_expired : s == CardModel.State.USED ? R.drawable.ic_usage_used : R.drawable.ic_usage_unused);
-        h.usage.setVisibility(s == CardModel.State.OLD ? View.INVISIBLE : View.VISIBLE);
-        h.check.setChecked(c.selected);
+        h.badge.setTextColor(s.color);
+        h.badge.setBackgroundTintList(ColorStateList.valueOf(CardModel.tint(s.color)));
+        h.off.setVisibility(c.disabled ? View.VISIBLE : View.GONE);
+        paint(h, c);
         h.itemView.setOnClickListener(v -> {
             c.selected = !c.selected;
-            h.check.setChecked(c.selected);
+            paint(h, c);
             listener.onSelectionChanged();
         });
         h.menu.setOnClickListener(v -> listener.onMenu(h.menu, c));
         h.itemView.setOnLongClickListener(v -> { listener.onMenu(h.menu, c); return true; });
     }
 
+    private static String pack(CardModel c) { return c.profile.isEmpty() ? "بلا باقة" : ltr(c.profile); }
+
+    private static void paint(ViewHolder h, CardModel c) {
+        int p = c.percentLeft();
+        h.gauge.show(p, p >= 0 ? p + "%" : c.state() == CardModel.State.OLD ? "؟" : "بلا حد", c.disabled ? 0xFF5F6B7A : c.state().color, c.selected);
+        float d = h.itemView.getResources().getDisplayMetrics().density;
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(14 * d);
+        g.setColor(c.selected ? 0xFFE3F0FE : 0xFFFFFFFF);
+        g.setStroke(Math.round(d * (c.selected ? 2 : 1)), c.selected ? 0xFF157EED : 0xFFE1E8F0);
+        h.itemView.setBackground(g);
+        h.itemView.setSelected(c.selected);
+    }
+
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView name, profile, uptime, limit, remain, comment, badge;
-        final ImageView status, usage;
-        final View stripe, menu;
-        final CheckBox check;
+        final TextView name, uptime, limit, remain, comment, badge;
+        final View off, menu;
+        final GaugeView gauge;
 
         ViewHolder(@NonNull View v) {
             super(v);
             name = v.findViewById(R.id.tvCardName);
-            profile = v.findViewById(R.id.tvCardProfile);
             uptime = v.findViewById(R.id.tvCardUptime);
             limit = v.findViewById(R.id.tvCardLimit);
             remain = v.findViewById(R.id.tvCardRemain);
             comment = v.findViewById(R.id.tvCardComment);
             badge = v.findViewById(R.id.tvCardBadge);
-            status = v.findViewById(R.id.imgStatus);
-            usage = v.findViewById(R.id.imgUsage);
-            stripe = v.findViewById(R.id.viewTypeIndicator);
+            off = v.findViewById(R.id.tvCardOff);
             menu = v.findViewById(R.id.btnCardMenu);
-            check = v.findViewById(R.id.chkSelect);
+            gauge = v.findViewById(R.id.gauge);
         }
     }
 }

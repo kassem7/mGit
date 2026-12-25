@@ -33,10 +33,13 @@ public final class CardInfo {
     long used() { return download + upload; }
     long left() { return Math.max(0, limit - used()); }
     int percent() { return limit <= 0 ? 0 : used() <= 0 ? 0 : (int) Math.max(1, Math.min(100, used() * 100.0 / limit)); }
-    boolean finished() { return (limit > 0 && used() >= limit) || (maxSeconds > 0 && seconds >= maxSeconds); }
+    /** كرت يوزر منجر بلا باقة: الراوتر يرفض دخوله. */
+    boolean none() { return "um".equals(svc) && (profile == null || profile.isEmpty()); }
+    boolean finished() { return none() || (limit > 0 && used() >= limit) || (maxSeconds > 0 && seconds >= maxSeconds); }
 
     String state() {
         if (disabled) return "موقوف";
+        if (none()) return "بلا باقة، يحتاج تعبئة";
         if (finished()) return "انتهى الرصيد";
         return used() > 0 || seconds > 0 ? "نشط (قيد الاستخدام)" : "جديد (لم يُستخدم)";
     }

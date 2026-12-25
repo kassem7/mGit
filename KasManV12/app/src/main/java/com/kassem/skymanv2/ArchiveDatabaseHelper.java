@@ -20,8 +20,11 @@ public class ArchiveDatabaseHelper extends SQLiteOpenHelper {
     private static final String TABLE_FOLDERS = "folders";
     private static final String TABLE_CARDS = "saved_cards";
 
-    public ArchiveDatabaseHelper(Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    public ArchiveDatabaseHelper(Context context) { this(context, false); }
+
+    /** لكل نوع من الكروت ملف أرشيف مستقل. */
+    public ArchiveDatabaseHelper(Context context, boolean um) {
+        super(context, um ? "UserManagerArchive.db" : DATABASE_NAME, null, DATABASE_VERSION);
     }
 
     @Override
@@ -117,7 +120,7 @@ public class ArchiveDatabaseHelper extends SQLiteOpenHelper {
 
     public Cursor getAllFolders() {
         SQLiteDatabase db = this.getReadableDatabase();
-        return db.rawQuery("SELECT * FROM " + TABLE_FOLDERS + " ORDER BY id DESC", null);
+        return db.rawQuery("SELECT f.id, f.name, f.date, (SELECT COUNT(*) FROM " + TABLE_CARDS + " c WHERE c.folder_id = f.id) AS cards FROM " + TABLE_FOLDERS + " f ORDER BY f.id DESC", null);
     }
 
     public List<CardModel> getCardsByFolder(long folderId) {

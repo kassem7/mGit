@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.Menu;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
@@ -32,6 +33,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.snackbar.Snackbar;
 import com.kassem.skymanv2.accounting.CardInfo;
 import com.kassem.skymanv2.accounting.RouterOps;
+import com.kassem.skymanv2.accounting.UmArchive;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,7 +45,7 @@ import java.util.Set;
 
 import me.legrange.mikrotik.ApiConnection;
 
-/** أرشيف كروت الهوتسبوت: نسخ محفوظة على الجوال تُعدل دون اتصال ثم تُستعاد إلى الراوتر. */
+/** أرشيف كروت الهوتسبوت، أو اليوزر منجر مع um=true: نسخ محفوظة على الجوال تُعدل دون اتصال ثم تُستعاد إلى الراوتر. */
 public class ArchiveHotspotActivity extends AppCompatActivity implements ArchiveAdapter.Listener {
     private static final long GB = 1L << 30, MB = 1L << 20;
 
@@ -51,12 +53,16 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
     private ArchiveDatabaseHelper db;
     private ArchiveAdapter adapter;
     private RecyclerView rvCards;
-    private TextView tvStatus, tvStats, tvFolder, progressText;
+    private TextView tvStatus, tvStats, tvFolder, tvFolderInfo, tvEmpty, progressText;
     private CheckBox chkAll;
-    private Spinner spProfile;
+    private Button btnRestore;
+    private View selectionBar;
+    private boolean um;
     private AlertDialog progress;
     private long folder = -1;
     private List<String> routerProfiles = Collections.singletonList("default");
+    /** باقات اليوزر منجر وحدودها. فارغة حتى نتصل. */
+    private Map<String, long[]> packages = Collections.emptyMap();
     private final Map<ArchiveAdapter.Filter, TextView> chips = new EnumMap<>(ArchiveAdapter.Filter.class);
 
     @Override protected void onCreate(Bundle state) {
@@ -67,31 +73,46 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         password = getIntent().getStringExtra("password");
         port = getIntent().getStringExtra("port");
 
-        db = new ArchiveDatabaseHelper(this);
+        um = getIntent().getBooleanExtra("um", false);
+        getWindow().setStatusBarColor(0xFF157EED);
+        ((TextView) findViewById(R.id.tvTitle)).setText(um ? "أرشيف اليوزر منجر" : "أرشيف الهوتسبوت");
+
+        db = new ArchiveDatabaseHelper(this, um);
         tvStatus = findViewById(R.id.tvConnectionStatus);
         tvStats = findViewById(R.id.tvStats);
         tvFolder = findViewById(R.id.tvCurrentFolderName);
         chkAll = findViewById(R.id.chkSelectAll);
-        spProfile = findViewById(R.id.spNewProfile);
+        tvFolderInfo = findViewById(R.id.tvFolderInfo);
+        tvEmpty = findViewById(R.id.tvEmpty);
+        btnRestore = findViewById(R.id.btnRestore);
+        selectionBar = findViewById(R.id.selectionBar);
         rvCards = findViewById(R.id.rvCards);
-        adapter = new ArchiveAdapter(this);
+        adapter = new ArchiveAdapter(this, um);
         rvCards.setLayoutManager(new LinearLayoutManager(this));
         rvCards.setAdapter(adapter);
         buildChips();
         setupSwipeToDelete();
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-        findViewById(R.id.btnOpenArchive).setOnClickListener(v -> showFolders());
         findViewById(R.id.btnOpenFoldersList).setOnClickListener(v -> showFolders());
-        findViewById(R.id.btnSyncAll).setOnClickListener(v -> pull("سحب كامل", ""));
-        findViewById(R.id.btnSync500).setOnClickListener(v -> pull("سحب 500", "500"));
-        findViewById(R.id.btnRestore).setOnClickListener(v -> { if (some()) restore(adapter.selected()); });
+        findViewById(R.id.btnSyncAll).setOnClickListener(v -> pull("سحب كامل", k -> true));
+        Button some = findViewById(R.id.btnSync500);
+        if (um) some.setText("سحب باقة");
+        some.setOnClickListener(v -> {
+            if (um) choosePackage("سحب كروت باقة", (n, size) -> pull("باقة " + n, k -> k.profile.equals(n)));
+            else pull("سحب 500", k -> k.comment.contains("500"));
+        });
+        btnRestore.setOnClickListener(v -> { if (some()) restore(adapter.selected()); });
         findViewById(R.id.btnDelete).setOnClickListener(v -> { if (some()) confirmDelete(adapter.selected()); });
-        findViewById(R.id.btnUpdateProfile).setOnClickListener(v -> updateProfiles());
+        View swap = findViewById(R.id.btnUpdateProfile);
+        swap.setContentDescription(um ? "تبديل باقة المحدد" : "تبديل بروفايل المحدد");
+        swap.setOnClickListener(v -> updateProfiles());
         findViewById(R.id.btnShare).setOnClickListener(v -> { if (some()) share(adapter.selected()); });
         // نقرة المستخدم فقط، حتى لا يمسح تحديثنا للخانة ما حدده
         chkAll.setOnClickListener(v -> adapter.selectAll(chkAll.isChecked()));
-        ((EditText) findViewById(R.id.etSearch)).addTextChangedListener(new TextWatcher() {
+        EditText search = findViewById(R.id.etSearch);
+        search.setHint(um ? "ابحث بالاسم أو الباقة أو الملاحظة" : "ابحث بالاسم أو البروفايل أو الملاحظة");
+        search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { adapter.setQuery(s.toString()); }
             @Override public void afterTextChanged(Editable s) {}
@@ -106,9 +127,11 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         LinearLayout row = findViewById(R.id.filterRow);
         for (ArchiveAdapter.Filter f : ArchiveAdapter.Filter.values()) {
             TextView t = new TextView(this);
-            t.setTextSize(12);
+            t.setTextSize(13);
             t.setTypeface(null, android.graphics.Typeface.BOLD);
-            t.setPadding(dp(10), dp(6), dp(10), dp(6));
+            t.setGravity(Gravity.CENTER);
+            t.setMinHeight(dp(40));
+            t.setPadding(dp(14), 0, dp(14), 0);
             t.setOnClickListener(v -> adapter.setFilter(f));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
             p.setMarginEnd(dp(8));
@@ -116,33 +139,41 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
             chips.put(f, t);
         }
         HorizontalScrollView scroll = findViewById(R.id.filterScroll);
-        scroll.post(() -> scroll.fullScroll(View.FOCUS_RIGHT)); // نبدأ من "الكل" في اليمين
+        // نبدأ من "الكل" في اليمين، ونعود إليه عندما يتغير عرض الأزرار مع أعدادها
+        row.addOnLayoutChangeListener((v, l, t, right, b, ol, ot, or, ob) -> {
+            if (right - l != or - ol && adapter.getFilter() == ArchiveAdapter.Filter.ALL) scroll.post(() -> scroll.scrollTo(row.getWidth(), 0));
+        });
     }
 
     private void paintChips() {
         for (Map.Entry<ArchiveAdapter.Filter, TextView> e : chips.entrySet()) {
             String label;
-            int text, back;
+            int color;
             switch (e.getKey()) {
-                case USED: label = "مستعمل"; text = 0xFF1A73E8; back = 0xFFE8F0FE; break;
-                case NEW: label = "غير مستخدم"; text = 0xFF188038; back = 0xFFE6F4EA; break;
-                case DONE: label = "منتهي"; text = 0xFFD93025; back = 0xFFFCE8E6; break;
-                case DISABLED: label = "معطّل"; text = 0xFF5F6368; back = 0xFFF1F3F4; break;
-                default: label = "الكل"; text = 0xFF1A73E8; back = 0xFFFFFFFF;
+                case USED: label = "مستعمل"; color = CardModel.State.USED.color; break;
+                case NEW: label = "غير مستخدم"; color = CardModel.State.NEW.color; break;
+                case DONE: label = "منتهي"; color = CardModel.State.DONE.color; break;
+                case DISABLED: label = "معطّل"; color = 0xFF5F6B7A; break;
+                default: label = "الكل"; color = 0xFF17324D;
             }
+            boolean on = e.getKey() == adapter.getFilter();
             GradientDrawable g = new GradientDrawable();
-            g.setColor(back);
-            g.setCornerRadius(dp(4));
-            g.setStroke(dp(e.getKey() == adapter.getFilter() ? 2 : 1), e.getKey() == adapter.getFilter() ? text : 0xFFE0E0E0);
+            g.setColor(on ? color : CardModel.tint(color));
+            g.setCornerRadius(dp(20));
             e.getValue().setBackground(g);
-            e.getValue().setTextColor(text);
+            e.getValue().setSelected(on);
+            e.getValue().setTextColor(on ? Color.WHITE : color);
             e.getValue().setText(label + " (" + adapter.count(e.getKey()) + ")");
         }
     }
 
     @Override public void onSelectionChanged() {
         int shown = adapter.getItemCount(), selected = adapter.selected().size();
-        tvStats.setText("المعروض: " + shown + " | المحدد: " + selected);
+        tvStats.setText(selected == 0 ? "المعروض " + shown + " كرت" : "المحدد " + selected + " من " + shown);
+        selectionBar.setVisibility(selected == 0 ? View.GONE : View.VISIBLE);
+        btnRestore.setText("استعادة للسيرفر (" + selected + ")");
+        tvEmpty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        tvEmpty.setText(folder < 0 ? "لا توجد كروت محفوظة.\nاضغط «سحب كل الكروت» لحفظ نسخة على الجوال." : adapter.cards().isEmpty() ? "هذا المجلد فارغ." : "لا يوجد كرت يطابق البحث أو الحالة المختارة.");
         chkAll.setChecked(shown > 0 && selected == shown);
         paintChips();
     }
@@ -157,21 +188,28 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
 
     private void showLatestFolder() {
         try (Cursor c = db.getAllFolders()) {
-            if (c.moveToFirst()) open(c.getLong(0), c.getString(c.getColumnIndexOrThrow("name")));
+            if (c.moveToFirst()) open(c.getLong(0), c.getString(1), FolderAdapter.info(c));
             else {
                 folder = -1;
-                tvFolder.setText("المجلد الحالي: لا يوجد، اسحب الكروت أولاً");
+                tvFolder.setText("لا يوجد مجلد");
+                tvFolderInfo.setText("اسحب الكروت أولاً");
                 adapter.setCards(Collections.emptyList());
             }
         }
     }
 
-    private void open(long id, String name) {
+    private void open(long id, String name, String info) {
         folder = id;
-        tvFolder.setText("المجلد الحالي: " + name);
+        tvFolder.setText(name);
+        tvFolderInfo.setText(info);
         adapter.setCards(db.getCardsByFolder(id));
         rvCards.scrollToPosition(0);
-        fillProfiles();
+    }
+
+    private void show(long id) {
+        try (Cursor c = db.getAllFolders()) {
+            while (c.moveToNext()) if (c.getLong(0) == id) { open(id, c.getString(1), FolderAdapter.info(c)); return; }
+        }
     }
 
     private void showFolders() {
@@ -181,7 +219,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         list.setLayoutManager(new LinearLayoutManager(this));
         Cursor cursor = db.getAllFolders();
         list.setAdapter(new FolderAdapter(cursor, new FolderAdapter.OnFolderClickListener() {
-            @Override public void onFolderClick(long id, String name) { open(id, name); d.dismiss(); }
+            @Override public void onFolderClick(long id, String name) { show(id); d.dismiss(); }
             @Override public void onFolderDelete(long id, String name) {
                 new AlertDialog.Builder(ArchiveHotspotActivity.this).setTitle("حذف المجلد")
                         .setMessage("هل تريد حذف المجلد '" + name + "' بجميع كروته نهائياً؟")
@@ -194,6 +232,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
             }
         }));
         d.setOnDismissListener(x -> cursor.close());
+        if (cursor.getCount() == 0) { cursor.close(); toast("لا توجد مجلدات بعد. اسحب الكروت أولاً"); return; }
         d.setContentView(view);
         d.show();
     }
@@ -231,12 +270,13 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
             try {
                 c = RouterOps.connect(ip, port, username, password);
                 String v = String.valueOf(c.execute("/system/resource/print").get(0).get("version")).split("\\.")[0];
-                List<String> p = ArchiveRouter.profiles(c);
+                Map<String, long[]> packs = um ? UmArchive.packages(c) : Collections.emptyMap();
+                List<String> p = um ? new ArrayList<>(packs.keySet()) : ArchiveRouter.profiles(c);
                 ui(() -> {
-                    tvStatus.setText("متصل بالمايكروتك (RouterOS v" + v + ")");
+                    tvStatus.setText("متصل بالميكروتك، الإصدار " + v);
                     tvStatus.setTextColor(Color.parseColor("#B9F6CA"));
                     routerProfiles = p;
-                    fillProfiles();
+                    packages = packs;
                 });
             } catch (Exception e) {
                 ui(() -> {
@@ -249,20 +289,20 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         }).start();
     }
 
-    private void pull(String base, String only) {
+    private void pull(String base, java.util.function.Predicate<CardModel> only) {
         online("جاري سحب الكروت...", c -> {
-            List<CardModel> cards = ArchiveRouter.pull(c);
-            cards.removeIf(k -> !k.comment.contains(only));
+            List<CardModel> cards = um ? UmArchive.pull(getApplicationContext(), c, ip, port) : ArchiveRouter.pull(c);
+            cards.removeIf(only.negate());
             String name = freeName(base);
             if (cards.isEmpty()) { ui(() -> { hideProgress(); toast("لا توجد كروت لسحبها"); }); return; }
             long id = db.saveFolder(name, cards);
-            ui(() -> { hideProgress(); open(id, name); toast("حُفظ " + cards.size() + " كرت باسم: " + name + " ✅"); });
+            ui(() -> { hideProgress(); show(id); toast("حُفظ " + cards.size() + " كرت باسم: " + name + " ✅"); });
         });
     }
 
     private void restore(List<CardModel> cards) {
         online("جاري فحص الكروت على السيرفر...", c -> {
-            Map<String, String> there = ArchiveRouter.existing(c);
+            Map<String, String> there = existing(c);
             int n = 0;
             for (CardModel k : cards) if (there.containsKey(k.name)) n++;
             if (n == 0) { send(c, cards, there, false); return; }
@@ -271,18 +311,21 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
                 hideProgress();
                 AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("كروت موجودة على السيرفر")
                         .setMessage(found + " من " + cards.size() + " موجودة الآن على السيرفر.\n\nالاستبدال يضع رصيد الأرشيف مكان رصيدها الحالي ويصفر عدادها، حتى لو استهلك صاحبها بعد السحب.")
-                        .setPositiveButton("استبدال", (d, w) -> online("جاري الاستعادة...", x -> send(x, cards, ArchiveRouter.existing(x), true)))
+                        .setPositiveButton("استبدال", (d, w) -> online("جاري الاستعادة...", x -> send(x, cards, existing(x), true)))
                         .setNegativeButton("إلغاء", null);
-                if (found < cards.size()) b.setNeutralButton("إضافة الناقص فقط", (d, w) -> online("جاري الاستعادة...", x -> send(x, cards, ArchiveRouter.existing(x), false)));
+                if (found < cards.size()) b.setNeutralButton("إضافة الناقص فقط", (d, w) -> online("جاري الاستعادة...", x -> send(x, cards, existing(x), false)));
                 b.show();
             });
         });
     }
 
+    private Map<String, String> existing(ApiConnection c) throws Exception { return um ? UmArchive.existing(c) : ArchiveRouter.existing(c); }
+
     private void send(ApiConnection c, List<CardModel> cards, Map<String, String> there, boolean replace) throws Exception {
-        ArchiveRouter.Result r = ArchiveRouter.restore(c, cards, there, replace, i -> {
+        java.util.function.IntConsumer step = i -> {
             if (i % 20 == 0) ui(() -> { if (progressText != null) progressText.setText("جاري الاستعادة... " + i + " / " + cards.size()); });
-        });
+        };
+        ArchiveRouter.Result r = um ? UmArchive.restore(c, cards, there, replace, step) : ArchiveRouter.restore(c, cards, there, replace, step);
         ui(() -> {
             hideProgress();
             alert(r.failed == 0 ? "تمت الاستعادة ✅" : "اكتملت مع أخطاء",
@@ -301,7 +344,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         m.setOnMenuItemClickListener(x -> {
             switch (x.getItemId()) {
                 case 0: restore(Collections.singletonList(card)); break;
-                case 1: renew(card); break;
+                case 1: if (um) renewUm(card); else renew(card); break;
                 case 2: edit(card); break;
                 case 3: card.disabled = !card.disabled; saved(card, card.disabled ? "عُطل الكرت في الأرشيف" : "فُعل الكرت في الأرشيف"); break;
                 default: confirmDelete(Collections.singletonList(card));
@@ -362,7 +405,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
             double v = number(size);
             double d = number(days);
             if (v < 0 || d < 0 || v > 100000 || d > 3650 || (v == 0 && d == 0)) { toast("أدخل حجماً أو مدة صحيحة"); return false; }
-            if (card.limit == CardModel.UNKNOWN && v == 0) { toast("رصيد هذا الكرت غير معروف، أدخل الحجم"); return false; }
+            if (card.state() == CardModel.State.OLD && v == 0) { toast("رصيد هذا الكرت غير معروف، أدخل الحجم"); return false; }
             card.renew((long) (v * (unit.getSelectedItemPosition() == 0 ? GB : MB)), (long) d);
             saved(card, "شُحن الكرت في الأرشيف ✅");
             return true;
@@ -380,11 +423,11 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         int text = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         EditText name = field(b, "اسم الكرت", card.name, text);
         EditText pass = field(b, "كلمة المرور", card.password, text | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        EditText profile = field(b, "البروفايل", card.profile, text);
+        EditText profile = um ? null : field(b, "البروفايل", card.profile, text); // باقة اليوزر منجر تُبدل من التجديد لأن الرصيد يتبعها
         EditText comment = field(b, "ملاحظة", card.comment, text);
         form("تعديل " + card.name, b, "حفظ", () -> {
-            String n = name.getText().toString().trim(), p = profile.getText().toString().trim();
-            if (n.isEmpty() || p.isEmpty()) { toast("الاسم والبروفايل مطلوبان"); return false; }
+            String n = name.getText().toString().trim(), p = um ? card.profile : profile.getText().toString().trim();
+            if (n.isEmpty() || (!um && p.isEmpty())) { toast(um ? "الاسم مطلوب" : "الاسم والبروفايل مطلوبان"); return false; }
             for (CardModel k : adapter.cards()) if (k != card && k.name.equals(n)) { toast("يوجد كرت بهذا الاسم في المجلد"); return false; }
             card.name = n;
             card.password = pass.getText().toString();
@@ -442,25 +485,64 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         return a;
     }
 
-    /** بروفايلات الراوتر، ومعها بروفايلات المجلد إن كنا بلا اتصال. */
-    private void fillProfiles() {
-        Object old = spProfile.getSelectedItem();
-        Set<String> names = new LinkedHashSet<>(routerProfiles);
-        for (CardModel c : adapter.cards()) names.add(c.profile);
-        List<String> l = new ArrayList<>(names);
-        spProfile.setAdapter(list(l));
-        if (old != null && l.contains(old.toString())) spProfile.setSelection(l.indexOf(old.toString()));
+    private interface Chosen { void pack(String name, long[] size); }
+
+    /** باقات اليوزر منجر. نحتاج حدودها، فلا نختار منها قبل الاتصال. */
+    private void choosePackage(String title, Chosen then) {
+        if (packages.isEmpty()) {
+            online("جاري جلب الباقات...", c -> {
+                Map<String, long[]> p = UmArchive.packages(c);
+                ui(() -> { hideProgress(); packages = p; if (p.isEmpty()) toast("لا توجد باقات في اليوزر منجر"); else choosePackage(title, then); });
+            });
+            return;
+        }
+        List<String> names = new ArrayList<>(packages.keySet()), rows = new ArrayList<>();
+        for (String n : names) {
+            long[] s = packages.get(n);
+            rows.add("\u2066" + n + "\u2069: " + (s[0] > 0 ? "\u2066" + CardInfo.size(s[0]) + "\u2069" : "حجم بلا حد") + (s[1] > 0 ? "، \u2066" + CardInfo.time(s[1]) + "\u2069" : ""));
+        }
+        new AlertDialog.Builder(this).setTitle(title).setItems(rows.toArray(new String[0]), (d, i) -> then.pack(names.get(i), packages.get(names.get(i))))
+                .setNegativeButton("إلغاء", null).show();
+    }
+
+    /** كقاعدة التعبئة أونلاين: الباقي يُضاف إلى الباقة الجديدة. */
+    private void renewUm(CardModel card) {
+        choosePackage("تجديد " + card.name + " بباقة", (n, size) -> {
+            card.refill(n, size[0], size[1]);
+            saved(card, "جُدد الكرت في الأرشيف بباقة " + n + " ✅ ولا يُسجل في المحاسبة");
+        });
     }
 
     private void updateProfiles() {
-        if (!some()) return;
-        String typed = ((EditText) findViewById(R.id.etManualProfile)).getText().toString().trim();
-        String p = typed.isEmpty() ? String.valueOf(spProfile.getSelectedItem()) : typed;
         List<CardModel> cards = adapter.selected();
-        for (CardModel c : cards) c.profile = p;
+        if (cards.isEmpty()) return;
+        if (um) {
+            choosePackage("تبديل باقة " + cards.size() + " كرت", (n, size) -> new AlertDialog.Builder(this).setTitle("تبديل الباقة")
+                    .setMessage("تبدأ الكروت المحددة (" + cards.size() + ") باقة " + n + " كاملة، ويُلغى ما بقي لها. لإضافة الباقي استعمل «تجديد» من قائمة الكرت.")
+                    .setPositiveButton("تبديل", (d, w) -> { for (CardModel c : cards) c.replace(n, size[0], size[1]); switched(cards, n); })
+                    .setNegativeButton("إلغاء", null).show());
+            return;
+        }
+        // بروفايلات الراوتر، ومعها بروفايلات المجلد إن كنا بلا اتصال
+        Set<String> names = new LinkedHashSet<>(routerProfiles);
+        for (CardModel c : adapter.cards()) names.add(c.profile);
+        LinearLayout b = box();
+        Spinner known = new Spinner(this);
+        known.setAdapter(list(new ArrayList<>(names)));
+        b.addView(known);
+        EditText typed = field(b, "أو اكتب اسم بروفايل آخر", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        form("تبديل بروفايل " + cards.size() + " كرت", b, "تبديل", () -> {
+            String t = typed.getText().toString().trim(), p = t.isEmpty() ? String.valueOf(known.getSelectedItem()) : t;
+            for (CardModel c : cards) c.profile = p;
+            switched(cards, p);
+            return true;
+        });
+    }
+
+    private void switched(List<CardModel> cards, String profile) {
         db.update(cards);
         adapter.refresh();
-        toast("صار بروفايل " + cards.size() + " كرت في الأرشيف: " + p);
+        toast("صار " + (um ? "باقة " : "بروفايل ") + cards.size() + " كرت في الأرشيف: " + profile);
     }
 
     private static String csv(String s) { return "\"" + s.replace("\"", "\"\"") + "\""; }

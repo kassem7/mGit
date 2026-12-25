@@ -11,13 +11,13 @@ import java.util.function.IntConsumer;
 
 import me.legrange.mikrotik.ApiConnection;
 
-/** سحب كروت الهوتسبوت من الراوتر إلى الأرشيف وإعادتها إليه. */
-final class ArchiveRouter {
+/** سحب كروت الهوتسبوت من الراوتر إلى الأرشيف وإعادتها إليه. لليوزر منجر انظر UmArchive. */
+public final class ArchiveRouter {
     private ArchiveRouter() {}
 
-    static final class Result {
-        int added, updated, skipped, failed;
-        String error = "";
+    public static final class Result {
+        public int added, updated, skipped, failed;
+        public String error = "";
     }
 
     static List<CardModel> pull(ApiConnection c) throws Exception {
@@ -54,7 +54,7 @@ final class ArchiveRouter {
             progress.accept(i + 1);
             if (id != null && !replace) { r.skipped++; continue; }
             try {
-                if (k.limit == CardModel.UNKNOWN) throw new IllegalArgumentException("رصيده غير معروف لأنه من مجلد قديم. اشحنه في الأرشيف أولاً");
+                if (k.limit == CardModel.UNKNOWN) throw new IllegalArgumentException("رصيده غير معروف لأنه من مجلد قديم. جدده في الأرشيف أولاً");
                 if (id == null) {
                     c.execute("/ip/hotspot/user/add name=" + quote(k.name) + (k.server.isEmpty() || k.server.equals("all") ? "" : " server=" + quote(k.server)) + fields(k, false));
                     r.added++;
@@ -83,7 +83,7 @@ final class ArchiveRouter {
                 + (k.comment.isEmpty() && !set ? "" : " comment=" + quote(k.comment));
     }
 
-    static String quote(String s) {
+    public static String quote(String s) {
         s = s.replace('\n', ' ').replace('\r', ' ');
         if (!s.contains("\"")) return '"' + s + '"';
         if (!s.contains("'")) return "'" + s + "'";

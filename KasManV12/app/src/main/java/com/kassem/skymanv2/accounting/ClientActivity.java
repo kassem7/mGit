@@ -215,7 +215,7 @@ public class ClientActivity extends AppCompatActivity {
         c.addView(l);
         LinearLayout big = new LinearLayout(this);
         big.setGravity(Gravity.BOTTOM);
-        big.addView(ltr(i.limit > 0 ? CardInfo.size(i.left()) : "غير محدود", 32, 0xFF6EE7B7), new LinearLayout.LayoutParams(0, -2, 1));
+        big.addView(ltr(i.none() ? "0 B" : i.limit > 0 ? CardInfo.size(i.left()) : "غير محدود", 32, 0xFF6EE7B7), new LinearLayout.LayoutParams(0, -2, 1));
         if (i.limit > 0) big.addView(Ui.text(this, "المستهلك " + i.percent() + "%", 14, 0xFFFDE68A, true));
         c.addView(big);
         if (i.limit > 0) {
@@ -230,7 +230,7 @@ public class ClientActivity extends AppCompatActivity {
             c.addView(bar, p);
         }
         c.addView(divider(0x33FFFFFF));
-        c.addView(pair("إجمالي الباقة (الكلي)", i.limit > 0 ? CardInfo.size(i.limit) : "غير محدود", Color.WHITE,
+        c.addView(pair("إجمالي الباقة (الكلي)", i.none() ? "0 B" : i.limit > 0 ? CardInfo.size(i.limit) : "غير محدود", Color.WHITE,
                 "إجمالي الاستهلاك", CardInfo.size(i.used()), 0xFFFDE68A));
         TextView io = Ui.text(this, "التحميل: \u2066" + CardInfo.size(i.download) + "\u2069   •   الرفع: \u2066" + CardInfo.size(i.upload) + "\u2069", 13, 0xFFD1FAE5, false);
         io.setPadding(0, dp(8), 0, dp(12));

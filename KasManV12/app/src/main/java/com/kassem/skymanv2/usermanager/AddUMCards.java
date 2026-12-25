@@ -120,7 +120,7 @@ public class AddUMCards extends AppCompatActivity {
                 runOnUiThread(() -> {
                     profileNames.clear();
                     for (Map<String, String> p : fullProfilesList) {
-                        if (p.get("name") != null) profileNames.add(p.get("name"));
+                        if (p.get("name") != null && !com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name"))) profileNames.add(p.get("name"));
                     }
                     ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, profileNames);
                     spNewUserProfile.setAdapter(adapter);

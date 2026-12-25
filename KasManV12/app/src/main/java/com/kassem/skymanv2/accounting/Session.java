@@ -91,7 +91,7 @@ public final class Session {
     private static boolean reserved;
     /** حسابات ما قبل 2.1 لا تظهر في سجل الأسماء المشترك. نسجلها حتى لا يأخذ مدير شبكة أخرى اسماً مستعملاً. */
     private static void reserveNames() {
-        if (reserved || !Fire.tenant.isEmpty()) return;
+        if (reserved || Fire.linked() || !Fire.tenant.isEmpty()) return;
         reserved = true;
         for (Acc a : accounts.values()) {
             if (a.role.equals(Ledger.ROUTER) || !Fire.validUsername(a.username)) continue;

@@ -49,16 +49,34 @@ public final class Fire {
     }
 
     public static boolean configured() { return options != null; }
-    public static String projectId() { return options.getProjectId(); }
-    public static String apiKey() { return options.getApiKey(); }
-    public static FirebaseAuth auth() { return FirebaseAuth.getInstance(); }
-    public static FirebaseFirestore db() { return FirebaseFirestore.getInstance(); }
+    /** القاعدة المركزية: التفعيل ورموز الشبكات فقط. */
+    public static String centralProjectId() { return options.getProjectId(); }
+    public static String centralApiKey() { return options.getApiKey(); }
+
+    /** قاعدة المدير الخاصة على حساب جوجله. null قبل الربط، ويبقى الاتصال عندها بالقاعدة المركزية (النظام السابق وتطبيق المالك). */
+    private static volatile FirebaseApp net;
+
+    static void use(Context c, String project, String key, String app) {
+        String name = "net-" + project + "-" + Integer.toHexString((key + app).hashCode());
+        tenant = "";
+        for (FirebaseApp a : FirebaseApp.getApps(c)) if (a.getName().equals(name)) { net = a; return; }
+        net = FirebaseApp.initializeApp(c.getApplicationContext(), new FirebaseOptions.Builder().setProjectId(project).setApiKey(key).setApplicationId(app).build(), name);
+    }
+    static void useCentral() { net = null; tenant = ""; }
+    static boolean linked() { return net != null; }
+    private static FirebaseApp app() { return net == null ? FirebaseApp.getInstance() : net; }
+
+    public static String projectId() { return app().getOptions().getProjectId(); }
+    public static String apiKey() { return app().getOptions().getApiKey(); }
+    public static FirebaseAuth auth() { return FirebaseAuth.getInstance(app()); }
+    public static FirebaseFirestore db() { return FirebaseFirestore.getInstance(app()); }
 
     /** نسخة ثانية ينشئ بها المدير حسابات غيره دون أن يخرج من حسابه. */
     public static FirebaseAuth creator(Context c) {
         FirebaseApp app;
-        try { app = FirebaseApp.getInstance("creator"); }
-        catch (IllegalStateException e) { app = FirebaseApp.initializeApp(c.getApplicationContext(), options, "creator"); }
+        String name = net == null ? "creator" : "creator-" + net.getName();
+        try { app = FirebaseApp.getInstance(name); }
+        catch (IllegalStateException e) { app = FirebaseApp.initializeApp(c.getApplicationContext(), app().getOptions(), name); }
         return FirebaseAuth.getInstance(app);
     }
 

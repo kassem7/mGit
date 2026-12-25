@@ -204,10 +204,10 @@ public final class ActivationManager {
         e.putLong("seen", time[0]).putLong("synced", System.currentTimeMillis()).apply();
     }
 
-    private static String root() { return "projects/" + Fire.projectId() + "/databases/(default)/documents"; }
+    private static String root() { return "projects/" + Fire.centralProjectId() + "/databases/(default)/documents"; }
 
     private static HttpURLConnection open(String path) throws IOException {
-        HttpURLConnection h = (HttpURLConnection) new URL(base + path + "?key=" + Fire.apiKey()).openConnection();
+        HttpURLConnection h = (HttpURLConnection) new URL(base + path + "?key=" + Fire.centralApiKey()).openConnection();
         h.setConnectTimeout(15_000);
         h.setReadTimeout(15_000);
         h.setUseCaches(false);

@@ -19,6 +19,7 @@
         android:theme="@style/Theme.SkyManV2">
 
         <activity android:name=".MainActivity" />
+        <activity android:name=".accounting.NetworkSetupActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
        <activity android:name=".usermanager.UMCardsActivity" />
         <activity android:name=".SettingsActivity" />
         <activity android:name=".MikrotikLoginActivity" />

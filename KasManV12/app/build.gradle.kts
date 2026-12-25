@@ -25,13 +25,15 @@ android {
 
     // كود مشترك مع تطبيق المالك
     sourceSets.getByName("main").java.srcDir("../shared/java")
+    // قواعد الحماية التي ينشرها التطبيق في قاعدة كل مدير
+    sourceSets.getByName("main").assets.srcDir("../firebase/net")
 
     defaultConfig {  
         applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
         targetSdk = 33  
-        versionCode = 6
-        versionName = "2.5"  
+        versionCode = 7
+        versionName = "3.0"  
 
         vectorDrawables {  
             useSupportLibrary = true  
@@ -109,6 +111,8 @@ implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
 implementation("com.google.firebase:firebase-auth")
 implementation("com.google.firebase:firebase-firestore")
+// إذن حساب جوجل لإنشاء قاعدة المدير
+implementation("com.google.android.gms:play-services-auth:21.2.0")
 testImplementation("junit:junit:4.13.2")
 
 implementation(files("libs/mikrotik-3.0.8-2.jar"))  

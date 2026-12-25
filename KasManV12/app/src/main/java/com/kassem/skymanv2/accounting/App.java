@@ -14,7 +14,7 @@ import java.util.Set;
 
 /** يهيئ النظام ويحرس الشاشات حسب الدور في مكان واحد. */
 public class App extends Application implements Application.ActivityLifecycleCallbacks {
-    private static final Set<Class<?>> PUBLIC = set(LoginActivity.class, AccountLoginActivity.class, ActivationActivity.class, LockActivity.class);
+    private static final Set<Class<?>> PUBLIC = set(LoginActivity.class, NetworkSetupActivity.class, AccountLoginActivity.class, ActivationActivity.class, LockActivity.class);
     private static final Set<Class<?>> CLIENT = set(ClientActivity.class);
     private static final Set<Class<?>> MANAGER_ONLY = set(AccountingActivity.class, BackupFilesActivity.class, ToolsActivity.class,
             ArchiveHotspotActivity.class, ImportCardsActivity.class, ImportUMCardsActivity.class);
@@ -26,6 +26,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override public void onCreate() {
         super.onCreate();
         Fire.init(this);
+        Net.restore(this);
         Books.onError = m -> Ui.toast(this, m);
         if (!Session.appRole.equals(Ledger.CLIENT)) ActivationManager.sync(this, false, null);
         registerActivityLifecycleCallbacks(this);

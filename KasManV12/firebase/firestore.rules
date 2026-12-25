@@ -48,6 +48,18 @@ service cloud.firestore {
       allow read, write: if owner();
     }
 
+    // رمز الشبكة ← عنوان قاعدة مديرها. عنوان عام لا يفتح شيئاً وحده، ولا يُعدّل بعد كتابته فلا يمكن تحويل عملاء شبكة إلى غيرها.
+    match /networks/{code} {
+      allow get: if true;
+      allow create: if code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasAll(['project', 'key', 'app', 'at']) && request.resource.data.keys().size() == 4
+        && request.resource.data.project.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]$')
+        && request.resource.data.key.matches('^[A-Za-z0-9._-]{30,80}$')
+        && request.resource.data.app.matches('^1:[0-9]{5,20}:android:[0-9a-f]{10,60}$')
+        && request.resource.data.at == request.time;
+      allow delete: if owner();
+    }
+
     match /logins/{uid} {
       allow get: if signed() && request.auth.uid == uid;
       allow read: if role('', 'manager') || (manager() && tenantOf(resource.data) == myTenant());

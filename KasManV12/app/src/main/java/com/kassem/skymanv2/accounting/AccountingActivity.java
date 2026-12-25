@@ -161,6 +161,17 @@ public class AccountingActivity extends AppCompatActivity {
         x.addView(Ui.button(this, "سكربت التعبئة على الراوتر", Ui.BLUE, v -> routerScript()));
         body.addView(x);
 
+        LinearLayout n = Ui.card(this);
+        n.addView(Ui.text(this, "قاعدة شبكتك", 16, Ui.BLUE, true));
+        if (Fire.linked()) {
+            String code = Net.label(this);
+            n.addView(Ui.text(this, "بياناتك على حساب جوجلك وحدك.", 13, Ui.GREY, false));
+            n.addView(Ui.text(this, "رمز الشبكة: " + code, 20, Ui.INK, true));
+            n.addView(Ui.text(this, "يكتبه الموزع أو العميل مرة واحدة عند أول دخول.", 13, Ui.GREY, false));
+            n.addView(Ui.soft(this, "مشاركة الرمز", v -> Ui.share(this, "رمز الشبكة: " + code)));
+        } else n.addView(Ui.text(this, "بياناتك ما زالت على الخادم السابق. سجّل خروجاً ثم اختر «إنشاء شبكة أو استعادتها بحساب جوجل».", 13, Ui.RED, false));
+        body.addView(n);
+
         boolean safe = !Session.me.recovery.isEmpty();
         LinearLayout p = Ui.card(this);
         p.addView(Ui.text(this, "بريد استرجاع كلمة المرور", 16, Ui.BLUE, true));
@@ -466,7 +477,7 @@ public class AccountingActivity extends AppCompatActivity {
                     "تغيير كلمة المرور", () -> newLogin(a));
             return;
         }
-        String text = "اسم المستخدم: " + a.username + "\nكلمة المرور: " + pass;
+        String text = (Fire.linked() ? "رمز الشبكة: " + Net.label(this) + "\n" : "") + "اسم المستخدم: " + a.username + "\nكلمة المرور: " + pass;
         new AlertDialog.Builder(this).setTitle("كلمة مرور " + a.name)
                 .setMessage(text + (valid == null ? "\n\nتعذر التحقق منها الآن. قد يكون صاحب الحساب غيّرها." : ""))
                 .setPositiveButton("مشاركة", (d, w) -> Ui.share(this, text)).setNegativeButton("إغلاق", null).show();

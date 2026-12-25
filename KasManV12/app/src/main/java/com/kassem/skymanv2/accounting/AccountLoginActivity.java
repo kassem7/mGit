@@ -34,17 +34,34 @@ public class AccountLoginActivity extends AppCompatActivity {
         LinearLayout c = Ui.card(this);
         if (err != null) c.addView(Ui.text(this, err, 14, Ui.RED, true));
         boolean manager = Session.appRole.equals(Ledger.MANAGER);
+        EditText code = null;
+        if (Fire.linked()) {
+            c.addView(Ui.text(this, "الشبكة: " + Net.label(this), 14, Ui.GREY, false));
+            c.addView(Ui.soft(this, "تغيير الشبكة", v -> Ui.confirm(this, "تغيير الشبكة", "ستحتاج إلى رمز الشبكة للدخول إليها مرة أخرى.", "تغيير", () -> { Net.leave(this); form(body, null); })));
+        } else code = Ui.field(c, manager ? "رمز الشبكة" : "رمز الشبكة (يعطيك إياه المدير، ويُكتب أول مرة فقط)", "", Ui.TEXT);
+        EditText net = code;
         EditText user = Ui.field(c, manager ? "اسم المستخدم أو البريد" : "اسم المستخدم", "", Ui.TEXT);
         EditText pass = Ui.field(c, "كلمة المرور", "", Ui.PASSWORD);
-        login = Ui.button(this, "دخول", Ui.GREEN, v -> signIn(Ui.val(user), pass.getText().toString()));
+        login = Ui.button(this, "دخول", Ui.GREEN, v -> join(net == null ? "" : Ui.val(net), () -> signIn(Ui.val(user), pass.getText().toString())));
         c.addView(login);
         body.addView(c);
         if (manager) {
+            if (Net.waiting(this)) body.addView(Ui.button(this, "إنشاء حساب المدير", Ui.BLUE, v -> setup()));
             body.addView(Ui.soft(this, "نسيت كلمة المرور", v -> Recovery.forgot(this)));
             // دخول ناقص يترك العمليات بلا تسجيل دون أن ينتبه المدير، فنخرجه بوضوح
             body.addView(Ui.soft(this, "متابعة بدون محاسبة", v -> { Fire.auth().signOut(); open(); }));
-            body.addView(Ui.soft(this, "إنشاء حساب مدير لشبكتي", v -> setup()));
+            body.addView(Ui.soft(this, "إنشاء شبكة أو استعادتها بحساب جوجل", v -> startActivity(new Intent(this, NetworkSetupActivity.class))));
         }
+    }
+
+    /** يصل إلى قاعدة الشبكة من رمزها، ثم يكمل الدخول. */
+    private void join(String code, Runnable next) {
+        if (code.isEmpty()) { next.run(); return; }
+        login.setEnabled(false);
+        Net.join(this, code, err -> {
+            login.setEnabled(true);
+            if (err == null) next.run(); else Ui.toast(this, err);
+        });
     }
 
     private static String title() {
@@ -69,34 +86,30 @@ public class AccountLoginActivity extends AppCompatActivity {
             if (!t.isSuccessful()) {
                 login.setEnabled(true);
                 boolean net = t.getException() instanceof com.google.firebase.FirebaseNetworkException;
-                Ui.toast(this, net ? "أول دخول يحتاج إنترنت" : "اسم المستخدم أو كلمة المرور غير صحيحة");
+                Ui.toast(this, net ? "أول دخول يحتاج إنترنت" : "اسم المستخدم أو كلمة المرور غير صحيحة" + (Fire.linked() ? "" : ". إن كانت أول مرة فاكتب رمز الشبكة"));
                 return;
             }
             Session.load(err -> {
                 login.setEnabled(true);
-                if (err == null) { if (byMail) Recovery.sync(getApplicationContext(), pass); open(); return; }
+                if (err == null) { Net.recall(getApplicationContext()); if (byMail) Recovery.sync(getApplicationContext(), pass); open(); return; }
                 Fire.auth().signOut();
                 Ui.toast(this, err);
             });
         });
     }
 
-    /** لكل صاحب شبكة حساب مدير مستقل، لا يرى غيره ولا يراه غيره. */
+    /** أول مدير في قاعدته الجديدة. القواعد تقبل واحداً فقط ثم تغلق. */
     private void setup() {
         LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "ينشئ محاسبة خاصة بشبكتك وحدك: موزعوك وعملاؤك وباقاتك. بعد الإنشاء اربط بريدك من شاشة المحاسبة لاسترجاع كلمة المرور إن نسيتها.", 14, Ui.GREY, false));
+        c.addView(Ui.text(this, "قاعدتك جاهزة. اختر اسماً وكلمة مرور لحساب المدير، وبهما تدخل المحاسبة من أي هاتف.", 13, Ui.GREY, false));
         EditText name = Ui.field(c, "الاسم", "", Ui.TEXT);
         EditText user = Ui.field(c, "اسم المستخدم (أحرف إنجليزية وأرقام)", "", Ui.TEXT);
         EditText pass = Ui.field(c, "كلمة المرور (8 أحرف على الأقل)", "", Ui.PASSWORD);
-        Ui.form(this, "حساب مدير جديد", c, "إنشاء", () -> {
+        Ui.form(this, "حساب المدير", c, "إنشاء", () -> {
             String n = Ui.val(name), u = Ui.val(user), p = pass.getText().toString();
             if (n.isEmpty() || !Fire.validUsername(u) || p.length() < 8) { Ui.toast(this, "أكمل البيانات بشكل صحيح"); return false; }
             Ui.toast(this, "جاري إنشاء الحساب...");
-            Fire.name(u).get(Source.SERVER).addOnCompleteListener(t -> {
-                if (!t.isSuccessful()) fail("إنشاء الحساب يحتاج إنترنت. تأكد من الاتصال وأعد المحاولة.");
-                else if (t.getResult().exists()) fail("اسم المستخدم مستعمل. اختر اسماً آخر، أو ادخل به إن كان حسابك.");
-                else create(n, u, p, Fire.mail(u));
-            });
+            create(n, u, p, Fire.mail(u));
             return true;
         });
     }
@@ -105,7 +118,7 @@ public class AccountLoginActivity extends AppCompatActivity {
         Fire.auth().createUserWithEmailAndPassword(mail, pass).addOnCompleteListener(t -> {
             if (t.isSuccessful()) bootstrap(name, user, mail);
             else if (t.getException() instanceof com.google.firebase.auth.FirebaseAuthUserCollisionException && mail.equals(Fire.mail(user))) {
-                // محاولة سابقة انقطع فيها الإنترنت، وإلا فهو اسم حُذف سابقاً
+                // محاولة سابقة انقطع فيها الإنترنت
                 Fire.auth().signInWithEmailAndPassword(mail, pass).addOnCompleteListener(s -> {
                     if (s.isSuccessful()) bootstrap(name, user, mail); else create(name, user, pass, Fire.freshMail(user));
                 });
@@ -117,24 +130,35 @@ public class AccountLoginActivity extends AppCompatActivity {
     private void bootstrap(String name, String username, String mail) {
         String uid = Fire.auth().getCurrentUser().getUid();
         Fire.db().document("logins/" + uid).get(Source.SERVER).addOnCompleteListener(t -> {
-            if (!t.isSuccessful()) { fail("تعذر الاتصال بقاعدة البيانات: " + t.getException().getMessage()); return; }
-            if (t.getResult().exists()) { enter(); return; }
-            Acc a = new Acc();
-            a.name = name; a.username = username; a.role = Ledger.MANAGER;
-            Map<String, Object> acc = a.profile();
-            acc.put("balance", 0L);
-            acc.put("lastOp", "");
-            Fire.tenant = uid;
-            WriteBatch b = Fire.db().batch();
-            b.set(Fire.db().document("logins/" + uid), Fire.link("account", uid));
-            b.set(Fire.name(username), Fire.link("mail", mail));
-            b.set(Fire.at("accounts/" + uid), acc);
-            b.commit().addOnCompleteListener(x -> {
-                if (!x.isSuccessful()) { fail("تعذر الإعداد: " + x.getException().getMessage()); return; }
-                WriteBatch p = Fire.db().batch();
-                for (Pkg k : Pkg.defaults()) p.set(Fire.at("packages/" + k.id), k.map());
-                p.commit();
-                enter();
+            if (!t.isSuccessful()) { fail("تعذر الاتصال بقاعدتك: " + t.getException().getMessage() + "\n\nإذا ربطتها قبل قليل فانتظر دقيقتين ثم أعد المحاولة."); return; }
+            if (t.getResult().exists()) { Net.founded(this); enter(); return; }
+            Net.publish(this, (code, err) -> {
+                if (err != null) { fail(err); return; }
+                Acc a = new Acc();
+                a.name = name; a.username = username; a.role = Ledger.MANAGER;
+                Map<String, Object> acc = a.profile(), cfg = new java.util.HashMap<>();
+                acc.put("balance", 0L);
+                acc.put("lastOp", "");
+                cfg.put("manager", uid);
+                cfg.put("code", code);
+                WriteBatch b = Fire.db().batch();
+                b.set(Fire.db().document("config/main"), cfg);
+                b.set(Fire.db().document("logins/" + uid), Fire.link("account", uid));
+                b.set(Fire.name(username), Fire.link("mail", mail));
+                b.set(Fire.at("accounts/" + uid), acc);
+                b.commit().addOnCompleteListener(x -> Fire.db().document("logins/" + uid).get(Source.SERVER).addOnCompleteListener(y -> {
+                    // قد يُنفذ الحفظ ثم ينقطع الرد، فالحكم لما في الخادم
+                    if (!y.isSuccessful() || !y.getResult().exists()) {
+                        fail("تعذر إنشاء المدير. إذا كان لهذه القاعدة مدير من قبل فادخل بحسابه، وإلا فانتظر دقيقتين ثم أعد المحاولة."
+                                + (x.isSuccessful() ? "" : "\n\n" + x.getException().getMessage()));
+                        return;
+                    }
+                    WriteBatch p = Fire.db().batch();
+                    for (Pkg k : Pkg.defaults()) p.set(Fire.at("packages/" + k.id), k.map());
+                    p.commit();
+                    Net.founded(this);
+                    enter();
+                }));
             });
         });
     }

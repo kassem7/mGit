@@ -10,8 +10,13 @@ let tenant = '';
 const own = p => (tenant && /^(accounts|ops|packages|cards|audit)(\/|$)/.test(p) ? `tenants/${tenant}/` : '') + p;
 const doc = (d, p) => rawDoc(d, own(p)), collection = (d, p) => rawCollection(d, own(p));
 const link = o => (tenant ? { ...o, tenant } : o);
-const test = (name, f) => { for (const t of ['', 'mgr']) run(name + (t ? ' [tenant]' : ''), async () => { tenant = t; await fill(); await f(); }); };
-before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-kasman', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } }); });
+const NET = 'network.rules';
+// والثالثة على قاعدة المدير الخاصة، بنفس شروط الجذر
+const test = (name, f) => {
+  if (!/^(activation|any network|recovery)/.test(name)) run(name + ' [own database]', async () => { tenant = ''; await use('net/' + NET); try { await fill(); await f(); } finally { await use('firestore.rules'); } });
+  for (const t of ['', 'mgr']) run(name + (t ? ' [tenant]' : ''), async () => { tenant = t; await fill(); await f(); }); };
+const use = async file => { if (env) await env.cleanup(); env = await initializeTestEnvironment({ projectId: 'demo-kasman', firestore: { rules: fs.readFileSync(file, 'utf8') } }); };
+before(() => use('firestore.rules'));
 after(() => env.cleanup());
 const db = u => env.authenticatedContext(u).firestore();
 const seed = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
@@ -238,4 +243,32 @@ test('recovery mail: second login of the manager and app owner; other networks c
   // إلغاء الدخول القديم بعد الاسترجاع
   await ok(deleteDoc(rawDoc(mail, 'logins/mgr')));
   await no(getDocs(collection(db('mgr'), 'accounts')));
+});
+
+run('own database: first manager founds it once, strangers get nothing', async () => {
+  tenant = ''; await use('net/' + NET); await env.clearFirestore();
+  const found = (u, o = {}, skip = '') => { const d = db(u), b = writeBatch(d);
+    if (skip !== 'config') b.set(rawDoc(d, 'config/main'), { manager: u, code: 'ABCDEFGH', ...o.config });
+    if (skip !== 'login') b.set(rawDoc(d, 'logins/' + u), { account: u, tenant: '', ...o.login });
+    b.set(rawDoc(d, 'names/' + u), { mail: u + '@kasman.local', tenant: '' });
+    if (skip !== 'account') b.set(rawDoc(d, 'accounts/' + u), { role: 'manager', active: true, balance: 0, ...o.account });
+    return b.commit(); };
+  await no(found('a', { config: { manager: 'b' } })); await no(found('a', { config: { x: 1 } })); await no(found('a', { login: { account: 'b' } }));
+  await no(found('a', { account: { role: 'client' } })); await no(found('a', { account: { balance: 5 } }));
+  for (const s of ['config', 'login', 'account']) await no(found('a', {}, s));
+  await ok(found('a')); await no(found('b')); await no(found('a'));
+  await ok(getDocs(rawCollection(db('a'), 'accounts')));
+  await no(getDocs(rawCollection(db('b'), 'accounts'))); await no(getDoc(rawDoc(db('b'), 'config/main'))); await no(getDocs(rawCollection(db('b'), 'names')));
+  await no(setDoc(rawDoc(db('b'), 'logins/b'), { account: 'a' })); await no(setDoc(rawDoc(db('b'), 'accounts/b'), { role: 'manager', active: true, balance: 0 }));
+  await no(updateDoc(rawDoc(db('a'), 'config/main'), { manager: 'b' }));
+  await ok(getDoc(rawDoc(env.unauthenticatedContext().firestore(), 'names/nobody')));
+  await use('firestore.rules');
+});
+run('network code: written once, read by code only', async () => {
+  tenant = ''; await fill(); const d = env.unauthenticatedContext().firestore();
+  const n = { project: 'kasman-net-ab12cd', key: 'AIza' + 'x'.repeat(35), app: '1:347475387636:android:fd406d740c72eb75e6eaa1', at: serverTimestamp() }, p = c => rawDoc(d, 'networks/' + c);
+  for (const b of [{ project: 'evil.com/x' }, { key: 'short' }, { app: 'x' }, { at: 5 }, { more: 1 }]) await no(setDoc(p('ABCD2345'), { ...n, ...b }));
+  await no(setDoc(p('abc'), n)); await no(setDoc(p('ABCD0000'), n));
+  await ok(setDoc(p('ABCD2345'), n)); await no(setDoc(p('ABCD2345'), { ...n, project: 'other-project' })); await no(deleteDoc(p('ABCD2345')));
+  await ok(getDoc(p('ABCD2345'))); await no(getDocs(rawCollection(d, 'networks')));
 });

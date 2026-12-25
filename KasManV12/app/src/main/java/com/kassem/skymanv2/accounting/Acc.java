@@ -6,6 +6,8 @@ import java.util.Map;
 /** حساب مدير أو موزع أو عميل أو راوتر. */
 public class Acc {
     public String id = "", name = "", username = "", role = "", network = "", svc = "hotspot", card = "", lastOp = "";
+    /** للمدير: بريد استرجاع كلمة المرور ورقم دخوله. */
+    public String recovery = "", recoveryUid = "";
     public long balance, creditLimit;
     /** لحساب الراوتر: رقم نسخة السكربت المثبتة عليه. */
     public long script;
@@ -15,6 +17,7 @@ public class Acc {
         Acc a = new Acc();
         a.id = id; a.name = Op.s(m, "name"); a.username = Op.s(m, "username"); a.role = Op.s(m, "role");
         a.network = Op.s(m, "network"); a.svc = Op.s(m, "svc"); a.card = Op.s(m, "card"); a.lastOp = Op.s(m, "lastOp");
+        a.recovery = Op.s(m, "recovery"); a.recoveryUid = Op.s(m, "recoveryUid");
         a.balance = Op.n(m, "balance"); a.creditLimit = Op.n(m, "creditLimit"); a.script = Op.n(m, "script");
         a.active = Boolean.TRUE.equals(m.get("active"));
         return a;

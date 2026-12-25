@@ -33,12 +33,14 @@ public class AccountLoginActivity extends AppCompatActivity {
         body.removeAllViews();
         LinearLayout c = Ui.card(this);
         if (err != null) c.addView(Ui.text(this, err, 14, Ui.RED, true));
-        EditText user = Ui.field(c, "اسم المستخدم", "", Ui.TEXT);
+        boolean manager = Session.appRole.equals(Ledger.MANAGER);
+        EditText user = Ui.field(c, manager ? "اسم المستخدم أو البريد" : "اسم المستخدم", "", Ui.TEXT);
         EditText pass = Ui.field(c, "كلمة المرور", "", Ui.PASSWORD);
         login = Ui.button(this, "دخول", Ui.GREEN, v -> signIn(Ui.val(user), pass.getText().toString()));
         c.addView(login);
         body.addView(c);
-        if (Session.appRole.equals(Ledger.MANAGER)) {
+        if (manager) {
+            body.addView(Ui.soft(this, "نسيت كلمة المرور", v -> Recovery.forgot(this)));
             // دخول ناقص يترك العمليات بلا تسجيل دون أن ينتبه المدير، فنخرجه بوضوح
             body.addView(Ui.soft(this, "متابعة بدون محاسبة", v -> { Fire.auth().signOut(); open(); }));
             body.addView(Ui.soft(this, "إنشاء حساب مدير لشبكتي", v -> setup()));
@@ -53,15 +55,16 @@ public class AccountLoginActivity extends AppCompatActivity {
 
     private void signIn(String user, String pass) {
         if (user.isEmpty() || pass.isEmpty()) { Ui.toast(this, "أدخل اسم المستخدم وكلمة المرور"); return; }
+        if (Session.appRole.equals(Ledger.MANAGER) && Recovery.valid(user)) { login.setEnabled(false); signInMail(user, pass, true); return; }
         if (!Fire.validUsername(user)) { Ui.toast(this, "اسم المستخدم أو كلمة المرور غير صحيحة"); return; }
         login.setEnabled(false);
         Fire.name(user).get(Source.SERVER).addOnCompleteListener(n -> {
             String mail = n.isSuccessful() ? n.getResult().getString("mail") : null;
-            signInMail(mail == null ? Fire.mail(user) : mail, pass);
+            signInMail(mail == null ? Fire.mail(user) : mail, pass, false);
         });
     }
 
-    private void signInMail(String mail, String pass) {
+    private void signInMail(String mail, String pass, boolean byMail) {
         Fire.auth().signInWithEmailAndPassword(mail, pass).addOnCompleteListener(t -> {
             if (!t.isSuccessful()) {
                 login.setEnabled(true);
@@ -71,7 +74,7 @@ public class AccountLoginActivity extends AppCompatActivity {
             }
             Session.load(err -> {
                 login.setEnabled(true);
-                if (err == null) { open(); return; }
+                if (err == null) { if (byMail) Recovery.sync(getApplicationContext(), pass); open(); return; }
                 Fire.auth().signOut();
                 Ui.toast(this, err);
             });
@@ -81,7 +84,7 @@ public class AccountLoginActivity extends AppCompatActivity {
     /** لكل صاحب شبكة حساب مدير مستقل، لا يرى غيره ولا يراه غيره. */
     private void setup() {
         LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "ينشئ محاسبة خاصة بشبكتك وحدك: موزعوك وعملاؤك وباقاتك. احفظ كلمة المرور جيداً.", 14, Ui.GREY, false));
+        c.addView(Ui.text(this, "ينشئ محاسبة خاصة بشبكتك وحدك: موزعوك وعملاؤك وباقاتك. بعد الإنشاء اربط بريدك من شاشة المحاسبة لاسترجاع كلمة المرور إن نسيتها.", 14, Ui.GREY, false));
         EditText name = Ui.field(c, "الاسم", "", Ui.TEXT);
         EditText user = Ui.field(c, "اسم المستخدم (أحرف إنجليزية وأرقام)", "", Ui.TEXT);
         EditText pass = Ui.field(c, "كلمة المرور (8 أحرف على الأقل)", "", Ui.PASSWORD);

@@ -160,6 +160,13 @@ public class AccountingActivity extends AppCompatActivity {
         }));
         x.addView(Ui.button(this, "سكربت التعبئة على الراوتر", Ui.BLUE, v -> routerScript()));
         body.addView(x);
+
+        boolean safe = !Session.me.recovery.isEmpty();
+        LinearLayout p = Ui.card(this);
+        p.addView(Ui.text(this, "بريد استرجاع كلمة المرور", 16, Ui.BLUE, true));
+        p.addView(Ui.text(this, safe ? Session.me.recovery : "لم تربط بريداً. إذا نسيت كلمة المرور فلن تستطيع الدخول إلى حساباتك.", 13, safe ? Ui.GREY : Ui.RED, false));
+        p.addView(Ui.soft(this, safe ? "تغيير البريد" : "ربط بريد", v -> Recovery.link(this)));
+        body.addView(p);
     }
 
     private void expense() {

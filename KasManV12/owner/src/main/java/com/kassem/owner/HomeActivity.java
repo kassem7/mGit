@@ -178,7 +178,7 @@ public class HomeActivity extends Activity {
     private void login() {
         LinearLayout c = Ui.column(this);
         c.addView(Ui.text(this, "ادخل بحساب المدير نفسه في المحاسبة.", 14, Ui.GREY, false));
-        EditText u = Ui.field(c, "اسم المستخدم", "", Ui.TEXT), p = Ui.field(c, "كلمة المرور", "", Ui.PASSWORD);
+        EditText u = Ui.field(c, "اسم المستخدم أو البريد", "", Ui.TEXT), p = Ui.field(c, "كلمة المرور", "", Ui.PASSWORD);
         Ui.form(this, "ربط أونلاين", c, "ربط", () -> {
             if (Ui.val(u).isEmpty() || p.length() == 0) return false;
             Store.login(Ui.val(u), p.getText().toString(), err -> { Ui.toast(this, err == null ? "تم الربط" : err); if (!isDestroyed()) render(); });

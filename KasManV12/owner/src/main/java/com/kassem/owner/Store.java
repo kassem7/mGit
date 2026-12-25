@@ -75,14 +75,27 @@ final class Store {
 
     /** null عند النجاح. الربط لصاحب النظام وحده، والقواعد في الخادم ترفض غيره أيضاً. */
     static void login(String user, String pass, Consumer<String> done) {
-        Fire.auth().signInWithEmailAndPassword(Fire.mail(user), pass).addOnCompleteListener(t -> {
+        if (user.contains("@")) { signIn(user, pass, done); return; }
+        if (!Fire.validUsername(user)) { done.accept("اسم المستخدم أو كلمة المرور غير صحيحة"); return; }
+        Fire.db().document("names/" + user.toLowerCase(java.util.Locale.US)).get().addOnCompleteListener(n -> {
+            String mail = n.isSuccessful() ? n.getResult().getString("mail") : null;
+            signIn(mail == null ? Fire.mail(user) : mail, pass, done);
+        });
+    }
+
+    private static void signIn(String mail, String pass, Consumer<String> done) {
+        Fire.auth().signInWithEmailAndPassword(mail, pass).addOnCompleteListener(t -> {
             if (!t.isSuccessful()) {
                 done.accept(t.getException() instanceof com.google.firebase.FirebaseNetworkException ? "تأكد من الإنترنت" : "اسم المستخدم أو كلمة المرور غير صحيحة");
                 return;
             }
-            Fire.db().document("config/main").get().addOnCompleteListener(c -> {
-                if (c.isSuccessful() && Fire.auth().getCurrentUser().getUid().equals(c.getResult().getString("owner"))) { listen(); done.accept(null); }
-                else { Fire.auth().signOut(); done.accept(c.isSuccessful() ? "هذا ليس حساب المدير صاحب النظام" : "تعذر الاتصال بقاعدة البيانات"); }
+            // القواعد لا تسمح بقراءة العملاء إلا للمالك، فهي الفحص نفسه
+            Fire.db().collection("customers").limit(1).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(c -> {
+                if (c.isSuccessful()) { listen(); done.accept(null); return; }
+                Fire.auth().signOut();
+                boolean denied = c.getException() instanceof com.google.firebase.firestore.FirebaseFirestoreException
+                        && ((com.google.firebase.firestore.FirebaseFirestoreException) c.getException()).getCode() == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED;
+                done.accept(denied ? "هذا ليس حساب المدير صاحب النظام" : "تعذر الاتصال بقاعدة البيانات");
             });
         });
     }

@@ -30,10 +30,37 @@ import me.legrange.mikrotik.ResultListener;
  * هنا نعطيها مقبساً يقرأ دفعات كبيرة ويرسل كل أمر في حزمة واحدة.
  */
 public final class RouterSockets extends SocketFactory {
-    private static final RouterSockets ONE = new RouterSockets();
+    /** بعدها بلا أي رد نعد الاتصال ميتاً. أطول من مهلة الأمر في المكتبة (60 ثانية). */
+    private static final long SILENCE_NS = 70_000_000_000L;
+
+    private volatile ApiConnection owner;
+    private volatile boolean lost;
+    private volatile long asked; // وقت أول أمر لم يصل بعده أي رد، أو 0
+
     private RouterSockets() {}
 
-    public static SocketFactory get() { return ONE; }
+    /**
+     * المكتبة لا تنتبه لانقطاع الراوتر: تبقى isConnected صحيحة، ويدور خيط القراءة بلا توقف حتى تمتلئ ذاكرة الهاتف.
+     * هنا نغلق الاتصال فور انقطاعه، فتعيد الشاشة الاتصال في الأمر التالي.
+     */
+    public static ApiConnection connect(String ip, int port) throws MikrotikApiException {
+        RouterSockets s = new RouterSockets();
+        ApiConnection c = ApiConnection.connect(s, ip, port, 10_000);
+        s.owner = c;
+        if (s.lost) s.lost();
+        return c;
+    }
+
+    /** إغلاق اتصال قد يكون انقطع، فلا يحوّل نتيجة صحيحة إلى خطأ. */
+    public static void close(ApiConnection c) { if (c != null) try { c.close(); } catch (MikrotikApiException ignored) {} }
+
+    public static Socket socket() { return new RouterSockets().createSocket(); }
+
+    private void lost() {
+        lost = true;
+        ApiConnection c = owner;
+        if (c != null) try { c.close(); } catch (MikrotikApiException ignored) {} // أُغلق من قبل
+    }
 
     /** مهلة جلب القوائم الكبيرة من راوتر بعيد أو ضعيف. */
     private static final int LIST_TIMEOUT_MS = 180_000;
@@ -112,12 +139,12 @@ public final class RouterSockets extends SocketFactory {
 
     private static final int FIRST = 100;
 
-    private static final class FastSocket extends Socket {
+    private final class FastSocket extends Socket {
         private InputStream in;
         private OutputStream out;
 
         @Override public synchronized InputStream getInputStream() throws IOException {
-            if (in == null) in = new SkipEmpty(new BufferedInputStream(super.getInputStream(), 64 * 1024));
+            if (in == null) in = new Watched(new SkipEmpty(new BufferedInputStream(super.getInputStream(), 64 * 1024)));
             return in;
         }
 
@@ -127,6 +154,26 @@ public final class RouterSockets extends SocketFactory {
                 out = new FlushAtEnd(super.getOutputStream());
             }
             return out;
+        }
+    }
+
+    /** نهاية البيانات عند المكتبة كلمة فارغة تتكرر بلا نهاية، فنجعلها خطأً ونغلق. */
+    private final class Watched extends java.io.FilterInputStream {
+        Watched(InputStream i) { super(i); }
+        @Override public int read() throws IOException {
+            int b;
+            try { b = in.read(); } catch (IOException e) { lost(); throw e; }
+            return got(b);
+        }
+        @Override public int read(byte[] b, int off, int len) throws IOException {
+            int n;
+            try { n = in.read(b, off, len); } catch (IOException e) { lost(); throw e; }
+            return got(n);
+        }
+        private int got(int n) throws IOException {
+            if (n < 0) { lost(); throw new IOException("انقطع الاتصال بالراوتر"); }
+            asked = 0;
+            return n;
         }
     }
 
@@ -193,12 +240,18 @@ public final class RouterSockets extends SocketFactory {
     }
 
     /** المكتبة لا تستدعي flush. كل أمر في بروتوكول الميكروتك ينتهي ببايت صفر، فنرسل عنده. */
-    private static final class FlushAtEnd extends FilterOutputStream {
+    private final class FlushAtEnd extends FilterOutputStream {
         FlushAtEnd(OutputStream o) { super(new BufferedOutputStream(o, 8 * 1024)); }
-        @Override public void write(int b) throws IOException { out.write(b); if ((b & 0xFF) == 0) out.flush(); }
+        @Override public void write(int b) throws IOException { out.write(b); if ((b & 0xFF) == 0) send(); }
         @Override public void write(byte[] b, int off, int len) throws IOException {
             out.write(b, off, len);
-            if (len > 0 && b[off + len - 1] == 0) out.flush();
+            if (len > 0 && b[off + len - 1] == 0) send();
+        }
+        private void send() throws IOException {
+            long now = System.nanoTime(), since = asked;
+            if (since != 0 && now - since > SILENCE_NS) { lost(); throw new IOException("توقف الراوتر عن الرد"); }
+            if (since == 0) asked = now;
+            try { out.flush(); } catch (IOException e) { lost(); throw e; }
         }
     }
 
@@ -207,5 +260,5 @@ public final class RouterSockets extends SocketFactory {
     @Override public Socket createSocket(InetAddress host, int port) throws IOException { return open(new InetSocketAddress(host, port)); }
     @Override public Socket createSocket(String host, int port, InetAddress local, int localPort) throws IOException { return createSocket(host, port); }
     @Override public Socket createSocket(InetAddress host, int port, InetAddress local, int localPort) throws IOException { return createSocket(host, port); }
-    private static Socket open(InetSocketAddress a) throws IOException { Socket s = new FastSocket(); s.connect(a, 10_000); return s; }
+    private Socket open(InetSocketAddress a) throws IOException { Socket s = new FastSocket(); s.connect(a, 10_000); return s; }
 }

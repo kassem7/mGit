@@ -24,7 +24,7 @@ import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 import com.kassem.skymanv2.RouterSockets;
 
-public class AddHotspotUserActivity extends AppCompatActivity {
+public class AddHotspotUserActivity extends Screen {
 
     private String ip, username, password, port;
     private ApiConnection connection;
@@ -86,7 +86,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
 
                 List<Map<String, String>> profiles = connection.execute("/ip/hotspot/user/profile/print");
@@ -95,7 +95,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
                     profileNames.add(profile.get("name"));
                 }
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, profileNames);
                     profileAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                     spNewUserProfile.setAdapter(profileAdapter);
@@ -171,7 +171,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 
@@ -197,7 +197,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
                 connection.execute(command.toString());
                 if (ticket != null) ticket.done(1, "");
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(AddHotspotUserActivity.this, "تم إضافة المستخدم بنجاح: " + name, Toast.LENGTH_LONG).show();
                     finish();
                 });

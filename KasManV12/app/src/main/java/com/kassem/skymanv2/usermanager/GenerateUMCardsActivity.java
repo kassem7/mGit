@@ -64,7 +64,7 @@ import me.legrange.mikrotik.MikrotikApiException;
 
 import com.kassem.skymanv2.RouterSockets;
 
-public class GenerateUMCardsActivity extends AppCompatActivity {
+public class GenerateUMCardsActivity extends com.kassem.skymanv2.Screen {
 
         private static final int PERMISSION_REQUEST_CODE = 200;
     private static final SecureRandom random = new SecureRandom();
@@ -452,7 +452,7 @@ private String saveImageToInternalStorage(Bitmap bitmap) {
     new Thread(() -> {
         try {
             int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            ApiConnection connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, portNumber, 10000);
+            ApiConnection connection = RouterSockets.connect(mikrotikIp, portNumber);
             connection.login(mikrotikUsername, mikrotikPassword);
 
             try {
@@ -470,7 +470,7 @@ private String saveImageToInternalStorage(Bitmap bitmap) {
             }
             connection.close();
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 profileNames.clear();
                 for (Map<String, String> p : fullProfilesList) {
                     if (p.get("name") != null && !com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name"))) profileNames.add(p.get("name"));
@@ -496,32 +496,32 @@ private void validateAndStartGenerationTest() {
     String sUsernameLength = etUsernameLength.getText().toString().trim();
 
     // التحقق من المدخلات
-    if (TextUtils.isEmpty(sPages) || Integer.parseInt(sPages) <= 0) {
-        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (أكبر من 0)", Toast.LENGTH_SHORT).show();
+    int pages = count(sPages, 500);
+    if (pages == 0) {
+        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (من 1 إلى 500)", Toast.LENGTH_SHORT).show();
         return;
     }
-    if (TextUtils.isEmpty(sUsernameLength) || Integer.parseInt(sUsernameLength) <= 0) {
-        Toast.makeText(this, "الرجاء إدخال طول اسم المستخدم (أكبر من 0)", Toast.LENGTH_SHORT).show();
+    int usernameLength = count(sUsernameLength, 32);
+    if (usernameLength == 0) {
+        Toast.makeText(this, "الرجاء إدخال طول اسم المستخدم (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
         return;
     }
 
-    int pages = Integer.parseInt(sPages);
-    int usernameLength = Integer.parseInt(sUsernameLength);
     int checkedRadioButtonId = radioGroupPassword.getCheckedRadioButtonId();
     int passwordLength = 0;
 
     if (checkedRadioButtonId == R.id.rbRandomPassword) {
         String sPass = etPasswordLength.getText().toString().trim();
-        if (TextUtils.isEmpty(sPass) || Integer.parseInt(sPass) <= 0) {
-            Toast.makeText(this, "الرجاء إدخال طول كلمة المرور (أكبر من 0)", Toast.LENGTH_SHORT).show();
+        passwordLength = count(sPass, 32);
+        if (passwordLength == 0) {
+            Toast.makeText(this, "الرجاء إدخال طول كلمة المرور (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
             return;
         }
-        passwordLength = Integer.parseInt(sPass);
     }
 
     String selectedProfile = (String) spinnerProfiles.getSelectedItem();
-    int cardsPerPage = 100;
-    int totalCards = pages * cardsPerPage;
+    // بعدد ما تتسع له الصفحة المطبوعة، وإلا رُفعت كروت لا تُطبع
+    int totalCards = pages * Math.max(1, sbCardsPerRow.getProgress()) * Math.max(1, sbCardsPerColumn.getProgress());
     List<CardData> cards = new ArrayList<>(totalCards);
 
     // 1. إظهار شريط التقدم قبل بدء العمل
@@ -561,7 +561,7 @@ private void validateAndStartGenerationTest() {
         // الرفع للميكروتك (مررنا الـ progressDialog ليتم تحديثه من داخل الدالة)
        // uploadCardsToUserManager(cards, progressDialog);
 
-        runOnUiThread(() -> {
+        onScreen(() -> {
             // تحديث الرسالة لتوضيح بدء عملية إنشاء الـ PDF
             progressDialog.setMessage("جاري إنشاء ملف PDF للطباعة...");
             
@@ -585,31 +585,31 @@ private void validateAndStartGenerationTest() {
     String sUsernameLength = etUsernameLength.getText().toString().trim();
 
     // التحقق من المدخلات
-    if (TextUtils.isEmpty(sPages) || Integer.parseInt(sPages) <= 0) {
-        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (أكبر من 0)", Toast.LENGTH_SHORT).show();
+    int pages = count(sPages, 500);
+    if (pages == 0) {
+        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (من 1 إلى 500)", Toast.LENGTH_SHORT).show();
         return;
     }
-    if (TextUtils.isEmpty(sUsernameLength) || Integer.parseInt(sUsernameLength) <= 0) {
-        Toast.makeText(this, "الرجاء إدخال طول اسم المستخدم (أكبر من 0)", Toast.LENGTH_SHORT).show();
+    int usernameLength = count(sUsernameLength, 32);
+    if (usernameLength == 0) {
+        Toast.makeText(this, "الرجاء إدخال طول اسم المستخدم (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
         return;
     }
 
-    int pages = Integer.parseInt(sPages);
-    int usernameLength = Integer.parseInt(sUsernameLength);
     int checkedRadioButtonId = radioGroupPassword.getCheckedRadioButtonId();
     int passwordLength = 0;
 
     if (checkedRadioButtonId == R.id.rbRandomPassword) {
         String sPass = etPasswordLength.getText().toString().trim();
-        if (TextUtils.isEmpty(sPass) || Integer.parseInt(sPass) <= 0) {
-            Toast.makeText(this, "الرجاء إدخال طول كلمة المرور (أكبر من 0)", Toast.LENGTH_SHORT).show();
+        passwordLength = count(sPass, 32);
+        if (passwordLength == 0) {
+            Toast.makeText(this, "الرجاء إدخال طول كلمة المرور (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
             return;
         }
-        passwordLength = Integer.parseInt(sPass);
     }
 
-    int cardsPerPage = 100;
-    int totalCards = pages * cardsPerPage;
+    // بعدد ما تتسع له الصفحة المطبوعة، وإلا رُفعت كروت لا تُطبع
+    int totalCards = pages * Math.max(1, sbCardsPerRow.getProgress()) * Math.max(1, sbCardsPerColumn.getProgress());
     int finalPasswordLength = passwordLength;
     if (Session.on()) {
         Billing.create(this, "um", mikrotikIp, mikrotikPort, totalCards, "", t -> {
@@ -663,21 +663,18 @@ private void validateAndStartGenerationTest() {
     new Thread(() -> {
         // الرفع للميكروتك (مررنا الـ progressDialog ليتم تحديثه من داخل الدالة)
         List<CardData> uploaded = uploadCardsToUserManager(cards, progressDialog);
-        // مع المحاسبة تُحسب وتُطبع الكروت التي قبلها الراوتر فقط
-        if (ticket != null) {
-            ticket.done(uploaded.size(), uploaded.size() < cards.size() ? "فشل رفع " + (cards.size() - uploaded.size()) + " كرت" : "");
-            if (uploaded.isEmpty()) return;
-        }
-        List<CardData> printable = ticket != null ? uploaded : cards;
+        // تُحسب وتُطبع الكروت التي قبلها الراوتر فقط. وللطباعة بلا رفع زر مستقل.
+        if (ticket != null) ticket.done(uploaded.size(), uploaded.size() < cards.size() ? "فشل رفع " + (cards.size() - uploaded.size()) + " كرت" : "");
+        if (uploaded.isEmpty()) return;
 
-        runOnUiThread(() -> {
+        onScreen(() -> {
             // تحديث الرسالة لتوضيح بدء عملية إنشاء الـ PDF
             progressDialog.setMessage("جاري إنشاء ملف PDF للطباعة...");
             
             String selectedBg = autoCompleteBackground.getText().toString();
             
             // استدعاء دالة الـ PDF
-            createPdfWithCardLayout(printable, selectedBg, pages);
+            createPdfWithCardLayout(uploaded, selectedBg, pages);
             
             // إغلاق شريط التقدم بعد الانتهاء تماماً
             if (progressDialog.isShowing()) {
@@ -697,7 +694,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
 
     try {
         int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-        ApiConnection connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, portNumber, 10000);
+        ApiConnection connection = RouterSockets.connect(mikrotikIp, portNumber);
         connection.login(mikrotikUsername, mikrotikPassword);
 
         // حلقة تكرارية لرفع الكروت
@@ -706,30 +703,32 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
             final int currentProgress = i + 1;
 
             // تحديث شريط التقدم في الواجهة
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 progressDialog.setProgress(currentProgress);
                 progressDialog.setMessage("جاري رفع الكرت رقم: " + currentProgress + " من " + cards.size());
             });
 
             try {
                 com.kassem.skymanv2.accounting.RouterOps.addUm(connection, isVersion7, card.getUsername(), card.getPassword(),
-                        card.getMikroComment(), "admin", card.getProfile());
+                        card.getMikroComment(), card.getProfile());
                 successCount++;
                 uploaded.add(card);
             } catch (Exception cmdEx) {
                 failCount++;
                 errorLog.append("• ").append(card.getUsername()).append(": ")
                         .append(cmdEx.getMessage()).append("\n");
+                // انقطع الراوتر: بقية الكروت لن تصل، فلا ننتظر كل واحد منها
+                if (!com.kassem.skymanv2.accounting.RouterOps.rejected(cmdEx) && !(cmdEx instanceof IllegalArgumentException)) { failCount = cards.size() - successCount; break; }
             }
         }
-        connection.close();
+        RouterSockets.close(connection);
 
         // عرض النتيجة النهائية
         final int finalSuccess = successCount;
         final int finalFail = failCount;
         final String finalErrors = errorLog.toString();
 
-        runOnUiThread(() -> {
+        onScreen(() -> {
             // إغلاق شريط التقدم قبل إظهار التقرير
             if (progressDialog != null && progressDialog.isShowing()) {
                 progressDialog.dismiss();
@@ -755,7 +754,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
         });
 
     } catch (Exception e) {
-        runOnUiThread(() -> {
+        onScreen(() -> {
             if (progressDialog != null && progressDialog.isShowing()) {
                 progressDialog.dismiss();
             }
@@ -887,7 +886,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
 
 
         // حفظ ومشاركة PDF
-        runOnUiThread(() -> {
+        onScreen(() -> {
             File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
             int counter = 1;
             File pdfFileTemp;
@@ -919,8 +918,9 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
                             intentShare.putExtra(Intent.EXTRA_STREAM, uri);
                             intentShare.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(Intent.createChooser(intentShare, "شارك الملف"));
-                        } catch (IOException e) {
-                            e.printStackTrace();
+                        } catch (Exception e) {
+                            pdfDocument.close();
+                            Toast.makeText(GenerateUMCardsActivity.this, "تعذر حفظ الملف: " + e.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     })
                     .setNegativeButton("إلغاء", (dialog, which) -> pdfDocument.close())
@@ -928,7 +928,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
         });
 
     } catch (Exception e) {
-        e.printStackTrace();
+        Toast.makeText(this, "تعذر إنشاء ملف PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
     }
 }
 

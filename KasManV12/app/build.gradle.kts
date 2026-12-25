@@ -32,8 +32,8 @@ android {
         applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
         targetSdk = 33  
-        versionCode = 8
-        versionName = "3.1"  
+        versionCode = 9
+        versionName = "3.2"  
 
         vectorDrawables {  
             useSupportLibrary = true  
@@ -87,6 +87,9 @@ android {
         viewBinding = true
         dataBinding = true
     }  
+
+    // android:tint يعمل في كل الإصدارات من minSdk، وبعض الشاشات لا ترث AppCompat
+    lint { disable += "UseAppTint" }
 
     packagingOptions {  
         resources {  

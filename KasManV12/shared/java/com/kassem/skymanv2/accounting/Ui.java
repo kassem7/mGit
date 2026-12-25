@@ -159,11 +159,15 @@ public final class Ui {
         AlertDialog d = new AlertDialog.Builder(a).setTitle(title).setView(s)
                 .setPositiveButton(ok, null).setNegativeButton("إلغاء", null).create();
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { if (save.run()) d.dismiss(); }));
-        d.show();
+        if (!closed(a)) d.show();
         return d;
     }
 
+    /** نافذة تُفتح بعد رد متأخر على شاشة أُغلقت توقف التطبيق. */
+    private static boolean closed(Activity a) { return a.isFinishing() || a.isDestroyed(); }
+
     public static void confirm(Activity a, String title, String msg, String ok, Runnable r) {
+        if (closed(a)) return;
         new AlertDialog.Builder(a).setTitle(title).setMessage(msg)
                 .setPositiveButton(ok, (d, w) -> r.run()).setNegativeButton("إلغاء", null).show();
     }

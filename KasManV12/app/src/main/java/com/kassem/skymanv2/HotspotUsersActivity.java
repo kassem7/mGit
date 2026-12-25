@@ -31,7 +31,7 @@ import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 import com.kassem.skymanv2.RouterSockets;
 
-public class HotspotUsersActivity extends AppCompatActivity {
+public class HotspotUsersActivity extends Screen {
 
     private String ip, username, password, port;
     private ApiConnection connection;
@@ -42,8 +42,8 @@ public class HotspotUsersActivity extends AppCompatActivity {
     private EditText searchBox;
     private String currentFilter = "all";
     private TextView tvSelectedCount;
-    private androidx.appcompat.widget.AppCompatButton btnSelectAll;
-    private androidx.appcompat.widget.AppCompatButton btnDelete;
+    private android.widget.Button btnSelectAll;
+    private android.widget.Button btnDelete;
     private ImageView btnBack;
     private TextView tvHeaderTitle;
 
@@ -68,10 +68,10 @@ public class HotspotUsersActivity extends AppCompatActivity {
         btnSelectAll = findViewById(R.id.btnSelectAll);
         btnDelete = findViewById(R.id.btnDelete);
 
-        androidx.appcompat.widget.AppCompatButton btnAll = findViewById(R.id.btnAll);
-        androidx.appcompat.widget.AppCompatButton btnUsed = findViewById(R.id.btnUsed);
-        androidx.appcompat.widget.AppCompatButton btnUnused = findViewById(R.id.btnUnused);
-        androidx.appcompat.widget.AppCompatButton btnExpired = findViewById(R.id.btnExpired);
+        android.widget.Button btnAll = findViewById(R.id.btnAll);
+        android.widget.Button btnUsed = findViewById(R.id.btnUsed);
+        android.widget.Button btnUnused = findViewById(R.id.btnUnused);
+        android.widget.Button btnExpired = findViewById(R.id.btnExpired);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
@@ -195,7 +195,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
                 return;
             }
             names.remove("");
-            runOnUiThread(() -> { if (!isFinishing()) showEditCardDialog(user, names.toArray(new String[0])); });
+            onScreen(() -> { if (!isFinishing()) showEditCardDialog(user, names.toArray(new String[0])); });
         }).start();
     }
 
@@ -241,7 +241,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 
@@ -253,7 +253,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
 
                 connection.execute(cmd.toString());
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(this, "تم تعديل الكرت بنجاح", Toast.LENGTH_SHORT).show();
                     getHotspotUsers();
                 });
@@ -408,7 +408,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 
@@ -448,7 +448,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
                 }
 
                 // تحديث محلي سريع للواجهة (بدون انتظار إعادة جلب كاملة)
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     user.limit = formatBytes(newLimit);
                     user.used = formatBytes(0);
                     user.remaining = formatBytes(newLimit);
@@ -473,13 +473,13 @@ public class HotspotUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
                 if (user.id != null && !user.id.isEmpty()) {
                     connection.execute("/ip/hotspot/user/remove .id=" + user.id);
                 }
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(HotspotUsersActivity.this, "تم حذف الكرت", Toast.LENGTH_SHORT).show();
                     getHotspotUsers();
                 });
@@ -494,7 +494,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
     // ------------------ حذف محدد متعدد (مع نافذة جاري الحذف) -------------------
 private void performDeleteSelected(List<HotspotUser> toDelete) {
     // إنشاء حوار "جاري الحذف..."
-    runOnUiThread(() -> {
+    onScreen(() -> {
         AlertDialog progressDialog = new AlertDialog.Builder(HotspotUsersActivity.this)
                 .setView(getLayoutInflater().inflate(R.layout.dialog_progress, null))
                 .setCancelable(false)
@@ -505,7 +505,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 
@@ -515,7 +515,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                     }
                 }
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     progressDialog.dismiss();
                     Toast.makeText(HotspotUsersActivity.this, "تم الحذف بنجاح", Toast.LENGTH_SHORT).show();
                     adapter.clearSelection();
@@ -524,7 +524,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
 
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     progressDialog.dismiss();
                     Toast.makeText(HotspotUsersActivity.this, "خطأ أثناء الحذف: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
@@ -539,7 +539,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
                 if (user.id == null || user.id.isEmpty()) throw new Exception(".id غير متوفر");
@@ -552,7 +552,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                     connection.execute("/ip/hotspot/user/set .id=" + user.id + " disabled=no");
                 }
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     // عكس الحالة محلياً ثم تحديث الواجهة
                     user.statusEnable = "active".equalsIgnoreCase(user.statusEnable) ? "inactive" : "active";
                     adapter.notifyDataSetChanged();
@@ -617,7 +617,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 
@@ -626,14 +626,14 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                         ".id,name,profile,uptime,comment,limit-bytes-total,bytes-in,bytes-out,disabled",
                         rows -> {
                             List<HotspotUser> some = toCards(rows);
-                            runOnUiThread(() -> {
+                            onScreen(() -> {
                                 userList.clear();
                                 userList.addAll(some);
                                 applyFilters();
                             });
                         }));
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     userList.clear();
                     userList.addAll(tempList);
                     if (tvHeaderTitle != null) tvHeaderTitle.setText("كروت الهوتسبوت (" + tempList.size() + ")");
@@ -642,7 +642,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
 
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     if (tvHeaderTitle != null) tvHeaderTitle.setText("تعذر تحميل الكروت");
                     Toast.makeText(HotspotUsersActivity.this, "خطأ في الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
@@ -708,7 +708,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
         if (bytes < 1024) return bytes + " B";
         int exp = (int) (Math.log(bytes) / Math.log(1024));
         String pre = "KMGTPE".charAt(exp - 1) + "";
-        return String.format("%.2f %sB", bytes / Math.pow(1024, exp), pre);
+        return String.format(java.util.Locale.US, "%.2f %sB", bytes / Math.pow(1024, exp), pre);
     }
 
     private String safe(String s) { return s == null ? "" : s; }

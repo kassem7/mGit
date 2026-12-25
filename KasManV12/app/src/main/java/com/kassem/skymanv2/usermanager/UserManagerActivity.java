@@ -40,7 +40,7 @@ import java.util.Map;
 import me.legrange.mikrotik.ApiConnection;
 import com.kassem.skymanv2.RouterSockets;
 
-public class UserManagerActivity extends AppCompatActivity {
+public class UserManagerActivity extends com.kassem.skymanv2.Screen {
 
     private String ip, username, password, port;
     private ApiConnection connection;
@@ -51,8 +51,8 @@ public class UserManagerActivity extends AppCompatActivity {
     private EditText searchBox;
     private String currentFilter = "all";
     private TextView tvSelectedCount;
-    private androidx.appcompat.widget.AppCompatButton btnSelectAll;
-    private androidx.appcompat.widget.AppCompatButton btnDelete;
+    private android.widget.Button btnSelectAll;
+    private android.widget.Button btnDelete;
     private ImageView btnBack;
     private TextView tvHeaderTitle;
     
@@ -83,10 +83,10 @@ public class UserManagerActivity extends AppCompatActivity {
         btnSelectAll = findViewById(R.id.btnSelectAll);
         btnDelete = findViewById(R.id.btnDelete);
 
-        androidx.appcompat.widget.AppCompatButton btnAll = findViewById(R.id.btnAll);
-        androidx.appcompat.widget.AppCompatButton btnUsed = findViewById(R.id.btnUsed);
-        androidx.appcompat.widget.AppCompatButton btnUnused = findViewById(R.id.btnUnused);
-        androidx.appcompat.widget.AppCompatButton btnExpired = findViewById(R.id.btnExpired);
+        android.widget.Button btnAll = findViewById(R.id.btnAll);
+        android.widget.Button btnUsed = findViewById(R.id.btnUsed);
+        android.widget.Button btnUnused = findViewById(R.id.btnUnused);
+        android.widget.Button btnExpired = findViewById(R.id.btnExpired);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new UserManagerAdapter(filteredList,
@@ -169,7 +169,7 @@ public class UserManagerActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
                 try {
@@ -242,7 +242,7 @@ public class UserManagerActivity extends AppCompatActivity {
                         ? ".id,name,comment,disabled"
                         : ".id,username,comment,disabled,actual-profile,download-used,upload-used,uptime-used", rows -> {
                     List<Row> some = toRows.apply(rows);
-                    runOnUiThread(() -> {
+                    onScreen(() -> {
                         if (seq != loadSeq) return;
                         userList.clear();
                         for (Row r : some) userList.add(r.user);
@@ -251,7 +251,7 @@ public class UserManagerActivity extends AppCompatActivity {
                         hideProgress();
                     });
                 }));
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     if (seq != loadSeq) return;
                     userList.clear();
                     for (Row r : list) userList.add(r.user);
@@ -261,7 +261,7 @@ public class UserManagerActivity extends AppCompatActivity {
                 });
                 loadSessions(seq, list);
             } catch (Exception e) {
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     if (seq != loadSeq) return;
                     hideProgress();
                     title("تعذر تحميل الكروت");
@@ -284,7 +284,7 @@ public class UserManagerActivity extends AppCompatActivity {
         try {
             for (Map<String, String> s : RouterSockets.print(connection, "/tool/user-manager/session/print where active=true", "user")) online.add(s.get("user"));
         } catch (Exception e) { return; } // القائمة كاملة بدونها
-        runOnUiThread(() -> {
+        onScreen(() -> {
             if (seq != loadSeq) return;
             for (Row r : list) { r.connected = online.contains(r.user.name); r.show(); }
             applyFilters();
@@ -320,7 +320,7 @@ public class UserManagerActivity extends AppCompatActivity {
             }
             Map<Row, long[]> exact = new HashMap<>(before); // نسخة للشاشة: الخيط يكمل ويغير الأصل
             int left = check.size();
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (seq != loadSeq) return;
                 for (Row r : list) {
                     long[] b = exact.get(r);
@@ -348,7 +348,7 @@ public class UserManagerActivity extends AppCompatActivity {
                 }
                 Map<Row, long[]> known = new HashMap<>(before);
                 boolean end = check.isEmpty();
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     if (seq != loadSeq) return;
                     for (Map.Entry<Row, long[]> k : known.entrySet()) {
                         Row r = k.getKey();
@@ -411,14 +411,14 @@ public class UserManagerActivity extends AppCompatActivity {
                 before.put(r, b);
             }
             save(saved, prefix, list, before);
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (seq != loadSeq) return;
                 for (Row r : check) { r.used = r.checked[0]; r.seconds = r.checked[1]; show7(r); }
                 title("كروت اليوزر منجر (" + list.size() + ")");
                 applyFilters();
             });
         } catch (Exception e) {
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (seq != loadSeq) return;
                 for (Row r : list) {
                     if (!r.user.usageStatus.equals("loading")) continue;
@@ -447,7 +447,7 @@ public class UserManagerActivity extends AppCompatActivity {
         save(saved, prefix, list, before);
         check.removeAll(ready);
         int left = check.size();
-        runOnUiThread(() -> {
+        onScreen(() -> {
             if (seq != loadSeq) return;
             for (Row r : ready) { r.used = r.checked[0]; r.seconds = r.checked[1]; show7(r); }
             title(left == 0 ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + left + " كرت");
@@ -599,7 +599,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
                 for (Map<String, String> p : profiles)
                     if (!com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name")) || p.get("name").equals(user.profile)) profileNames.add(p.get("name")); // باقته الحالية تبقى مختارة
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     loading.dismiss();
                     View view = getLayoutInflater().inflate(R.layout.dialog_edit_card, null);
                     EditText etCardName = view.findViewById(R.id.etCardName);
@@ -619,10 +619,10 @@ private static String formatSecondsToReadable(long totalSeconds) {
                     new AlertDialog.Builder(this).setTitle("تعديل حساب").setView(view)
                             .setPositiveButton("موافق", (d, w) -> {
                                 updateUserManagerUser(user, etCardName.getText().toString(), etPassword.getText().toString(), 
-                                                      spProfile.getSelectedItem().toString(), etComment.getText().toString());
+                                                      spProfile.getSelectedItem() == null ? safe(user.profile) : spProfile.getSelectedItem().toString(), etComment.getText().toString());
                             }).setNegativeButton("إلغاء", null).show();
                 });
-            } catch (Exception e) { runOnUiThread(() -> loading.dismiss()); }
+            } catch (Exception e) { onScreen(() -> { loading.dismiss(); failed(e); }); }
         }).start();
     }
 
@@ -635,13 +635,13 @@ private static String formatSecondsToReadable(long totalSeconds) {
         try {
             com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, user.id, user.name, selectedProfile);
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 pd.dismiss();
                 Toast.makeText(this, "تم تجديد الكرت بنجاح بباقة: " + selectedProfile, Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // تحديث القائمة الرئيسية
             });
         } catch (Exception e) {
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 pd.dismiss();
                 Toast.makeText(this, "فشل التجديد: " + e.getMessage(), Toast.LENGTH_LONG).show();
             });
@@ -659,15 +659,15 @@ private static String formatSecondsToReadable(long totalSeconds) {
             try {
                 for (UserManagerUser u : toDelete) {
                     if (isVersion7) {
-                        List<Map<String, String>> old = connection.execute("/user-manager/user-profile/print where user=\"" + u.name + "\"");
+                        List<Map<String, String>> old = connection.execute("/user-manager/user-profile/print where user=" + com.kassem.skymanv2.ArchiveRouter.quote(u.name));
                         for (Map<String, String> o : old) connection.execute("/user-manager/user-profile/remove .id=" + o.get(".id"));
                         connection.execute("/user-manager/user/remove .id=" + u.id);
                     } else {
                         connection.execute("/tool/user-manager/user/remove .id=" + u.id);
                     }
                 }
-                runOnUiThread(() -> { pd.dismiss(); adapter.clearSelection(); getUserManagerUsers(); });
-            } catch (Exception e) { runOnUiThread(() -> pd.dismiss()); }
+                onScreen(() -> { pd.dismiss(); adapter.clearSelection(); getUserManagerUsers(); });
+            } catch (Exception e) { onScreen(() -> { pd.dismiss(); failed(e); getUserManagerUsers(); }); }
         }).start();
     }
 
@@ -677,7 +677,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
                 String val = "active".equalsIgnoreCase(user.statusEnable) ? "yes" : "no";
                 String path = isVersion7 ? "/user-manager/user/set" : "/tool/user-manager/user/set";
                 connection.execute(path + " .id=" + user.id + " disabled=" + val);
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     user.statusEnable = "yes".equals(val) ? "inactive" : "active";
                     adapter.notifyDataSetChanged();
                 });
@@ -773,11 +773,13 @@ private static String formatSecondsToReadable(long totalSeconds) {
                 filteredList.add(user);
             }
         }
-        runOnUiThread(() -> {
+        onScreen(() -> {
             adapter.notifyDataSetChanged();
             if (tvSelectedCount != null) tvSelectedCount.setText("عدد المحددة: " + adapter.getSelectedCount());
         });
     }
+
+    private void failed(Exception e) { Toast.makeText(this, "لم تكتمل العملية: " + com.kassem.skymanv2.Routers.why(e), Toast.LENGTH_LONG).show(); }
 
     private String safe(String s) { return s == null ? "" : s; }
 
@@ -799,7 +801,7 @@ private void updateUserManagerUser(UserManagerUser user, String newName, String 
             connection.execute(cmd);
             if (!newProfile.equals(user.profile)) com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, null, newName, newProfile);
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 Toast.makeText(this, "تم تحديث البيانات بنجاح", Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // إعادة جلب البيانات لتحديث الشاشة
             });
@@ -871,7 +873,7 @@ private long getLimitForProfile(String profile) {
         private void showRenewDialog(UserManagerUser user, int type) {
     if (progressDialog == null) progressDialog = new ProgressDialog(this);
     progressDialog.setMessage("جاري جلب الباقات...");
-    runOnUiThread(() -> progressDialog.show());
+    onScreen(() -> progressDialog.show());
 
     new Thread(() -> {
         try {
@@ -884,7 +886,7 @@ private long getLimitForProfile(String profile) {
                 if (p.get("name") != null && !com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name"))) profileNames.add(p.get("name"));
             }
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (progressDialog != null) progressDialog.dismiss();
                 String[] items = profileNames.toArray(new String[0]);
                 new AlertDialog.Builder(this)
@@ -897,7 +899,7 @@ private long getLimitForProfile(String profile) {
                         .show();
             });
         } catch (Exception e) {
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 if (progressDialog != null) progressDialog.dismiss();
                 Toast.makeText(this, "خطأ في الاتصال: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             });
@@ -912,13 +914,13 @@ private long getLimitForProfile(String profile) {
             com.kassem.skymanv2.accounting.RouterOps.refill(connection, "um", user.name, 0, 0, profileName,
                     () -> com.kassem.skymanv2.accounting.RefillLog.times(this, connection, ip, port));
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 Toast.makeText(this, "تم التجديد بنجاح: " + profileName, Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // تحديث القائمة فوراً
             });
         } catch (Exception e) {
-            // حتى لو حدث خطأ في الاستجابة، نحدث القائمة لأن العملية غالباً نجحت في السيرفر
-            runOnUiThread(() -> getUserManagerUsers());
+            // قد يكون التجديد تم قبل انقطاع الرد، فنعرض السبب ونحدّث القائمة ليرى الحالة الفعلية
+            onScreen(() -> { failed(e); getUserManagerUsers(); });
         }
     }).start();
 }
@@ -930,14 +932,14 @@ private void performDeleteUser(UserManagerUser user) {
             // التأكد من الاتصال بالسيرفر
             if (connection == null || !connection.isConnected()) {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
             }
 
             if (isVersion7) {
                 // منطق إصدار 7: تنظيف سجلات الربط أولاً لضمان حذف نظيف
                 try {
-                    List<Map<String, String>> profiles = connection.execute("/user-manager/user-profile/print where user=\"" + user.name + "\"");
+                    List<Map<String, String>> profiles = connection.execute("/user-manager/user-profile/print where user=" + com.kassem.skymanv2.ArchiveRouter.quote(user.name));
                     for (Map<String, String> p : profiles) {
                         connection.execute("/user-manager/user-profile/remove .id=" + p.get(".id"));
                     }
@@ -950,7 +952,7 @@ private void performDeleteUser(UserManagerUser user) {
                 connection.execute("/tool/user-manager/user/remove .id=" + user.id);
             }
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 Toast.makeText(UserManagerActivity.this, "تم حذف الكرت بنجاح", Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // تحديث القائمة
             });

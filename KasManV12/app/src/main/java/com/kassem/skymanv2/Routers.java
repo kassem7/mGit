@@ -55,7 +55,7 @@ public final class Routers {
     }
 
     static ApiConnection connect(String ip, String port, String user, String pass) throws Exception {
-        ApiConnection c = ApiConnection.connect(RouterSockets.get(), ip, port == null || port.isEmpty() ? 8728 : Integer.parseInt(port), 10_000);
+        ApiConnection c = RouterSockets.connect(ip, port == null || port.isEmpty() ? 8728 : Integer.parseInt(port));
         try { c.login(user, pass); } catch (Exception e) { try { c.close(); } catch (Exception ignored) {} throw e; }
         return c;
     }
@@ -87,7 +87,7 @@ public final class Routers {
         }).start();
     }
 
-    static String why(Exception e) {
+    public static String why(Exception e) {
         String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
         if (m.contains("invalid user") || m.contains("cannot log in")) return "اسم المستخدم أو كلمة المرور غير صحيحة";
         if (m.contains("refused")) return "الراوتر يرفض الاتصال. فعّل خدمة api فيه وتأكد من المنفذ.";

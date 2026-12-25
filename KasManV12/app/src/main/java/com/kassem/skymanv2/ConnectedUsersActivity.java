@@ -22,7 +22,7 @@ import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 import com.kassem.skymanv2.RouterSockets;
 
-public class ConnectedUsersActivity extends AppCompatActivity {
+public class ConnectedUsersActivity extends Screen {
 
     private String ip, username, password, port;
     private ApiConnection connection;
@@ -133,9 +133,9 @@ public class ConnectedUsersActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(ConnectedUsersActivity.this, "تم الاتصال بالميكروتك", Toast.LENGTH_SHORT).show();
                     getConnectedUsers();
                 });
@@ -154,7 +154,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
         try {
             if (connection == null || !connection.isConnected()) {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
             }
 
@@ -175,7 +175,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
                 tempList.add(u);
             }
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 connectedUserList.clear();
                 connectedUserList.addAll(tempList);
                 applyFilters(); // تطبيق الفلترة بعد التحديث
@@ -207,7 +207,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
                 if (src != null && mark != null && !mark.isEmpty()) marks.put(src.split(":")[0], mark);
             }
         } catch (Exception e) { return; } // القائمة نفسها ظهرت، والمسار معلومة إضافية
-        runOnUiThread(() -> {
+        onScreen(() -> {
             for (HotspotUser u : shown) u.starlinkPath = marks.get(u.profile); // profile هنا هو عنوان IP
             applyFilters();
         });
@@ -227,11 +227,11 @@ public class ConnectedUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
                 connection.execute("/ip/hotspot/active/remove .id=" + userId);
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(ConnectedUsersActivity.this, "تم قطع الاتصال بنجاح", Toast.LENGTH_SHORT).show();
                     getConnectedUsers();
                 });
@@ -247,7 +247,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
                 for (HotspotUser user : toDisconnect) {
@@ -255,7 +255,7 @@ public class ConnectedUsersActivity extends AppCompatActivity {
                         connection.execute("/ip/hotspot/active/remove .id=" + user.id);
                     }
                 }
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(ConnectedUsersActivity.this, "تم قطع اتصال المستخدمين المحددين", Toast.LENGTH_SHORT).show();
                     adapter.clearSelection();
                     getConnectedUsers();

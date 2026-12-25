@@ -23,7 +23,7 @@ import com.kassem.skymanv2.RouterSockets;
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 
-public class DashboardActivity extends AppCompatActivity {
+public class DashboardActivity extends Screen {
 
     private String ip, username, password, port;
     private ApiConnection connection;
@@ -163,7 +163,7 @@ public class DashboardActivity extends AppCompatActivity {
         builder.setTitle("إنشاء نسخة احتياطية");
 
         final EditText input = new EditText(this);
-        String defaultName = "backup-" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault()).format(new Date());
+        String defaultName = "backup-" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date());
         input.setText(defaultName);
         input.setHint("ادخل اسم الملف");
         builder.setView(input);
@@ -185,7 +185,7 @@ public class DashboardActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 

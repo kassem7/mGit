@@ -75,7 +75,7 @@ public final class Billing {
                 if (c != null) try { c.close(); } catch (Exception ignored) {}
             }
             String m = msg;
-            a.runOnUiThread(() -> { Ui.toast(a, m); refresh.run(); });
+            a.runOnUiThread(() -> { Ui.toast(a.getApplicationContext(), m); if (!a.isFinishing() && !a.isDestroyed()) refresh.run(); });
         }).start());
     }
 

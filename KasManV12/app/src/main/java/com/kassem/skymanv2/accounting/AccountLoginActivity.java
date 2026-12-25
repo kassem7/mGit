@@ -167,6 +167,7 @@ public class AccountLoginActivity extends AppCompatActivity {
 
     private void fail(String m) {
         Fire.auth().signOut();
+        if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this).setMessage(m).setPositiveButton("حسناً", null).show();
     }
 

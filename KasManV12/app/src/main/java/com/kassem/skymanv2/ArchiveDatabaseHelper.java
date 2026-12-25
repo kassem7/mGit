@@ -65,7 +65,7 @@ public class ArchiveDatabaseHelper extends SQLiteOpenHelper {
         try {
             ContentValues f = new ContentValues();
             f.put("name", folderName);
-            f.put("date", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date()));
+            f.put("date", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()));
             long folder = db.insertOrThrow(TABLE_FOLDERS, null, f);
             for (CardModel c : cards) {
                 ContentValues v = values(c);

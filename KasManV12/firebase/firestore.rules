@@ -19,7 +19,8 @@ service cloud.firestore {
     function manager() { return hasLogin() && role(myTenant(), 'manager'); }
     // صاحب شبكة جديد: دخول بلا حساب سابق ينشئ شبكة خاصة به رقمها رقم دخوله
     function founding() {
-      return signed() && !exists(loginPath()) && getAfter(loginPath()).data.tenant == request.auth.uid;
+      // closed: كل مدير جديد له قاعدته على حساب جوجله، فلا تُنشأ شبكات هنا. الموجود يبقى يعمل.
+      return signed() && get(cfg()).data.get('closed', false) == false && !exists(loginPath()) && getAfter(loginPath()).data.tenant == request.auth.uid;
     }
 
     match /config/main {

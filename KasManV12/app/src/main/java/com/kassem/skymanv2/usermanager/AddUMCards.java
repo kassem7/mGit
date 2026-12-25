@@ -25,7 +25,7 @@ import java.util.Map;
 import me.legrange.mikrotik.ApiConnection;
 import com.kassem.skymanv2.RouterSockets;
 
-public class AddUMCards extends AppCompatActivity {
+public class AddUMCards extends com.kassem.skymanv2.Screen {
 
     private String ip, username, password, port;
     private ImageView btnBack;
@@ -102,7 +102,7 @@ public class AddUMCards extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
 
                 try {
@@ -119,7 +119,7 @@ public class AddUMCards extends AppCompatActivity {
                     isVersion7 = false;
                 }
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     profileNames.clear();
                     for (Map<String, String> p : fullProfilesList) {
                         if (p.get("name") != null && !com.kassem.skymanv2.accounting.UmArchive.isLeftover(p.get("name"))) profileNames.add(p.get("name"));
@@ -208,7 +208,7 @@ public class AddUMCards extends AppCompatActivity {
                             }
                             double gbValue = (double) rawValue / (1024.0 * 1024.0 * 1024.0);
                             if (gbValue > 0) {
-                                etNewUserLimit.setText(String.format("%.0f", gbValue));
+                                etNewUserLimit.setText(java.math.BigDecimal.valueOf(gbValue).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString());
                                 spNewUserUnit.setSelection(0);
                             } else {
                                 etNewUserLimit.setText("0");
@@ -256,11 +256,11 @@ public class AddUMCards extends AppCompatActivity {
                 connected = true;
 
                 // استخدام أسلوب المولد الناجح (علامات التنصيص)
-                com.kassem.skymanv2.accounting.RouterOps.addUm(connection, isVersion7, name, pass, comment, username, profile);
+                com.kassem.skymanv2.accounting.RouterOps.addUm(connection, isVersion7, name, pass, comment, profile);
 
                 if (ticket != null) ticket.done(1, "");
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(this, "تمت الإضافة بنجاح", Toast.LENGTH_SHORT).show();
                     finish();
                 });

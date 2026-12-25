@@ -2,8 +2,6 @@ package com.kassem.skymanv2;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -13,10 +11,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -45,9 +40,8 @@ import me.legrange.mikrotik.MikrotikApiException;
 
 import com.kassem.skymanv2.RouterSockets;
 
-public class ImportCardsActivity extends AppCompatActivity {
+public class ImportCardsActivity extends Screen {
 
-    private static final int PERMISSION_REQUEST_CODE = 101;
     private ImageView btnBack;
     private TextView tvHeaderTitle;
 
@@ -86,7 +80,7 @@ public class ImportCardsActivity extends AppCompatActivity {
        btnImportScript = findViewById(R.id.btnImportScript);
         btnImportScript.setOnClickListener(v -> {
     currentFileType = "script";
-    requestStoragePermissionAndPick("text/*");
+    filePickerLauncher.launch("*/*");
 });
         btnUploadCards = findViewById(R.id.btnUploadCards);
         recyclerPreview = findViewById(R.id.recyclerPreview);
@@ -137,17 +131,17 @@ public class ImportCardsActivity extends AppCompatActivity {
 
         btnImportCsv.setOnClickListener(v -> {
             currentFileType = "csv";
-            requestStoragePermissionAndPick("text/*");
+            filePickerLauncher.launch("*/*");
         });
 
         btnImportTxt.setOnClickListener(v -> {
             currentFileType = "txt";
-            requestStoragePermissionAndPick("text/*");
+            filePickerLauncher.launch("*/*");
         });
 
         btnImportExcel.setOnClickListener(v -> {
             currentFileType = "excel";
-            requestStoragePermissionAndPick("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            filePickerLauncher.launch("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         });
 
         btnUploadCards.setOnClickListener(v -> {
@@ -162,18 +156,40 @@ public class ImportCardsActivity extends AppCompatActivity {
         });
     }
 
-    private void requestStoragePermissionAndPick(String mimeType) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
-                    PERMISSION_REQUEST_CODE);
-        } else {
-            filePickerLauncher.launch(mimeType);
+    private static final java.util.regex.Pattern BLOCK = java.util.regex.Pattern.compile("in=\\{([^}]*)\\}\\s*do=\\{([^}]*)\\}");
+
+    /** كل كتل السكربت الذي ينتجه التطبيق، كتلة لكل صفحة. */
+    static List<CardData> parseScript(String script) {
+        List<CardData> list = new ArrayList<>();
+        java.util.regex.Matcher m = BLOCK.matcher(script);
+        while (m.find()) {
+            String add = m.group(2), days = scriptValue(add, "limit-uptime"), size = scriptValue(add, "limit-bytes-total");
+            if (!days.isEmpty()) days = String.valueOf(com.kassem.skymanv2.accounting.CardInfo.seconds(days) / 86400);
+            for (String u : m.group(1).split(";")) {
+                String user = u.replace("\"", "").trim();
+                if (!user.isEmpty()) list.add(new CardData(user, scriptValue(add, "password"), "0".equals(days) ? "" : days, gb(size),
+                        "", "", scriptValue(add, "comment"), scriptValue(add, "profile")));
+            }
         }
+        return list;
     }
-    
-    
+
+    private static String scriptValue(String add, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|\\s)" + key + "=(?:\"([^\"]*)\"|(\\S+))").matcher(add);
+        return !m.find() ? "" : m.group(1) != null ? m.group(1) : m.group(2);
+    }
+
+    /** 2048M أو 2G أو بايتات ← جيجا. */
+    private static String gb(String size) {
+        if (size.isEmpty() || size.matches("0+[kKMG]?")) return "";
+        char u = Character.toUpperCase(size.charAt(size.length() - 1));
+        String n = Character.isDigit(u) ? size : size.substring(0, size.length() - 1);
+        long mul = u == 'G' ? 1L << 30 : u == 'M' ? 1L << 20 : u == 'K' ? 1L << 10 : 1;
+        try {
+            return new java.math.BigDecimal(n).multiply(java.math.BigDecimal.valueOf(mul)).divide(java.math.BigDecimal.valueOf(1L << 30)).stripTrailingZeros().toPlainString();
+        } catch (NumberFormatException e) { return size; } // يظهر في المعاينة ويُرفض عند الرفع
+    }
+
    private void importMikrotikScript(Uri uri) {
     try {
         InputStream inputStream = getContentResolver().openInputStream(uri);
@@ -188,42 +204,12 @@ public class ImportCardsActivity extends AppCompatActivity {
 
         String script = scriptBuilder.toString();
 
-        // استخراج المستخدمين بين { ... }
-        int start = script.indexOf('{');
-        int end = script.indexOf('}');
-        if (start == -1 || end == -1) throw new Exception("صيغة الملف غير صحيحة");
-
-        String usersBlock = script.substring(start + 1, end);
-        usersBlock = usersBlock.replace("\"", "").replace(";", " "); // إزالة العلامات والفواصل
-
-        String[] users = usersBlock.trim().split("\\s+");
-
-        // استخراج باقي الإعدادات
-        String profile = script.contains("profile=") ? script.split("profile=")[1].split(" ")[0] : "";
-        String dataLimit = script.contains("limit-bytes-total=") ? script.split("limit-bytes-total=")[1].split(" ")[0] : "";
-        String validity = script.contains("limit-uptime=") ? script.split("limit-uptime=")[1].split(" ")[0] : "";
-        String server = script.contains("server=") ? script.split("server=")[1].split(" ")[0] : "";
-        String comment = script.contains("comment=") ? script.split("comment=")[1].split("\"")[1] : "";
-
-        // تعبئة الكروت
-        for (String user : users) {
-            if (!user.trim().isEmpty()) {
-                previewCards.add(new CardData(
-                        user.trim(),
-                        "", // الباسورد فارغ من السكربت
-                        validity,
-                        dataLimit,
-                        server,
-                        comment,
-                        "", // mikroComment مش موجود هنا
-                        profile
-                ));
-            }
-        }
+        previewCards.addAll(parseScript(script));
+        if (previewCards.isEmpty()) throw new Exception("صيغة الملف غير صحيحة");
 
         reader.close();
         inputStream.close();
-        runOnUiThread(() -> adapter.notifyDataSetChanged());
+        onScreen(() -> adapter.notifyDataSetChanged());
 
     } catch (Exception e) {
         e.printStackTrace();
@@ -241,6 +227,8 @@ public class ImportCardsActivity extends AppCompatActivity {
                 List<CardData> list = new ArrayList<>();
                 String line;
                 while ((line = reader.readLine()) != null) {
+                    if (list.isEmpty()) line = line.replace("\uFEFF", ""); // علامة يضيفها إكسل أول الملف
+                    if (list.isEmpty() && (line.toLowerCase(Locale.ROOT).startsWith("username") || line.startsWith("اسم"))) continue; // صف العناوين
                     // نفترض: username,password,validityDays,dataLimit,networkName,comment,mikroComment,profile
                     String[] parts = line.split(",");
                     if (parts.length >= 1) {
@@ -262,7 +250,7 @@ public class ImportCardsActivity extends AppCompatActivity {
                 reader.close();
                 inputStream.close();
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     previewCards.clear();
                     previewCards.addAll(list);
                     adapter.notifyDataSetChanged();
@@ -287,7 +275,7 @@ public class ImportCardsActivity extends AppCompatActivity {
                 List<String> sharedStrings = readSharedStrings(tmp);
                 List<CardData> list = readFirstSheetAsCards(tmp, sharedStrings);
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     previewCards.clear();
                     previewCards.addAll(list);
                     adapter.notifyDataSetChanged();
@@ -516,9 +504,10 @@ public class ImportCardsActivity extends AppCompatActivity {
     /** ---------------- رفع الكروت ---------------- **/
     private void uploadCardsToMikrotik(List<CardData> cards, Billing.Ticket ticket) {
         int uploaded = 0;
+        String refused = null;
         try {
             int portNumber = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            ApiConnection connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, portNumber, 10000);
+            ApiConnection connection = RouterSockets.connect(mikrotikIp, portNumber);
             connection.login(mikrotikUsername, mikrotikPassword);
 
             for (CardData card : cards) {
@@ -531,15 +520,22 @@ public class ImportCardsActivity extends AppCompatActivity {
                     try {
                         long bytes = (long)(Double.parseDouble(card.getDataLimit()) * 1024 * 1024 * 1024);
                         command += " limit-bytes-total=" + bytes;
-                    } catch (Exception ignore) { /* تجاهل إذا ما قدر يحوّل */ }
+                    } catch (NumberFormatException e) { refused = "حجم غير صالح: " + card.getDataLimit(); continue; } // لا نرفعه بلا حد
                 }
                 if (!TextUtils.isEmpty(card.getProfile())) command += " profile=" + ArchiveRouter.quote(card.getProfile());
-                connection.execute(command);
-                uploaded++;
+                try {
+                    connection.execute(command);
+                    uploaded++;
+                } catch (MikrotikApiException e) {
+                    // كرت مرفوض (موجود مثلاً): نكمل البقية، وإلا تعذر إكمال ملف رُفع نصفه
+                    if (!com.kassem.skymanv2.accounting.RouterOps.rejected(e)) throw e;
+                    refused = e.getMessage();
+                }
             }
 
-            connection.close();
-            runOnUiThread(() -> Toast.makeText(this, "تم رفع الكروت بنجاح", Toast.LENGTH_LONG).show());
+            RouterSockets.close(connection);
+            String done = uploaded == cards.size() ? "تم رفع الكروت بنجاح" : "رُفع " + uploaded + " من " + cards.size() + " كرت. لم يُقبل الباقي: " + refused;
+            runOnUiThread(() -> Toast.makeText(this, done, Toast.LENGTH_LONG).show());
 
         } catch (MikrotikApiException e) {
             e.printStackTrace();
@@ -550,22 +546,5 @@ public class ImportCardsActivity extends AppCompatActivity {
         } finally {
             if (ticket != null) ticket.done(uploaded, uploaded < cards.size() ? "رُفع " + uploaded + " من " + cards.size() : "");
         }
-    }
-
-    /** ---------------- أذونات ---------------- **/
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_REQUEST_CODE && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            pickFileForCurrentType();
-        } else {
-            Toast.makeText(this, "لا يمكن استيراد الكروت بدون إذن التخزين", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void pickFileForCurrentType() {
-        String mimeType = currentFileType.equals("excel") ?
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/*";
-        filePickerLauncher.launch(mimeType);
     }
 }

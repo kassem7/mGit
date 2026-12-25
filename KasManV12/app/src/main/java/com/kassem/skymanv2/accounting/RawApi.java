@@ -24,7 +24,7 @@ final class RawApi implements Closeable {
     private final OutputStream out;
 
     RawApi(String ip, int port, String user, String pass) throws IOException {
-        socket = RouterSockets.get().createSocket();
+        socket = RouterSockets.socket();
         try {
             socket.connect(new InetSocketAddress(ip, port), 10_000);
             socket.setSoTimeout(60_000);

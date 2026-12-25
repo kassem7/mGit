@@ -20,7 +20,7 @@ public final class RouterScript {
     static String ascii(String s) {
         StringBuilder b = new StringBuilder();
         for (char c : s.toCharArray()) {
-            if (c < 32 || c > 126 || c == '"' || c == '\\') b.append(String.format("\\u%04x", (int) c)); else b.append(c);
+            if (c < 32 || c > 126 || c == '"' || c == '\\') b.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) c)); else b.append(c);
         }
         return b.toString();
     }

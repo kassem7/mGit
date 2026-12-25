@@ -21,7 +21,7 @@ import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 import com.kassem.skymanv2.RouterSockets;
 
-public class BackupFilesActivity extends AppCompatActivity {
+public class BackupFilesActivity extends Screen {
 
     private String ip, username, password, port;
     private ApiConnection connection;
@@ -76,10 +76,10 @@ public class BackupFilesActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     Toast.makeText(BackupFilesActivity.this, "تم الاتصال بالميكروتك", Toast.LENGTH_SHORT).show();
                     getBackupFiles();
                 });
@@ -103,7 +103,7 @@ public class BackupFilesActivity extends AppCompatActivity {
             try {
                 if (connection == null || !connection.isConnected()) {
                     int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                    connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
+                    connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
 
@@ -119,7 +119,7 @@ public class BackupFilesActivity extends AppCompatActivity {
                     }
                 }
 
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     backupAdapter.updateData(tempList);
                     Toast.makeText(BackupFilesActivity.this, "تم تحديث قائمة النسخ الاحتياطية", Toast.LENGTH_SHORT).show();
                 });
@@ -140,7 +140,7 @@ public class BackupFilesActivity extends AppCompatActivity {
             if (bytes < 1024) return bytes + " B";
             int exp = (int) (Math.log(bytes) / Math.log(1024));
             String pre = "KMGTPE".charAt(exp - 1) + "";
-            return String.format(Locale.getDefault(), "%.2f %sB", bytes / Math.pow(1024, exp), pre);
+            return String.format(Locale.US, "%.2f %sB", bytes / Math.pow(1024, exp), pre);
         } catch (NumberFormatException | NullPointerException e) {
             return "N/A";
         }

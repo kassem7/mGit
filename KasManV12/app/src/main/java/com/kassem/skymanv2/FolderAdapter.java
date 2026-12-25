@@ -48,7 +48,7 @@ public class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.ViewHolder
 
     private static String ago(String date) {
         try {
-            Date d = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).parse(date);
+            Date d = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse(date);
             long minutes = (System.currentTimeMillis() - d.getTime()) / 60000, hours = minutes / 60, days = hours / 24;
             if (minutes < 1) return "الآن";
             if (minutes < 60) return "منذ " + minutes + " دقيقة";

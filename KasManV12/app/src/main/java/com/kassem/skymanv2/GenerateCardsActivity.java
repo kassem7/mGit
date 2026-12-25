@@ -55,7 +55,7 @@ import com.kassem.skymanv2.RouterSockets;
 import me.legrange.mikrotik.ApiConnection;
 import me.legrange.mikrotik.MikrotikApiException;
 
-public class GenerateCardsActivity extends AppCompatActivity {
+public class GenerateCardsActivity extends Screen {
 
     private static final int PERMISSION_REQUEST_CODE = 100;
     private static final int PICK_IMAGE_REQUEST = 1;
@@ -209,12 +209,12 @@ public class GenerateCardsActivity extends AppCompatActivity {
 
    private void validateAndStart(boolean isTest) {
     String sPages = etPages.getText().toString().trim();
-    if (TextUtils.isEmpty(sPages) || Integer.parseInt(sPages) <= 0) {
-        Toast.makeText(this, "الرجاء إدخال عدد الصفحات", Toast.LENGTH_SHORT).show();
+    int pages = count(sPages, 500);
+    if (pages == 0) {
+        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (من 1 إلى 500)", Toast.LENGTH_SHORT).show();
         return;
     }
 
-    int pages = Integer.parseInt(sPages);
     int cardsPerRow = sbCardsPerRow.getProgress() <= 0 ? 1 : sbCardsPerRow.getProgress();
     int cardsPerColumn = sbCardsPerColumn.getProgress() <= 0 ? 1 : sbCardsPerColumn.getProgress();
     int totalCards = pages * (cardsPerRow * cardsPerColumn);
@@ -250,7 +250,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
                     ticket.done(uploaded.size(), uploaded.size() < prepared.size() ? "فشل رفع " + (prepared.size() - uploaded.size()) + " كرت" : "");
                     cards = uploaded;
                     if (uploaded.isEmpty()) {
-                        runOnUiThread(() -> {
+                        onScreen(() -> {
                             dismissLoadingDialog();
                             Toast.makeText(this, "لم يُرفع أي كرت ولم يُحسب أي مبلغ", Toast.LENGTH_LONG).show();
                         });
@@ -266,7 +266,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
             String selectedBg = autoCompleteBackground.getText().toString();
             PdfDocument pdfDoc = createPdfObject(cards, selectedBg, pages);
 
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 dismissLoadingDialog();
                 if (pdfDoc != null) {
                     // 5. حفظ الملفين ومشاركتهم معاً
@@ -277,7 +277,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
             });
 
         } catch (Exception e) {
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 dismissLoadingDialog();
                 Toast.makeText(this, "حدث خطأ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             });
@@ -433,7 +433,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
 }
 
 
-         /*   runOnUiThread(() -> {
+         /*   onScreen(() -> {
                 dismissLoadingDialog();
                 showSavePdfDialog(pdfDocument);
             });
@@ -572,7 +572,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
         List<CardData> uploaded = new ArrayList<>();
         try {
             int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            ApiConnection conn = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
+            ApiConnection conn = RouterSockets.connect(mikrotikIp, port);
             conn.login(mikrotikUsername, mikrotikPassword);
             for (CardData card : cards) {
                 String cmd = "/ip/hotspot/user/add name=" + ArchiveRouter.quote(card.getUsername());
@@ -592,7 +592,7 @@ public class GenerateCardsActivity extends AppCompatActivity {
                     // كرت مرفوض (مكرر مثلاً): نكمل البقية
                 }
             }
-            conn.close();
+            RouterSockets.close(conn);
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "خطأ بالرفع: " + e.getMessage(), Toast.LENGTH_SHORT).show());
         }
@@ -705,14 +705,14 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
             List<String> profiles = new ArrayList<>();
             try {
                 int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-                ApiConnection conn = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
+                ApiConnection conn = RouterSockets.connect(mikrotikIp, port);
                 conn.login(mikrotikUsername, mikrotikPassword);
                 List<Map<String, String>> res = conn.execute("/ip/hotspot/user/profile/print");
                 for (Map<String, String> m : res) {
                     if (m.get("name") != null) profiles.add(m.get("name"));
                 }
                 conn.close();
-                runOnUiThread(() -> {
+                onScreen(() -> {
                     ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, profiles);
                     spinnerProfiles.setAdapter(ad);
                 });

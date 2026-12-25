@@ -29,7 +29,7 @@ import java.util.List;
 import me.legrange.mikrotik.ApiConnection;
 import com.kassem.skymanv2.RouterSockets;
 
-public class ImportUMCardsActivity extends AppCompatActivity {
+public class ImportUMCardsActivity extends com.kassem.skymanv2.Screen {
 
     private String mikrotikIp, mikrotikUsername, mikrotikPassword, mikrotikPort;
     private Button btnImportCsv, btnUploadCards;
@@ -120,7 +120,8 @@ btnBack = findViewById(R.id.btnBack);
 
             String line;
             while ((line = reader.readLine()) != null) {
-                if (line.trim().isEmpty()) continue;
+                if (importedCards.isEmpty()) line = line.replace("\uFEFF", ""); // علامة يضيفها إكسل أول الملف
+                if (line.trim().isEmpty() || importedCards.isEmpty() && (line.toLowerCase(java.util.Locale.ROOT).startsWith("username") || line.startsWith("اسم"))) continue;
                 String[] parts = line.split(",");
                 if (parts.length >= 2) {
                     String user = parts[0].trim();
@@ -134,7 +135,7 @@ btnBack = findViewById(R.id.btnBack);
                 }
             }
             reader.close();
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 adapter.notifyDataSetChanged();
                 Toast.makeText(this, "✅ تم تحميل " + importedCards.size() + " كرت للمعاينة", Toast.LENGTH_SHORT).show();
             });
@@ -147,7 +148,7 @@ btnBack = findViewById(R.id.btnBack);
         int successCount = 0;
         try {
             int port = TextUtils.isEmpty(mikrotikPort) ? 8728 : Integer.parseInt(mikrotikPort);
-            connection = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
+            connection = RouterSockets.connect(mikrotikIp, port);
             connection.login(mikrotikUsername, mikrotikPassword);
 
             // فحص إصدار الميكروتك (v6 أم v7) لتحديد المسار الصحيح
@@ -165,16 +166,17 @@ try {
                     // حجم الكرت ومدته يأتيان من البروفايل في اليوزر منجر، فلا نرفع كرتاً بلا بروفايل
                     if (TextUtils.isEmpty(card.getProfile())) continue;
                     com.kassem.skymanv2.accounting.RouterOps.addUm(connection, !rootPath.contains("tool"), card.getUsername(),
-                            card.getPassword(), "", mikrotikUsername, card.getProfile());
+                            card.getPassword(), "", card.getProfile());
                     successCount++;
                 } catch (Exception e) {
-                    // تجاهل الخطأ للكرت الفردي (مثل كرت موجود مسبقاً) واكمال البقية
+                    // تجاهل الخطأ للكرت الفردي (مثل كرت موجود مسبقاً) واكمال البقية، إلا إن انقطع الراوتر
+                    if (!com.kassem.skymanv2.accounting.RouterOps.rejected(e) && !(e instanceof IllegalArgumentException)) break;
                 }
             }
 
-            connection.close();
+            RouterSockets.close(connection);
             int finalSuccessCount = successCount;
-            runOnUiThread(() -> {
+            onScreen(() -> {
                 Toast.makeText(this, "تم الانتهاء. رُفع " + finalSuccessCount + " من " + importedCards.size() + " كرت", Toast.LENGTH_LONG).show();
                 finish();
             });

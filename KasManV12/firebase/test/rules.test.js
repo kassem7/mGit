@@ -245,6 +245,16 @@ test('recovery mail: second login of the manager and app owner; other networks c
   await no(getDocs(collection(db('mgr'), 'accounts')));
 });
 
+test('any network: closing the central project stops new networks, existing ones keep working', async () => {
+  await ok(found('omar', 'omar'));
+  await seed(async s => updateDoc(rawDoc(s, 'config/main'), { closed: true }));
+  await no(found('ali', 'ali'));
+  await ok(getDocs(rawCollection(db('omar'), 'tenants/omar/accounts')));
+  await ok(getDocs(collection(db('mgr'), 'accounts')));
+  await no(updateDoc(rawDoc(db('omar'), 'config/main'), { closed: false }));
+  await no(updateDoc(rawDoc(db('mgr'), 'config/main'), { closed: false }));
+});
+
 run('own database: first manager founds it once, strangers get nothing', async () => {
   tenant = ''; await use('net/' + NET); await env.clearFirestore();
   const found = (u, o = {}, skip = '') => { const d = db(u), b = writeBatch(d);

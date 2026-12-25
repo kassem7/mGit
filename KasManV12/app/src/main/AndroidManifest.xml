@@ -18,35 +18,35 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SkyManV2">
 
-        <activity android:name=".MainActivity" />
+        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
         <activity android:name=".accounting.NetworkSetupActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
-       <activity android:name=".usermanager.UMCardsActivity" />
-        <activity android:name=".SettingsActivity" />
-        <activity android:name=".MikrotikLoginActivity" />
-        <activity android:name=".HotspotUsersActivity" />
-        <activity android:name=".SavedNetworksActivity" />
-        <activity android:name=".ConnectedUsersActivity" />
-        <activity android:name=".ToolsActivity" />
-        <activity android:name=".DashboardActivity" />
-        <activity android:name=".BackupFilesActivity" />
-        <activity android:name=".HotspotCardsActivity" />
-        <activity android:name=".AddHotspotUserActivity" />
-        <activity android:name=".GenerateCardsActivity" />
-       <activity android:name=".usermanager.GenerateUMCardsActivity" />
-        <activity android:name=".ImportCardsActivity" />
-       <activity android:name=".usermanager.ImportUMCardsActivity" />
-        <activity android:name=".AddCardsActivity" />
-       <activity android:name=".usermanager.AddUMCards" />
-        <activity android:name=".usermanager.UserManagerActivity" />
-<activity android:name=".ArchiveHotspotActivity" />
+       <activity android:name=".usermanager.UMCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".SettingsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".MikrotikLoginActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".HotspotUsersActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".SavedNetworksActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".ConnectedUsersActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".ToolsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".DashboardActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".BackupFilesActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".HotspotCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".AddHotspotUserActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".GenerateCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+       <activity android:name=".usermanager.GenerateUMCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".ImportCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+       <activity android:name=".usermanager.ImportUMCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".AddCardsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+       <activity android:name=".usermanager.AddUMCards" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".usermanager.UserManagerActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+<activity android:name=".ArchiveHotspotActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
 
 
-        <activity android:name=".accounting.AccountLoginActivity" />
-        <activity android:name=".accounting.AccountingActivity" />
-        <activity android:name=".accounting.StatementActivity" />
-        <activity android:name=".accounting.ClientActivity" />
-        <activity android:name=".accounting.ActivationActivity" />
-        <activity android:name=".accounting.LockActivity" android:excludeFromRecents="true" />
+        <activity android:name=".accounting.AccountLoginActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".accounting.AccountingActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".accounting.StatementActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".accounting.ClientActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".accounting.ActivationActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".accounting.LockActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" android:excludeFromRecents="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -59,6 +59,7 @@
 
         <activity
             android:name=".LoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

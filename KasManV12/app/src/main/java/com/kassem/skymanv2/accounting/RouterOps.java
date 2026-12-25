@@ -32,7 +32,7 @@ public final class RouterOps {
         ApiConnection c = null;
         try {
             int p = port == null || port.isEmpty() ? 8728 : Integer.parseInt(port);
-            c = ApiConnection.connect(RouterSockets.get(), ip, p, 10000);
+            c = RouterSockets.connect(ip, p);
             c.login(user, pass);
             return c;
         } catch (Exception e) {
@@ -222,11 +222,26 @@ public final class RouterOps {
         if (id != null) try { c.execute("/tool/user-manager/user/set .id=" + id + " comment=\"" + profile + "\""); } catch (Exception ignored) {}
     }
 
+    private static final Map<ApiConnection, String> CUSTOMERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** صاحب الكروت في اليوزر منجر 6. ليس اسم دخول الراوتر، وقد لا يكون admin. */
+    private static String customer(ApiConnection c) throws Exception {
+        String name = CUSTOMERS.get(c);
+        if (name != null) return name;
+        for (Map<String, String> m : c.execute("/tool/user-manager/customer/print")) {
+            String login = m.get("login");
+            if (login != null && (name == null || login.equals("admin"))) name = login;
+        }
+        if (name == null) name = "admin";
+        CUSTOMERS.put(c, name);
+        return name;
+    }
+
     /** ينشئ كرت يوزر منجر مع باقته. إن رُفضت الباقة يُحذف الكرت حتى لا يبقى كرت بلا حد. */
-    public static void addUm(ApiConnection c, boolean v7, String name, String pass, String comment, String customer, String profile) throws Exception {
+    public static void addUm(ApiConnection c, boolean v7, String name, String pass, String comment, String profile) throws Exception {
         String user = (v7 ? "/user-manager" : "/tool/user-manager") + "/user", key = v7 ? "name" : "username";
-        c.execute(user + "/add " + key + "=\"" + name + "\" password=\"" + pass + "\"" + (v7 ? "" : " customer=\"" + customer + "\"")
-                + (comment == null || comment.isEmpty() ? "" : " comment=\"" + comment + "\""));
+        c.execute(user + "/add " + key + "=" + com.kassem.skymanv2.ArchiveRouter.quote(name) + " password=" + com.kassem.skymanv2.ArchiveRouter.quote(pass) + (v7 ? "" : " customer=" + com.kassem.skymanv2.ArchiveRouter.quote(customer(c)))
+                + (comment == null || comment.isEmpty() ? "" : " comment=" + com.kassem.skymanv2.ArchiveRouter.quote(comment)));
         if (profile == null || profile.isEmpty()) return;
         try {
             assignUm(c, v7, null, name, profile);

@@ -5,9 +5,12 @@
 ## الخطوات
 كلها من Google Cloud Console على المشروع المركزي، بحساب مالكه.
 
-1. **انشر الصفحتين** `docs/site/index.html` و`docs/site/privacy.html` بعد وضع بريد الدعم مكان `SUPPORT_EMAIL`.
+1. **الصفحتان منشورتان** على Firebase Hosting في المشروع المركزي:
+   - الرئيسية: `https://kasman-st7-accounting.web.app/`
+   - الخصوصية: `https://kasman-st7-accounting.web.app/privacy.html`
+   - بعد أي تعديل في `docs/site` نفّذ من مجلد `docs/`: `firebase deploy --only hosting --project kasman-st7-accounting`
 2. **أثبت ملكية الموقع** في Google Search Console بالحساب نفسه.
-3. **Google Auth Platform ← Branding**: اسم التطبيق `KasMan Pro`، والشعار، وبريد الدعم، ورابط الصفحة الرئيسية، ورابط سياسة الخصوصية، والنطاق في Authorized domains.
+3. **Google Auth Platform ← Branding**: اسم التطبيق `KasMan Pro`، والشعار، وبريد الدعم، ورابط الصفحة الرئيسية، ورابط سياسة الخصوصية، والنطاق `kasman-st7-accounting.web.app` في Authorized domains.
 4. **Audience ← Publish app** حتى تصبح الحالة In production.
 5. **Data access**: يبقى فيه إذن واحد فقط، `https://www.googleapis.com/auth/cloud-platform`. الصق التبرير أدناه.
 6. **صوّر الفيديو** حسب القائمة أدناه وارفعه على YouTube بوضع Unlisted، وضع رابطه.

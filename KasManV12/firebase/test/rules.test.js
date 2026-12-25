@@ -219,16 +219,19 @@ test('usernames: anyone resolves one, only the manager writes; manager can purge
   await ok(deleteDoc(doc(db('mgr'), 'accounts/cli')));
   await no(send('cli', 'z', op('cli', 'client')));
 });
-test('recovery mail: second login of the manager; only the first system can be the app owner', async () => {
+test('recovery mail: second login of the manager and app owner; other networks cannot impersonate the owner', async () => {
   const mail = db('mgrmail');
   await no(getDocs(collection(mail, 'accounts')));
   await no(setDoc(rawDoc(db('dist'), 'logins/mgrmail'), link({ account: 'mgr' })));
   await ok(setDoc(rawDoc(db('mgr'), 'logins/mgrmail'), link({ account: 'mgr' })));
   await ok(getDocs(collection(mail, 'accounts')));
-  await (tenant ? no : ok)(getDocs(rawCollection(mail, 'customers')));
+  await ok(getDocs(rawCollection(mail, 'customers')));
   // مدير شبكة أخرى يصنع دخولاً باسم حساب المالك: لا يصبح مالكاً
   await ok(found('omar', 'omar'));
   await ok(setDoc(rawDoc(db('omar'), 'logins/fake'), { account: 'mgr', tenant: 'omar' }));
+  await no(setDoc(rawDoc(db('omar'), 'logins/fake2'), { account: 'mgr', tenant: 'mgr' }));
+  await no(setDoc(rawDoc(db('omar'), 'logins/fake2'), { account: 'mgr' }));
+  for (const u of ['dist', 'cli', 'rtr']) await no(getDocs(rawCollection(db(u), 'customers')));
   await no(getDocs(rawCollection(db('fake'), 'customers')));
   await no(setDoc(rawDoc(db('fake'), 'licenses/ABCDEFGHJKLMN23'), { code: 'x' }));
   await no(getDocs(collection(db('fake'), 'accounts')));

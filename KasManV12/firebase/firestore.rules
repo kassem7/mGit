@@ -28,8 +28,11 @@ service cloud.firestore {
 
     // التفعيل. رقم الوثيقة كود الجهاز وهو بصمة لا تُخمّن، ولا يمكن سرد الوثائق.
     // الكود موقّع بمفتاح المالك، فحتى الكتابة هنا لا تصنع تفعيلاً.
-    // أو بدخوله الآخر (بريد الاسترجاع). النظام الأول وحده، فلا يستطيع مدير شبكة أخرى صنع دخول كهذا.
-    function owner() { return signed() && (get(cfg()).data.owner == request.auth.uid || (mine('') && get(cfg()).data.owner == myId())); }
+    // أو بدخوله الآخر (بريد الاسترجاع). دخول الشبكة لا يصنعه إلا مديرها، فلا يستطيع مدير شبكة أخرى انتحال المالك.
+    function owner() {
+      return signed() && (get(cfg()).data.owner == request.auth.uid
+        || (hasLogin() && get(cfg()).data.owner == myId() && myTenant() in ['', myId()]));
+    }
     match /licenses/{id} {
       allow get: if true;
       allow read, write: if owner();

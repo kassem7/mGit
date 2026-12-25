@@ -338,7 +338,8 @@ public class AccountingActivity extends AppCompatActivity {
         }
         if (!a.role.equals(Ledger.ROUTER)) { // دخول الراوتر يديره زر تثبيت السكربت
             t.add("تعديل البيانات"); r.add(() -> accountForm(a));
-            t.add("دخول جديد (عند نسيان كلمة المرور)"); r.add(() -> newLogin(a));
+            t.add("كشف كلمة المرور"); r.add(() -> reveal(a));
+            t.add("تغيير كلمة المرور"); r.add(() -> newLogin(a));
         }
         t.add(a.active ? "إيقاف الحساب" : "تفعيل الحساب");
         r.add(() -> Fire.at("accounts/" + a.id).update("active", !a.active));
@@ -346,7 +347,7 @@ public class AccountingActivity extends AppCompatActivity {
         r.add(() -> Ui.confirm(this, "حذف " + a.name + " نهائياً", (a.balance == 0 ? "" : "تنبيه: " + Ledger.balanceText(a.balance) + "، وسيُحذف هذا المبلغ من حساباتك.\n\n")
                 + (a.role.equals(Ledger.ROUTER) ? "يتوقف سكربت التعبئة على هذا الراوتر حتى تثبته من جديد." : "يُحذف الحساب ودخوله وكل عملياته من التطبيق ومن الإنترنت، وتخرج مبالغها من التقارير. لا يمكن التراجع.\nيمكنك بعدها إضافة نفس الاسم من جديد."), "حذف", () -> {
             Ui.toast(this, "جاري الحذف...");
-            Books.deleteAccount(a).addOnCompleteListener(x -> Ui.toast(getApplicationContext(), x.isSuccessful() ? "تم حذف " + a.name + " نهائياً"
+            Books.deleteAccount(a).addOnSuccessListener(x -> passwords().edit().remove(a.id).apply()).addOnCompleteListener(x -> Ui.toast(getApplicationContext(), x.isSuccessful() ? "تم حذف " + a.name + " نهائياً"
                     : "لم يكتمل الحذف. تأكد من الإنترنت وأعد الحذف."));
         }));
         new AlertDialog.Builder(this).setTitle(a.name).setItems(t.toArray(new String[0]), (d, w) -> r.get(w).run()).show();
@@ -399,13 +400,12 @@ public class AccountingActivity extends AppCompatActivity {
                 b.set(Fire.at("accounts/" + uid), m);
                 b.set(Fire.db().document("logins/" + uid), Fire.link("account", uid));
                 b.set(Fire.name(a.username), Fire.link("mail", mail));
-                finishBatch(b, "تم إنشاء حساب " + a.name);
+                finishBatch(b, "تم إنشاء حساب " + a.name, uid, uid, pass.getText().toString());
             });
         });
     }
 
     private interface Uid { void run(String uid, String mail); }
-    private interface Fill { void run(WriteBatch b); }
 
     private boolean login(String user, String pass, Acc self, Uid ok) {
         if (!Fire.validUsername(user) || pass.length() < 8) { Ui.toast(this, "تحقق من اسم المستخدم وكلمة المرور"); return false; }
@@ -432,31 +432,83 @@ public class AccountingActivity extends AppCompatActivity {
         });
     }
 
-    private void newLogin(Acc a) {
-        LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "يتوقف الدخول القديم، ويبقى الرصيد والعمليات كما هي.", 13, Ui.GREY, false));
-        EditText user = Ui.field(c, "اسم المستخدم", a.username, Ui.TEXT);
-        EditText pass = Ui.field(c, "كلمة المرور الجديدة", "", Ui.PASSWORD);
-        Ui.form(this, "دخول جديد: " + a.name, c, "حفظ", () -> login(Ui.val(user), pass.getText().toString(), a, (uid, mail) -> dropLogins(a, b -> {
-            if (Fire.validUsername(a.username) && !a.username.equalsIgnoreCase(Ui.val(user))) b.delete(Fire.name(a.username));
-            b.set(Fire.name(Ui.val(user)), Fire.link("mail", mail));
-            b.set(Fire.db().document("logins/" + uid), Fire.link("account", a.id));
-            b.update(Fire.at("accounts/" + a.id), "username", Ui.val(user));
-        })));
-    }
+    /**
+     * Firebase لا يعيد كلمة المرور لأحد، فنحفظ ما يضعه المدير مشفراً على جهازه وحده، ولا نرفعه.
+     * المفتاح رقم الحساب، وهو فريد بين كل الشبكات.
+     */
+    private android.content.SharedPreferences passwords() { return com.kassem.licence.Vault.prefs(this, "AccountPasswords"); }
 
-    private void dropLogins(Acc a, Fill more) {
-        Fire.logins(a.id).get().addOnCompleteListener(t -> {
-            if (!t.isSuccessful()) { Ui.toast(this, "تحتاج هذه العملية إنترنت"); return; }
-            WriteBatch b = Fire.db().batch();
-            for (DocumentSnapshot d : t.getResult().getDocuments()) b.delete(d.getReference());
-            more.run(b);
-            finishBatch(b, "تم");
+    private void reveal(Acc a) {
+        String pass = passwords().getString(a.id, null);
+        if (pass == null) {
+            Ui.confirm(this, "كلمة مرور " + a.name, "كلمة المرور غير محفوظة على هذا الجهاز. تُحفظ فقط عندما تنشئ الحساب أو تغيّر كلمة مروره من هذا الجهاز.\n\n"
+                    + "ضع كلمة مرور جديدة، وبعدها تستطيع كشفها في أي وقت.", "تغيير كلمة المرور", () -> newLogin(a));
+            return;
+        }
+        Ui.toast(this, "جاري التحقق...");
+        // قد يكون صاحب الحساب غيّرها من تطبيقه، فنجربها قبل عرضها
+        Fire.name(a.username).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(n -> {
+            String mail = n.isSuccessful() ? n.getResult().getString("mail") : null;
+            if (mail == null) { showPassword(a, pass, null); return; }
+            Fire.creator(this).signInWithEmailAndPassword(mail, pass).addOnCompleteListener(t -> {
+                if (t.isSuccessful()) Fire.creator(this).signOut();
+                boolean wrong = t.getException() instanceof com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+                showPassword(a, pass, t.isSuccessful() ? Boolean.TRUE : wrong ? Boolean.FALSE : null);
+            });
         });
     }
 
-    private void finishBatch(WriteBatch b, String ok) {
-        b.commit().addOnCompleteListener(t -> Ui.toast(getApplicationContext(), t.isSuccessful() ? ok : "تعذر الحفظ: " + t.getException().getMessage()));
+    /** valid: صحيحة، أو غيّرها صاحبها، أو null إن تعذر التحقق. */
+    private void showPassword(Acc a, String pass, Boolean valid) {
+        if (isFinishing() || isDestroyed()) return;
+        if (Boolean.FALSE.equals(valid)) {
+            Ui.confirm(this, "كلمة مرور " + a.name, "غيّر صاحب الحساب كلمة مروره من تطبيقه، فالمحفوظة هنا لم تعد صحيحة ولا يمكن معرفة الجديدة.\n\nتستطيع وضع كلمة مرور أخرى.",
+                    "تغيير كلمة المرور", () -> newLogin(a));
+            return;
+        }
+        String text = "اسم المستخدم: " + a.username + "\nكلمة المرور: " + pass;
+        new AlertDialog.Builder(this).setTitle("كلمة مرور " + a.name)
+                .setMessage(text + (valid == null ? "\n\nتعذر التحقق منها الآن. قد يكون صاحب الحساب غيّرها." : ""))
+                .setPositiveButton("مشاركة", (d, w) -> Ui.share(this, text)).setNegativeButton("إغلاق", null).show();
+    }
+
+    private void newLogin(Acc a) {
+        LinearLayout c = Ui.column(this);
+        c.addView(Ui.text(this, "تتوقف كلمة المرور القديمة، ويدخل صاحب الحساب من جديد بالكلمة الجديدة. الرصيد والعمليات تبقى كما هي.", 13, Ui.GREY, false));
+        EditText pass = Ui.field(c, "كلمة المرور الجديدة (8 أحرف على الأقل)", "", Ui.TEXT);
+        EditText user = Ui.field(c, "اسم المستخدم", a.username, Ui.TEXT);
+        Ui.form(this, "تغيير كلمة مرور " + a.name, c, "حفظ", () -> {
+            String p = pass.getText().toString();
+            return login(Ui.val(user), p, a, (uid, mail) -> Fire.logins(a.id).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) { Ui.toast(this, "تحتاج هذه العملية إنترنت"); return; }
+                WriteBatch b = Fire.db().batch();
+                for (DocumentSnapshot d : t.getResult().getDocuments()) b.delete(d.getReference());
+                if (Fire.validUsername(a.username) && !a.username.equalsIgnoreCase(Ui.val(user))) b.delete(Fire.name(a.username));
+                b.set(Fire.name(Ui.val(user)), Fire.link("mail", mail));
+                b.set(Fire.db().document("logins/" + uid), Fire.link("account", a.id));
+                b.update(Fire.at("accounts/" + a.id), "username", Ui.val(user));
+                finishBatch(b, "تم تغيير كلمة مرور " + a.name, a.id, uid, p);
+            }));
+        });
+    }
+
+    /**
+     * إذا انقطع الاتصال بعد التنفيذ وقبل وصول الرد، تعيد المكتبة الإرسال فيُرفض لأن الدخول القديم حُذف.
+     * لذلك لا نعلن الفشل قبل أن نسأل الخادم: هل الدخول الجديد موجود؟
+     */
+    private void finishBatch(WriteBatch b, String ok, String account, String uid, String pass) {
+        b.commit().addOnCompleteListener(t -> {
+            if (t.isSuccessful()) { saved(ok, account, pass); return; }
+            Fire.db().document("logins/" + uid).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(d -> {
+                if (d.isSuccessful() && d.getResult().exists()) saved(ok, account, pass);
+                else Ui.toast(getApplicationContext(), "تعذر الحفظ: " + t.getException().getMessage());
+            });
+        });
+    }
+
+    private void saved(String ok, String account, String pass) {
+        passwords().edit().putString(account, pass).apply();
+        Ui.toast(getApplicationContext(), ok);
     }
 
     // ---------------- الباقات ----------------

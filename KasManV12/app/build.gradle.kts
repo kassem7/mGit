@@ -30,8 +30,8 @@ android {
         applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
         targetSdk = 33  
-        versionCode = 5
-        versionName = "2.4"  
+        versionCode = 6
+        versionName = "2.5"  
 
         vectorDrawables {  
             useSupportLibrary = true  

@@ -1,10 +1,15 @@
 package com.kassem.skymanv2.accounting;
 
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,6 +27,8 @@ final class Books {
 
     private static void move(WriteBatch b, String account, long by, String opId) {
         if (by == 0 || account.isEmpty()) return;
+        // حساب محذوف: لا رصيد له نصححه، ومحاولة ذلك تُفشل الدفعة كلها
+        if (Session.isManager() && !Session.accounts.isEmpty() && !Session.accounts.containsKey(account)) return;
         Map<String, Object> m = new HashMap<>();
         m.put("balance", FieldValue.increment(by));
         m.put("lastOp", opId);
@@ -88,8 +95,46 @@ final class Books {
         WriteBatch b = Fire.db().batch();
         b.delete(op(o.id));
         move(b, o.account, -o.delta, o.id);
-        audit(b, "delete", o.id, o.map());
         commit(b, "حذف " + o.title());
+        // وسجل تعديلاتها السابقة إن وُجد
+        Fire.db().collection("audit").whereEqualTo("op", o.id).get(Source.SERVER).addOnSuccessListener(q -> {
+            for (DocumentSnapshot d : q.getDocuments()) d.getReference().delete();
+        });
+    }
+
+    /**
+     * يحذف الحساب وكل ما يخصه من قاعدة البيانات. يحتاج إنترنت.
+     * وثيقة الحساب تُحذف أخيراً: إن انقطع الاتصال في الوسط يبقى الحساب ظاهراً (موقوفاً) ويمكن إعادة الحذف.
+     */
+    static Task<Void> deleteAccount(Acc a) {
+        return Tasks.call(BACKGROUND, () -> {
+            WriteBatch b = Fire.db().batch();
+            for (DocumentSnapshot d : find("logins", "account", a.id)) b.delete(d.getReference());
+            if (Fire.validUsername(a.username)) b.delete(Fire.name(a.username));
+            b.update(acc(a.id), "active", false);
+            wait(b.commit());
+            wipe("ops", "account", a.id);
+            wipe("audit", "before.account", a.id);
+            b = Fire.db().batch();
+            b.delete(Fire.db().document("cards/" + a.id));
+            b.delete(acc(a.id));
+            wait(b.commit());
+            return null;
+        });
+    }
+
+    private static final java.util.concurrent.Executor BACKGROUND = r -> new Thread(r).start();
+    private static <T> T wait(Task<T> t) throws Exception { return Tasks.await(t, 60, java.util.concurrent.TimeUnit.SECONDS); }
+    private static List<DocumentSnapshot> find(String where, String field, String id) throws Exception {
+        return wait(Fire.db().collection(where).whereEqualTo(field, id).limit(400).get(Source.SERVER)).getDocuments();
+    }
+    /** الدفعة الواحدة لا تتسع لأكثر من 500 وثيقة. */
+    private static void wipe(String where, String field, String id) throws Exception {
+        for (List<DocumentSnapshot> l; !(l = find(where, field, id)).isEmpty(); ) {
+            WriteBatch b = Fire.db().batch();
+            for (DocumentSnapshot d : l) b.delete(d.getReference());
+            wait(b.commit());
+        }
     }
 
     private static void audit(WriteBatch b, String action, String opId, Map<String, Object> before) {

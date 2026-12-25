@@ -54,8 +54,16 @@ public class AccountLoginActivity extends AppCompatActivity {
 
     private void signIn(String user, String pass) {
         if (user.isEmpty() || pass.isEmpty()) { Ui.toast(this, "أدخل اسم المستخدم وكلمة المرور"); return; }
+        if (!Fire.validUsername(user)) { Ui.toast(this, "اسم المستخدم أو كلمة المرور غير صحيحة"); return; }
         login.setEnabled(false);
-        Fire.auth().signInWithEmailAndPassword(Fire.mail(user), pass).addOnCompleteListener(t -> {
+        Fire.name(user).get(Source.SERVER).addOnCompleteListener(n -> {
+            String mail = n.isSuccessful() ? n.getResult().getString("mail") : null;
+            signInMail(mail == null ? Fire.mail(user) : mail, pass);
+        });
+    }
+
+    private void signInMail(String mail, String pass) {
+        Fire.auth().signInWithEmailAndPassword(mail, pass).addOnCompleteListener(t -> {
             if (!t.isSuccessful()) {
                 login.setEnabled(true);
                 boolean net = t.getException() instanceof com.google.firebase.FirebaseNetworkException;

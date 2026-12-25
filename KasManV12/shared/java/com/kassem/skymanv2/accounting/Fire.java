@@ -63,6 +63,14 @@ public final class Fire {
     }
 
     public static String mail(String username) { return username.trim().toLowerCase(java.util.Locale.US) + MAIL; }
+    /**
+     * Firebase لا يسمح لغير صاحب الدخول بحذفه، فيبقى بريد المستخدم المحذوف محجوزاً.
+     * عند إعادة استعمال الاسم نعطيه بريداً داخلياً جديداً، وnames/{اسم} يدل تطبيق الدخول عليه.
+     */
+    static String freshMail(String username) {
+        return username.trim().toLowerCase(java.util.Locale.US) + "+" + Long.toString(System.currentTimeMillis(), 36) + MAIL;
+    }
+    static com.google.firebase.firestore.DocumentReference name(String username) { return db().document("names/" + username.trim().toLowerCase(java.util.Locale.US)); }
     public static boolean validUsername(String u) { return u.matches("[A-Za-z0-9._-]{3,30}"); }
     /** أسماء الكروت تدخل في أوامر الراوتر، لذلك نحصرها في أحرف آمنة. */
     public static boolean validCard(String c) { return c.matches("[A-Za-z0-9._@-]{1,64}"); }

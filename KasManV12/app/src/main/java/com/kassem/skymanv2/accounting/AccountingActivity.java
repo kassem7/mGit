@@ -335,11 +335,13 @@ public class AccountingActivity extends AppCompatActivity {
         }
         t.add(a.active ? "إيقاف الحساب" : "تفعيل الحساب");
         r.add(() -> Fire.db().document("accounts/" + a.id).update("active", !a.active));
-        if (a.balance == 0) {
-            t.add("حذف الحساب");
-            r.add(() -> Ui.confirm(this, "حذف " + a.name, "تبقى عملياته السابقة في التقارير، ولن يستطيع الدخول.", "حذف", () -> dropLogins(a, b ->
-                    b.delete(Fire.db().document("accounts/" + a.id)))));
-        }
+        t.add("حذف الحساب");
+        r.add(() -> Ui.confirm(this, "حذف " + a.name + " نهائياً", (a.balance == 0 ? "" : "تنبيه: " + Ledger.balanceText(a.balance) + "، وسيُحذف هذا المبلغ من حساباتك.\n\n")
+                + (a.role.equals(Ledger.ROUTER) ? "يتوقف سكربت التعبئة على هذا الراوتر حتى تثبته من جديد." : "يُحذف الحساب ودخوله وكل عملياته من التطبيق ومن الإنترنت، وتخرج مبالغها من التقارير. لا يمكن التراجع.\nيمكنك بعدها إضافة نفس الاسم من جديد."), "حذف", () -> {
+            Ui.toast(this, "جاري الحذف...");
+            Books.deleteAccount(a).addOnCompleteListener(x -> Ui.toast(getApplicationContext(), x.isSuccessful() ? "تم حذف " + a.name + " نهائياً"
+                    : "لم يكتمل الحذف. تأكد من الإنترنت وأعد الحذف."));
+        }));
         new AlertDialog.Builder(this).setTitle(a.name).setItems(t.toArray(new String[0]), (d, w) -> r.get(w).run()).show();
     }
 
@@ -382,42 +384,50 @@ public class AccountingActivity extends AppCompatActivity {
                 return true;
             }
             a.username = Ui.val(user);
-            return login(a.username, pass.getText().toString(), uid -> {
+            return login(a.username, pass.getText().toString(), null, (uid, mail) -> {
                 Map<String, Object> m = a.profile();
                 m.put("balance", 0L);
                 m.put("lastOp", "");
                 WriteBatch b = Fire.db().batch();
                 b.set(Fire.db().document("accounts/" + uid), m);
                 b.set(Fire.db().document("logins/" + uid), AccountLoginActivity.one("account", uid));
+                b.set(Fire.name(a.username), AccountLoginActivity.one("mail", mail));
                 finishBatch(b, "تم إنشاء حساب " + a.name);
             });
         });
     }
 
-    private interface Uid { void run(String uid); }
+    private interface Uid { void run(String uid, String mail); }
     private interface Fill { void run(WriteBatch b); }
 
-    private boolean login(String user, String pass, Uid ok) {
+    private boolean login(String user, String pass, Acc self, Uid ok) {
         if (!Fire.validUsername(user) || pass.length() < 8) { Ui.toast(this, "تحقق من اسم المستخدم وكلمة المرور"); return false; }
-        if (byUsername(user) != null) { Ui.toast(this, "اسم المستخدم مستعمل"); return false; }
-        Fire.creator(this).createUserWithEmailAndPassword(Fire.mail(user), pass).addOnCompleteListener(t -> {
+        Acc same = byUsername(user);
+        if (same != null && same != self) { Ui.toast(this, "اسم المستخدم مستعمل"); return false; }
+        create(user, Fire.mail(user), pass, ok);
+        return true;
+    }
+
+    private void create(String user, String mail, String pass, Uid ok) {
+        Fire.creator(this).createUserWithEmailAndPassword(mail, pass).addOnCompleteListener(t -> {
             if (t.isSuccessful()) {
                 String uid = t.getResult().getUser().getUid();
                 Fire.creator(this).signOut();
-                ok.run(uid);
+                ok.run(uid, mail);
             } else if (t.getException() instanceof com.google.firebase.FirebaseNetworkException) Ui.toast(this, "إنشاء الدخول يحتاج إنترنت");
-            else if (t.getException() instanceof com.google.firebase.auth.FirebaseAuthUserCollisionException) Ui.toast(this, "اسم المستخدم استُعمل سابقاً. اختر اسماً آخر.");
+            else if (t.getException() instanceof com.google.firebase.auth.FirebaseAuthUserCollisionException && mail.equals(Fire.mail(user))) create(user, Fire.freshMail(user), pass, ok); // اسم حُذف سابقاً
             else Ui.toast(this, "تعذر الإنشاء: " + t.getException().getMessage());
         });
-        return true;
     }
 
     private void newLogin(Acc a) {
         LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "يتوقف الدخول القديم، ويبقى الرصيد والعمليات كما هي. اختر اسم مستخدم مختلفاً عن السابق.", 13, Ui.GREY, false));
-        EditText user = Ui.field(c, "اسم المستخدم الجديد", "", Ui.TEXT);
+        c.addView(Ui.text(this, "يتوقف الدخول القديم، ويبقى الرصيد والعمليات كما هي.", 13, Ui.GREY, false));
+        EditText user = Ui.field(c, "اسم المستخدم", a.username, Ui.TEXT);
         EditText pass = Ui.field(c, "كلمة المرور الجديدة", "", Ui.PASSWORD);
-        Ui.form(this, "دخول جديد: " + a.name, c, "حفظ", () -> login(Ui.val(user), pass.getText().toString(), uid -> dropLogins(a, b -> {
+        Ui.form(this, "دخول جديد: " + a.name, c, "حفظ", () -> login(Ui.val(user), pass.getText().toString(), a, (uid, mail) -> dropLogins(a, b -> {
+            if (Fire.validUsername(a.username)) b.delete(Fire.name(a.username));
+            b.set(Fire.name(Ui.val(user)), AccountLoginActivity.one("mail", mail));
             b.set(Fire.db().document("logins/" + uid), AccountLoginActivity.one("account", a.id));
             b.update(Fire.db().document("accounts/" + a.id), "username", Ui.val(user));
         })));

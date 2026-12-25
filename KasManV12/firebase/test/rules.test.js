@@ -167,3 +167,16 @@ test('activation: a trial starts once, at server time', async () => {
   await ok(getDoc(t(id)));
   await no(getDocs(collection(anon, 'trials')));
 });
+test('usernames: anyone resolves one, only the manager writes; manager can purge an account', async () => {
+  const anon = env.unauthenticatedContext().firestore(), n = d => doc(d, 'names/ali');
+  await ok(setDoc(n(db('mgr')), { mail: 'ali+x@kasman.local' }));
+  await ok(getDoc(n(anon)));
+  await no(getDocs(collection(anon, 'names')));
+  for (const u of ['dist', 'cli', 'rtr']) { await no(setDoc(n(db(u)), { mail: 'evil' })); await no(deleteDoc(n(db(u)))); }
+  await no(setDoc(n(anon), { mail: 'evil' }));
+  await seed(async s => { await setDoc(doc(s, 'audit/a1'), { op: 'o1' }); });
+  await no(deleteDoc(doc(db('dist'), 'audit/a1')));
+  await ok(deleteDoc(doc(db('mgr'), 'audit/a1')));
+  await ok(deleteDoc(doc(db('mgr'), 'accounts/cli')));
+  await no(send('cli', 'z', op('cli', 'client')));
+});

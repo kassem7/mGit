@@ -70,8 +70,14 @@ service cloud.firestore {
         && d.status == 'ask' && d.askedAt == request.time;
     }
 
+    // اسم المستخدم ← بريده الداخلي. يُقرأ قبل الدخول، ولا يمكن سرد الأسماء.
+    match /names/{name} {
+      allow get: if true;
+      allow read, write: if role('manager');
+    }
+
     match /audit/{id} {
-      allow read, create: if role('manager');
+      allow read, create, delete: if role('manager');
     }
 
     match /accounts/{id} {

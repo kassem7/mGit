@@ -1,7 +1,7 @@
 const { test, before, beforeEach, after } = require('node:test');
 const fs = require('fs');
 const { initializeTestEnvironment, assertSucceeds: ok, assertFails: no } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, writeBatch, increment, updateDoc, deleteDoc, collection, query, where, getDocs, setLogLevel } = require('firebase/firestore');
+const { doc, setDoc, getDoc, writeBatch, increment, updateDoc, deleteDoc, collection, query, where, getDocs, setLogLevel, serverTimestamp, Timestamp } = require('firebase/firestore');
 setLogLevel('silent');
 const GB = 1073741824;
 let env;
@@ -120,7 +120,6 @@ test('first manager bootstrap works once; strangers get nothing', async () => {
 });
 
 test('client asks about own card, only its router answers', async () => {
-  const { serverTimestamp, Timestamp } = require('firebase/firestore');
   const ask = o => ({ network: 'n1', card: 'c1', svc: 'hotspot', status: 'ask', askedAt: serverTimestamp(), ...o });
   const c = doc(db('cli'), 'cards/cli'), r = doc(db('rtr'), 'cards/cli');
   await ok(getDoc(c));
@@ -141,4 +140,30 @@ test('client asks about own card, only its router answers', async () => {
   await ok(setDoc(c, ask({ svc: 'um' }), { merge: true }));
   if ((await get('cards/cli')).data !== 'x') throw Error('old answer kept while asking');
   await no(updateDoc(c, { data: 'fake' }));
+});
+test('activation: only the owner writes licences and sees customers', async () => {
+  const id = 'ABCDEFGHJKLMN23', anon = env.unauthenticatedContext().firestore(), l = d => doc(d, 'licenses/' + id), c = d => doc(d, 'customers/' + id);
+  for (const u of ['dist', 'cli', 'rtr']) { await no(setDoc(l(db(u)), { code: 'x', revoked: false })); await no(setDoc(c(db(u)), { name: 'x' })); }
+  await no(setDoc(l(anon), { code: 'x', revoked: false }));
+  await ok(setDoc(l(db('mgr')), { code: 'x', revoked: true }));
+  await ok(setDoc(c(db('mgr')), { name: 'x', phone: '7' }));
+  await ok(getDoc(l(anon)));
+  await no(getDocs(collection(anon, 'licenses')));
+  await no(updateDoc(l(anon), { revoked: false }));
+  await no(deleteDoc(l(db('dist'))));
+  await no(getDoc(c(anon)));
+  await no(getDoc(c(db('dist'))));
+  await ok(getDocs(collection(db('mgr'), 'customers')));
+  await ok(deleteDoc(l(db('mgr'))));
+});
+test('activation: a trial starts once, at server time', async () => {
+  const anon = env.unauthenticatedContext().firestore(), t = id => doc(anon, 'trials/' + id), id = 'ABCDEFGHJKLMN23';
+  await no(setDoc(t(id), { at: Timestamp.fromMillis(Date.now() + 9e8) }));
+  await no(setDoc(t(id), { at: serverTimestamp(), x: 1 }));
+  await no(setDoc(t('short'), { at: serverTimestamp() }));
+  await ok(setDoc(t(id), { at: serverTimestamp() }));
+  await no(setDoc(t(id), { at: serverTimestamp() }));
+  await no(deleteDoc(t(id)));
+  await ok(getDoc(t(id)));
+  await no(getDocs(collection(anon, 'trials')));
 });

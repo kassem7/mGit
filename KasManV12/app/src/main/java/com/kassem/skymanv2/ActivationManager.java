@@ -1,266 +1,249 @@
 package com.kassem.skymanv2;
-import com.kassem.skymanv2.R;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Typeface; // أضف هذا للخط العريض
-
-import android.graphics.Color;
-import android.net.Uri;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import com.kassem.licence.LicenceCode;
+import com.kassem.licence.Vault;
+import com.kassem.skymanv2.accounting.ActivationActivity;
+import com.kassem.skymanv2.accounting.Fire;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 
-public class ActivationManager {
+/**
+ * حالة تفعيل هذا الجهاز.
+ * التفعيل كود موقّع من المالك ويُتحقق من توقيعه في كل مرة، فلا يفيد تعديل الملفات المحفوظة.
+ * والإنترنت يضيف: تفعيل تلقائي دون كتابة كود، وإيقاف جهاز، وتجربة لا تتجدد بإعادة التثبيت، ووقتاً لا يتأثر بساعة الهاتف.
+ */
+public final class ActivationManager {
+    private ActivationManager() {}
 
-    private static final String PREF_NAME = "AppActivationPrefs";
-    private static final String KEY_EXPIRY_DATE = "expiry_date";
-    private static final String KEY_FIRST_RUN = "first_run_time";
-    
-    private static final String SALT_MONTH = "MONTH_SKY_2026";
-    private static final String SALT_YEAR = "YEAR_SKY_2026";
-    private static final String SALT_FOREVER = "FOREVER_SKY_2026";
+    public enum State { FOREVER, ACTIVE, TRIAL, NEED_ONLINE, TRIAL_OVER, EXPIRED, REVOKED, FAKE }
 
-    private static final String[] BLACKLISTED_DEVICES = {
-        "ضع_معرف_جهازك_هنا" 
-    };
-
-    public static String getDeviceId(Context context) {
-        return Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID);
+    public static final class Status {
+        public final State state;
+        public final int days;    // المتبقي
+        public final long until;
+        Status(State s, int days, long until) { state = s; this.days = days; this.until = until; }
+        public boolean allowed() { return state == State.FOREVER || state == State.ACTIVE || state == State.TRIAL; }
     }
 
-    public static String getShortStatus(Context context) {
-        if (isDeviceBlacklisted(context)) return "⚠️ محظور";
+    static final long DAY = 86_400_000L;
+    static final int TRIAL_DAYS = 7;
+    /** تجربة لم يؤكدها الخادم بعد. */
+    static final int OFFLINE_DAYS = 1;
+    private static final long SYNC_EVERY = 3_600_000L;
+    static String base = "https://firestore.googleapis.com/v1/";
 
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        long expiryDate = prefs.getLong(KEY_EXPIRY_DATE, 0);
-        long currentTime = System.currentTimeMillis();
+    private static Boolean genuine;
+    private static final List<Runnable> watchers = new ArrayList<>();
 
-        if (expiryDate == -1) return "💎 أبدي";
-        if (expiryDate > currentTime) {
-            long diff = expiryDate - currentTime;
-            return (diff > (40L * 24 * 60 * 60 * 1000)) ? "📅 سنوي" : "⏳ شهري";
+    private static SharedPreferences prefs(Context c) { return Vault.prefs(c, "Licence"); }
+
+    public static String device(Context c) {
+        return LicenceCode.device(Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ANDROID_ID));
+    }
+
+    /** إرجاع ساعة الهاتف لا يعيد الأيام: لا نرجع قبل آخر وقت رأيناه. */
+    private static long now(SharedPreferences p) {
+        long t = System.currentTimeMillis(), seen = p.getLong("seen", 0);
+        if (t < seen - 3_600_000L) return seen;
+        if (t > seen + 600_000L) p.edit().putLong("seen", t).apply();
+        return Math.max(t, seen);
+    }
+
+    public static Status status(Context c) {
+        if (!genuine(c)) return new Status(State.FAKE, 0, 0);
+        SharedPreferences p = prefs(c);
+        long now = now(p);
+        if (p.getBoolean("revoked", false)) return new Status(State.REVOKED, 0, 0);
+        LicenceCode l = LicenceCode.find(p.getString("code", null), device(c));
+        if (l != null) {
+            if (l.forever()) return new Status(State.FOREVER, 0, 0);
+            long left = l.expiresAt() - now;
+            return new Status(left > 0 ? State.ACTIVE : State.EXPIRED, days(left), l.expiresAt());
         }
+        long start = p.getLong("trial", 0);
+        if (start == 0) p.edit().putLong("trial", start = now).apply();
+        boolean sure = p.getBoolean("trialSure", false) || !Fire.configured();
+        long end = start + TRIAL_DAYS * DAY;
+        if (now >= end) return new Status(State.TRIAL_OVER, 0, end);
+        if (!sure && now >= start + OFFLINE_DAYS * DAY) return new Status(State.NEED_ONLINE, 0, end);
+        return new Status(State.TRIAL, days(end - now), end);
+    }
 
-        long firstRun = prefs.getLong(KEY_FIRST_RUN, 0);
-        if (firstRun == 0 || currentTime <= (firstRun + (7L * 24 * 60 * 60 * 1000))) {
-            long daysLeft = 7;
-            if (firstRun != 0) {
-                daysLeft = ( (firstRun + (30L * 24 * 60 * 60 * 1000)) - currentTime) / (24 * 60 * 60 * 1000);
-            }
-            return "🎁 تجريبي: " + (daysLeft > 0 ? daysLeft : 1) + "ي";
+    private static int days(long ms) { return ms <= 0 ? 0 : (int) ((ms + DAY - 1) / DAY); }
+
+    public static boolean isUserAuthorized(Context c) { return status(c).allowed(); }
+
+    /** null عند النجاح، وإلا سبب الرفض. يقبل رسالة المالك كاملة. */
+    public static String activate(Context c, String message) {
+        LicenceCode l = LicenceCode.find(message, device(c));
+        if (l == null) return LicenceCode.looksLike(message) ? "هذا الكود لجهاز آخر أو غير صحيح. أرسل كود جهازك للحصول على كود يخصه." : "لم نجد كود تفعيل في النص. انسخ الرسالة كاملة.";
+        SharedPreferences p = prefs(c);
+        if (l.expiresAt() <= now(p)) return "هذا الكود انتهت مدته. اطلب كوداً جديداً.";
+        LicenceCode had = LicenceCode.find(p.getString("code", null), device(c));
+        if (had != null && had.expiresAt() > l.expiresAt() && had.issued >= l.issued) return "اشتراكك الحالي أطول من هذا الكود.";
+        p.edit().putString("code", l.text).apply();
+        changed();
+        return null;
+    }
+
+    public static String getShortStatus(Context c) {
+        Status s = status(c);
+        switch (s.state) {
+            case FOREVER: return "مفعّل دائماً";
+            case ACTIVE: return "مفعّل: باقي " + count(s.days);
+            case TRIAL: return "تجربة: باقي " + count(s.days);
+            case NEED_ONLINE: return "التجربة تحتاج إنترنت";
+            case TRIAL_OVER: return "انتهت التجربة";
+            case EXPIRED: return "انتهى الاشتراك";
+            case REVOKED: return "التفعيل موقوف";
+            default: return "نسخة غير أصلية";
         }
-        return "❌ غير مفعل";
     }
 
-    public static void showSubscriptionDetails(final Context context) {
-    SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-    long expiryDate = prefs.getLong(KEY_EXPIRY_DATE, 0);
-    String message;
-    String actionButtonText = "تفعيل الاشتراك";
+    public static String count(int d) { return d == 1 ? "يوم واحد" : d == 2 ? "يومان" : d <= 10 ? d + " أيام" : d + " يوماً"; }
 
-    // التحقق من الحظر أولاً
-    if (isDeviceBlacklisted(context)) {
-        message = "تم حظر هذا الجهاز من قبل المطور.";
-        new AlertDialog.Builder(context).setTitle("تنبيه").setMessage(message).setPositiveButton("حسناً", null).show();
-        return;
+    public static void setupHeaderStatus(Activity a) {
+        TextView t = a.findViewById(R.id.tvActivationStatus);
+        if (t == null) return;
+        Status s = status(a);
+        t.setText(getShortStatus(a));
+        t.setTextColor(!s.allowed() ? 0xFFFFD9D6 : s.state != State.FOREVER && s.days <= 3 ? 0xFFFFF1B8 : 0xFFE3F0FE);
+        t.setOnClickListener(v -> showActivationDialog(a));
     }
 
-    // تجهيز الرسالة بناءً على الحالة
-    if (expiryDate == -1) {
-        message = "نوع الاشتراك: أبدي (مدى الحياة)\nشكراً لدعمكم وثقتكم بنا!";
-        actionButtonText = "تغيير الكود";
-    } else if (expiryDate > System.currentTimeMillis()) {
-        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date(expiryDate));
-        message = "اشتراكك ساري المفعول.\nتاريخ الانتهاء: " + date;
-        actionButtonText = "تمديد الاشتراك";
-    } else {
-        message = "لا يوجد اشتراك نشط حالياً أو انتهت الفترة التجريبية.";
-        actionButtonText = "تفعيل الآن";
-    }
+    public static void showActivationDialog(Context c) { c.startActivity(new Intent(c, ActivationActivity.class)); }
 
-    // --- بناء الواجهة المخصصة للنافذة ---
-    LinearLayout layout = new LinearLayout(context);
-    layout.setOrientation(LinearLayout.VERTICAL);
-    layout.setPadding(50, 40, 50, 40);
-    layout.setGravity(Gravity.CENTER); // توسيط المحتوى
+    // ---- أصالة النسخة ----
 
-    // 1. العنوان في الوسط
-    TextView tvTitle = new TextView(context);
-    tvTitle.setText("تفاصيل الاشتراك");
-    tvTitle.setTextSize(20);
-    tvTitle.setTextColor(Color.BLACK);
-    tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-
-    tvTitle.setGravity(Gravity.CENTER);
-    tvTitle.setPadding(0, 0, 0, 30);
-    layout.addView(tvTitle);
-
-    // 2. نص الرسالة في الوسط
-    TextView tvMessage = new TextView(context);
-    tvMessage.setText(message);
-    tvMessage.setTextSize(16);
-    tvMessage.setGravity(Gravity.CENTER);
-    tvMessage.setTextColor(Color.DKGRAY);
-    layout.addView(tvMessage);
-
-    // بناء الـ Dialog
-    new AlertDialog.Builder(context)
-            .setView(layout) // استخدام الواجهة الموسطة
-            .setPositiveButton(actionButtonText, (dialog, which) -> showActivationDialog(context))
-            .setNegativeButton("إغلاق", null)
-            .show();
-}
-
-
-    public static boolean isDeviceBlacklisted(Context context) {
-        String currentId = getDeviceId(context);
-        for (String id : BLACKLISTED_DEVICES) {
-            if (currentId.equalsIgnoreCase(id)) return true;
+    private static boolean genuine(Context c) {
+        if (BuildConfig.CERT.isEmpty()) return true;
+        if (genuine == null) {
+            try {
+                PackageManager pm = c.getPackageManager();
+                Signature[] s;
+                if (Build.VERSION.SDK_INT >= 28) {
+                    PackageInfo i = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                    s = i.signingInfo.getApkContentsSigners();
+                } else s = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+                StringBuilder h = new StringBuilder();
+                for (byte b : MessageDigest.getInstance("SHA-256").digest(s[0].toByteArray())) h.append(String.format(java.util.Locale.ROOT, "%02x", b));
+                genuine = s.length == 1 && BuildConfig.CERT.contentEquals(h);
+            } catch (Exception e) { genuine = false; }
         }
-        return false;
+        return genuine;
     }
 
-    public static boolean isUserAuthorized(Context context) {
-        if (isDeviceBlacklisted(context)) {
-            context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply();
-            return false;
+    // ---- الخادم ----
+
+    public static void watch(Runnable r) { watchers.add(r); }
+    public static void unwatch(Runnable r) { watchers.remove(r); }
+    private static void changed() { new Handler(Looper.getMainLooper()).post(() -> { for (Runnable r : new ArrayList<>(watchers)) r.run(); }); }
+
+    /** يحدّث التفعيل من الإنترنت في الخلفية. done يستلم نجاح الاتصال، وقد يكون null. */
+    public static void sync(Context context, boolean force, java.util.function.Consumer<Boolean> done) {
+        Context c = context.getApplicationContext();
+        SharedPreferences p = prefs(c);
+        long last = p.getLong("synced", 0), t = System.currentTimeMillis();
+        if (!Fire.configured() || !force && t >= last && t - last < SYNC_EVERY && status(c).state != State.NEED_ONLINE) {
+            if (done != null) done.accept(Fire.configured());
+            return;
         }
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        long expiryDate = prefs.getLong(KEY_EXPIRY_DATE, 0);
-        long currentTime = System.currentTimeMillis();
-        if (expiryDate == -1 || expiryDate > currentTime) return true;
-        long firstRun = prefs.getLong(KEY_FIRST_RUN, 0);
-        if (firstRun == 0) {
-            firstRun = currentTime;
-            prefs.edit().putLong(KEY_FIRST_RUN, firstRun).apply();
-            return true;
-        }
-        return currentTime <= (firstRun + (7L * 24 * 60 * 60 * 1000));
+        new Thread(() -> {
+            boolean ok;
+            try { pull(c); ok = true; } catch (Exception e) { ok = false; }
+            boolean result = ok;
+            changed();
+            if (done != null) new Handler(Looper.getMainLooper()).post(() -> done.accept(result));
+        }).start();
     }
 
-    public static boolean tryActivate(Context context, String inputCode) {
-        String deviceId = getDeviceId(context);
-        long currentTime = System.currentTimeMillis();
-        SharedPreferences.Editor editor = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit();
-        if (inputCode.equalsIgnoreCase(generateHash(deviceId + SALT_MONTH))) {
-            editor.putLong(KEY_EXPIRY_DATE, currentTime + (30L * 24 * 60 * 60 * 1000)).apply();
-            return true;
-        } else if (inputCode.equalsIgnoreCase(generateHash(deviceId + SALT_YEAR))) {
-            editor.putLong(KEY_EXPIRY_DATE, currentTime + (365L * 24 * 60 * 60 * 1000)).apply();
-            return true;
-        } else if (inputCode.equalsIgnoreCase(generateHash(deviceId + SALT_FOREVER))) {
-            editor.putLong(KEY_EXPIRY_DATE, -1).apply();
-            return true;
+    static void pull(Context c) throws Exception {
+        SharedPreferences p = prefs(c);
+        String device = device(c);
+        long[] time = new long[1];
+        JSONObject f = get("licenses/" + device, time);
+        SharedPreferences.Editor e = p.edit();
+        boolean licensed = LicenceCode.find(p.getString("code", null), device) != null;
+        if (f != null) {
+            LicenceCode now = LicenceCode.find(f.getJSONObject("code").getString("stringValue"), device), had = LicenceCode.find(p.getString("code", null), device);
+            if (now != null && (had == null || now.issued >= had.issued)) e.putString("code", now.text);
+            licensed |= now != null;
+            e.putBoolean("revoked", f.getJSONObject("revoked").getBoolean("booleanValue"));
+        } else e.remove("revoked");
+        if (!licensed && !p.getBoolean("trialSure", false)) {
+            JSONObject t = get("trials/" + device, time);
+            long start = p.getLong("trial", time[0]);
+            if (t != null) start = Math.min(start, java.time.Instant.parse(t.getJSONObject("at").getString("timestampValue")).toEpochMilli());
+            else create("trials/" + device);
+            e.putLong("trial", start).putBoolean("trialSure", true);
         }
-        return false;
+        // وقت الخادم يصحح أيضاً ساعة كانت متقدمة بالخطأ
+        e.putLong("seen", time[0]).putLong("synced", System.currentTimeMillis()).apply();
     }
 
-    public static void showActivationDialog(final Context context) {
-    String deviceId = getDeviceId(context);
-    
-    // إنشاء الحاوية الرئيسية
-    LinearLayout layout = new LinearLayout(context);
-    layout.setOrientation(LinearLayout.VERTICAL);
-    layout.setPadding(40, 40, 40, 20);
-    layout.setGravity(Gravity.CENTER_HORIZONTAL); // توسيط كل العناصر بداخلها
+    private static String root() { return "projects/" + Fire.projectId() + "/databases/(default)/documents"; }
 
-    // 1. عنوان مخصص بدلاً من setTitle (ليظهر في الوسط تماماً)
-    TextView tvTitle = new TextView(context);
-    tvTitle.setText("تفعيل البرنامج");
-    tvTitle.setTextSize(20);
-    tvTitle.setTextColor(Color.BLACK);
-    tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
- // عريض
-    tvTitle.setPadding(0, 0, 0, 40);
-    tvTitle.setGravity(Gravity.CENTER);
-    layout.addView(tvTitle);
+    private static HttpURLConnection open(String path) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(base + path + "?key=" + Fire.apiKey()).openConnection();
+        h.setConnectTimeout(15_000);
+        h.setReadTimeout(15_000);
+        h.setUseCaches(false);
+        return h;
+    }
 
-    // 2. نص توضيحي
-    TextView tvInstructions = new TextView(context);
-    tvInstructions.setText("اضغط على رقم المعرف أدناه لنسخه: وارساله لتفعيل");
-    tvInstructions.setTextSize(14);
-    tvInstructions.setGravity(Gravity.CENTER);
-    layout.addView(tvInstructions);
-
-    // 3. نص المعرف مع أيقونة النسخ (إيموجي)
-    TextView tvId = new TextView(context);
-    tvId.setText(deviceId + "  📋");
-    tvId.setTextSize(16);
-    tvId.setPadding(0, 20, 0, 30);
-    tvId.setTextColor(Color.parseColor("#157eed"));
-    tvId.setGravity(Gravity.CENTER);
-    
-    tvId.setOnClickListener(v -> {
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("ID", deviceId));
-        Toast.makeText(context, "تم نسخ المعرف بنجاح ✅", Toast.LENGTH_SHORT).show();
-    });
-    layout.addView(tvId);
-
-    // 4. خانة إدخال الكود
-    final EditText etCode = new EditText(context);
-    etCode.setHint("أدخل كود التفعيل هنا");
-    etCode.setGravity(Gravity.CENTER);
-    layout.addView(etCode);
-
-    new AlertDialog.Builder(context)
-            // قمنا بحذف setTitle من هنا
-            .setView(layout)
-            .setCancelable(true)
-            .setPositiveButton("تفعيل", (dialog, which) -> {
-                String input = etCode.getText().toString().trim();
-                if (tryActivate(context, input)) {
-                    Toast.makeText(context, "تم التفعيل بنجاح! 🎉", Toast.LENGTH_LONG).show();
-                } else {
-                    Toast.makeText(context, "الكود غير صحيح ❌", Toast.LENGTH_SHORT).show();
-                }
-            })
-            .setNegativeButton("واتساب", (dialog, which) -> {
-                String url = "https://wa.me/967738732700?text=أريد تفعيل التطبيق\nID: " + deviceId;
-                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            })
-            .setNeutralButton("إغلاق", null)
-            .show();
-}
-
-
-    private static String generateHash(String input) {
+    /** حقول الوثيقة، أو null إن لم توجد. */
+    private static JSONObject get(String doc, long[] time) throws Exception {
+        HttpURLConnection h = open(root() + "/" + doc);
         try {
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] array = md.digest(input.getBytes());
-            StringBuilder sb = new StringBuilder();
-            for (byte b : array) sb.append(Integer.toHexString((b & 0xFF) | 0x100).substring(1, 3));
-            return sb.toString().substring(0, 8).toUpperCase();
-        } catch (Exception e) { return null; }
+            int code = h.getResponseCode();
+            time[0] = h.getDate() > 0 ? h.getDate() : System.currentTimeMillis();
+            if (code == 404) return null;
+            if (code != 200) throw new IOException("HTTP " + code);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = h.getInputStream()) {
+                byte[] b = new byte[4096];
+                for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            }
+            return new JSONObject(out.toString("UTF-8")).getJSONObject("fields");
+        } finally { h.disconnect(); }
     }
 
-    public static void setupHeaderStatus(Activity activity) {
-        TextView tvStatus = activity.findViewById(R.id.tvActivationStatus);
-        if (tvStatus != null) {
-            String status = getShortStatus(activity);
-            tvStatus.setText(status);
-            if (status.contains("💎") || status.contains("📅")) {
-                tvStatus.setTextColor(Color.parseColor("#4CAF50"));
-            } else if (status.contains("🎁") || status.contains("⏳")) {
-                tvStatus.setTextColor(Color.parseColor("#FFEB3B"));
-            } else {
-                tvStatus.setTextColor(Color.parseColor("#FFCDD2"));
-            }
-            tvStatus.setOnClickListener(v -> showSubscriptionDetails(activity));
-        }
+    private static void create(String doc) throws Exception {
+        String name = root() + "/" + doc;
+        String body = "{\"writes\":[{\"update\":{\"name\":\"" + name + "\",\"fields\":{}},\"currentDocument\":{\"exists\":false},"
+                + "\"updateTransforms\":[{\"fieldPath\":\"at\",\"setToServerValue\":\"REQUEST_TIME\"}]}]}";
+        HttpURLConnection h = open(root() + ":commit");
+        try {
+            h.setRequestMethod("POST");
+            h.setRequestProperty("Content-Type", "application/json");
+            h.setDoOutput(true);
+            h.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+            int code = h.getResponseCode();
+            // 409: أنشأها طلب آخر من الجهاز نفسه قبل لحظة
+            if (code != 200 && code != 409) throw new IOException("HTTP " + code);
+        } finally { h.disconnect(); }
     }
 }

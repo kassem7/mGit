@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SkyManV2"
 include(":app")
+include(":owner")

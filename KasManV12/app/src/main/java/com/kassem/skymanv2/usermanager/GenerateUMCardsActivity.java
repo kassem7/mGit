@@ -1,6 +1,8 @@
 
 
 package com.kassem.skymanv2.usermanager;
+
+import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 import com.kassem.skymanv2.BackgroundDropdownHelper; 
@@ -113,7 +115,7 @@ protected void onCreate(Bundle savedInstanceState) {
     // 1.     
 
     if (tvHeaderTitle != null) {  
-        tvHeaderTitle.setText("إضافة عدة كرووت");  
+        tvHeaderTitle.setText("كروت يوزر منجر للطباعة");  
     }  
 
     if (btnBack != null) {  
@@ -123,7 +125,7 @@ protected void onCreate(Bundle savedInstanceState) {
     // 2. تحديث حالة التفعيل وإضافة ميزة الضغط للتفاصيل
     
     // إضافة سطر التفعيل المختصر هنا
-    ActivationUmManager.setupHeaderStatus(this);
+    ActivationManager.setupHeaderStatus(this);
         
         
 
@@ -314,10 +316,10 @@ sbCardsPerColumn.setOnSeekBarChangeListener(gridListener);
 
     btnGenerateCards.setOnClickListener(v -> {
     // 1. فحص هل المستخدم لا يزال في الفترة التجريبية أو قام بالتفعيل مسبقاً
-    if (ActivationUmManager.isUserAuthorized(this)) {
+    if (ActivationManager.isUserAuthorized(this)) {
         
         // --- كودك الأصلي (سيعمل فقط إذا كان المستخدم مخولاً) ---
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     != PackageManager.PERMISSION_GRANTED) {
                 ActivityCompat.requestPermissions(this,
@@ -331,7 +333,7 @@ sbCardsPerColumn.setOnSeekBarChangeListener(gridListener);
 
     } else {
         // 2. إذا انتهت الـ 7 أيام ولم يتم التفعيل، تظهر رسالة طلب الكود
-        ActivationUmManager.showActivationDialog(this);
+        ActivationManager.showActivationDialog(this);
     }
 });
 
@@ -339,7 +341,7 @@ sbCardsPerColumn.setOnSeekBarChangeListener(gridListener);
         if (Session.isDistributor()) btnGenerateCardsTest.setVisibility(View.GONE);
         //تجربة الطباعة
         btnGenerateCardsTest.setOnClickListener(v -> {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     != PackageManager.PERMISSION_GRANTED) {
                 ActivityCompat.requestPermissions(this,

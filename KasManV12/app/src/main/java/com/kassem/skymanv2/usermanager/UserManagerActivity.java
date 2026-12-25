@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+
+import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 
@@ -69,11 +71,11 @@ public class UserManagerActivity extends AppCompatActivity {
         btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
       //اظهار حالة التفعيل 
-          //ActivationUmManager.setupHeaderStatus(this);
+          //ActivationManager.setupHeaderStatus(this);
 
         if (tvHeaderTitle != null) tvHeaderTitle.setText("إدارة مستخدمي يوزر منجر");
         if (btnBack != null) btnBack.setOnClickListener(v -> finish());
-        ActivationUmManager.setupHeaderStatus(this);
+        ActivationManager.setupHeaderStatus(this);
 
         recyclerView = findViewById(R.id.recyclerViewUsers);
         searchBox = findViewById(R.id.searchBox);
@@ -136,10 +138,17 @@ public class UserManagerActivity extends AppCompatActivity {
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
 
-        btnAll.setOnClickListener(v -> { currentFilter = "all"; applyFilters(); });
-        btnUsed.setOnClickListener(v -> { currentFilter = "used"; applyFilters(); });
-        btnUnused.setOnClickListener(v -> { currentFilter = "unused"; applyFilters(); });
-        btnExpired.setOnClickListener(v -> { currentFilter = "expired"; applyFilters(); });
+        View[] filters = {btnAll, btnUsed, btnUnused, btnExpired};
+        String[] keys = {"all", "used", "unused", "expired"};
+        for (int i = 0; i < 4; i++) {
+            int at = i;
+            filters[i].setSelected(i == 0);
+            filters[i].setOnClickListener(v -> {
+                currentFilter = keys[at];
+                for (View f : filters) f.setSelected(f == v);
+                applyFilters();
+            });
+        }
     }
 
     // ... (الواردات والحقول تبقى كما هي) ...
@@ -785,8 +794,8 @@ private static String formatSecondsToReadable(long totalSeconds) {
 private void updateUserManagerUser(UserManagerUser user, String newName, String newPass, String newProfile, String newComment) {
     new Thread(() -> {
         try {
-            String cmd = rootPath + "/user/set .id=" + user.id + (isVersion7 ? " name=\"" : " username=\"") + newName + "\" comment=\"" + com.kassem.skymanv2.accounting.Um7.restore(newComment, user.comment) + "\"";
-            if (!newPass.isEmpty()) cmd += " password=\"" + newPass + "\"";
+            String cmd = rootPath + "/user/set .id=" + user.id + (isVersion7 ? " name=" : " username=") + com.kassem.skymanv2.ArchiveRouter.quote(newName) + " comment=" + com.kassem.skymanv2.ArchiveRouter.quote(com.kassem.skymanv2.accounting.Um7.restore(newComment, user.comment));
+            if (!newPass.isEmpty()) cmd += " password=" + com.kassem.skymanv2.ArchiveRouter.quote(newPass);
             connection.execute(cmd);
             if (!newProfile.equals(user.profile)) com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, null, newName, newProfile);
 

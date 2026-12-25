@@ -2,12 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
 
     <application
         android:name=".accounting.App"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="false"
         android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -16,14 +20,12 @@
 
         <activity android:name=".MainActivity" />
        <activity android:name=".usermanager.UMCardsActivity" />
-        <activity android:name=".ChangePasswordActivity" />
         <activity android:name=".SettingsActivity" />
         <activity android:name=".MikrotikLoginActivity" />
         <activity android:name=".HotspotUsersActivity" />
         <activity android:name=".SavedNetworksActivity" />
         <activity android:name=".ConnectedUsersActivity" />
         <activity android:name=".ToolsActivity" />
-        <activity android:name=".AddUserActivity" />
         <activity android:name=".DashboardActivity" />
         <activity android:name=".BackupFilesActivity" />
         <activity android:name=".HotspotCardsActivity" />
@@ -42,6 +44,8 @@
         <activity android:name=".accounting.AccountingActivity" />
         <activity android:name=".accounting.StatementActivity" />
         <activity android:name=".accounting.ClientActivity" />
+        <activity android:name=".accounting.ActivationActivity" />
+        <activity android:name=".accounting.LockActivity" android:excludeFromRecents="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

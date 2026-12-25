@@ -4,7 +4,7 @@
      xmlns:app="http://schemas.android.com/apk/res-auto"
      android:layout_height="match_parent"
      android:layout_width="match_parent"
-     android:background="#157eed"
+     android:background="#F2F5F9"
      android:orientation="vertical"
      android:layoutDirection="rtl">
 
@@ -26,15 +26,17 @@
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="24dp"
                  android:textSize="22sp"
-                 android:textColor="@android:color/white"
-                 android:text="خيارات إضافة الكروت"
+                 android:textColor="#17324D"
+                 android:text="تصميم الكروت وطباعتها"
                  android:textStyle="bold" />
 
             <Spinner
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="24dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:padding="12dp"
                  android:spinnerMode="dropdown"
                  android:id="@+id/spinnerProfiles">
@@ -45,14 +47,16 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="عدد الصفحات" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="ادخل عدد الصفحات المراد طبعها"
                  android:padding="12dp"
                  android:inputType="number"
@@ -61,7 +65,7 @@
             <TextView
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:textColor="#FFFFFF"
+                 android:textColor="#17324D"
                  android:layout_marginTop="10dp"
                  android:id="@+id/tvPerRowStatus"
                  android:text="عدد الكروت بالعرض: 4" />
@@ -76,7 +80,7 @@
             <TextView
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:textColor="#FFFFFF"
+                 android:textColor="#17324D"
                  android:layout_marginTop="10dp"
                  android:id="@+id/tvPerColumnStatus"
                  android:text="عدد الكروت بالطول: 14" />
@@ -91,16 +95,18 @@
             <TextView
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:textColor="#FFEB3B"
+                 android:textColor="#0B5FB8"
                  android:layout_marginTop="5dp"
                  android:id="@+id/tvTotalCardsStatus"
                  android:text=" إجمالي الكروت في الصفحة: 100"
                  android:textStyle="bold" />
 
             <EditText
+                 android:minHeight="48dp"
+                 android:padding="12dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="حرف قبل الرمز _ اختياري"
                  android:layout_marginTop="8dp"
                  android:inputType="text"
@@ -110,14 +116,16 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="طول الرمز" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="طول الرمز"
                  android:padding="12dp"
                  android:inputType="number"
@@ -127,7 +135,7 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="خيارات كلمة المرور" />
 
             <RadioGroup
@@ -140,35 +148,37 @@
                 <RadioButton
                      android:layout_height="wrap_content"
                      android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
+                     android:textColor="#17324D"
                      android:checked="true"
                      android:id="@+id/rbNoPassword"
-                     android:text="بدون كلمة سر" />
+                     android:text="بدون" />
 
                 <RadioButton
                      android:layout_height="wrap_content"
                      android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
+                     android:textColor="#17324D"
                      android:layout_marginStart="16dp"
                      android:id="@+id/rbRandomPassword"
-                     android:text="كلمة سر عشوائية" />
+                     android:text="عشوائية" />
 
                 <RadioButton
                      android:layout_height="wrap_content"
                      android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
+                     android:textColor="#17324D"
                      android:layout_marginStart="16dp"
                      android:id="@+id/rbSamePassword"
-                     android:text="كلمة سر مشابهة" />
+                     android:text="مثل الاسم" />
 
             </RadioGroup>
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
                  android:visibility="gone"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="طول كلمة المرور"
                  android:padding="12dp"
                  android:inputType="number"
@@ -178,7 +188,7 @@
     android:layout_height="wrap_content"
     android:layout_width="wrap_content"
     android:layout_marginBottom="8dp"
-    android:textColor="@android:color/white"
+    android:textColor="#17324D"
     android:text="اختر خلفية الكرت" />
 
 <com.google.android.material.textfield.TextInputLayout
@@ -210,7 +220,7 @@
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_margin="10dp"
-                 android:textColor="#FFFFFF"
+                 android:textColor="#17324D"
                  android:checked="false"
                  android:id="@+id/cbOnlyUserSymbol"
                  android:text="قالب جاهز (طباعة الرمز على القالب فقط)" />
@@ -226,8 +236,8 @@
                      android:layout_width="0dp"
                      android:layout_marginEnd="4dp"
                      android:textSize="12sp"
-                     android:backgroundTint="#4CAF50"
-                     android:textColor="@android:color/white"
+                     android:background="@drawable/btn_arc_tint"
+                     android:textColor="#0B5FB8"
                      android:layout_weight="1"
                      android:id="@+id/btnUploadCustomTemplate"
                      android:text="إضافة قالب" />
@@ -236,8 +246,8 @@
                      android:layout_height="wrap_content"
                      android:layout_width="0dp"
                      android:textSize="12sp"
-                     android:backgroundTint="#F44336"
-                     android:textColor="@android:color/white"
+                     android:background="@drawable/btn_arc_red"
+                     android:textColor="#C62828"
                      android:layout_marginStart="4dp"
                      android:layout_weight="1"
                      android:id="@+id/btnDeleteCustomTemplate"
@@ -250,7 +260,7 @@
                  android:layout_width="match_parent"
                  android:layout_marginBottom="24dp"
                  android:layout_marginEnd="8dp"
-                 app:cardElevation="8dp"
+                 app:cardElevation="0dp"
                  android:layout_marginStart="8dp"
                  app:cardCornerRadius="12dp">
 
@@ -267,7 +277,7 @@
             <TextView
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:textColor="#FFFFFF"
+                 android:textColor="#17324D"
                  android:layout_marginTop="10dp"
                  android:text="تعديل حجم الخط:" />
 
@@ -281,7 +291,7 @@
             <TextView
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:textColor="#FFFFFF"
+                 android:textColor="#17324D"
                  android:layout_marginTop="10dp"
                  android:text="تحريك الرمز يمين او يسار" />
 
@@ -295,7 +305,7 @@
             <TextView
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:textColor="#FFFFFF"
+                 android:textColor="#17324D"
                  android:layout_marginTop="10dp"
                  android:text="فوق او تحت" />
 
@@ -310,14 +320,16 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="الصلاحية بالأيام" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="أدخل عدد الأيام"
                  android:padding="12dp"
                  android:inputType="number"
@@ -327,14 +339,16 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="حجم البيانات (GB)" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="أدخل الحجم بالجيجا"
                  android:padding="12dp"
                  android:inputType="numberDecimal"
@@ -344,14 +358,16 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="اسم الشبكة (اختياري)" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="مثال: سكاي نت يظهر على البطاقه"
                  android:padding="12dp"
                  android:inputType="text"
@@ -361,15 +377,17 @@
                  android:layout_height="wrap_content"
                  android:layout_width="wrap_content"
                  android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
+                 android:textColor="#17324D"
                  android:text="السعر (اختياري)" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="16dp"
                  android:gravity="top"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint=" السعر يظهر على البطاقه عند الطباعه مثال  ٣٠٠٠ ريال"
                  android:padding="12dp"
                  android:minLines="2"
@@ -377,10 +395,12 @@
                  android:id="@+id/etComment" />
 
             <EditText
+                 android:layout_marginTop="6dp"
+                 android:minHeight="48dp"
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
                  android:layout_marginBottom="24dp"
-                 android:background="@drawable/search_box_bg"
+                 android:background="@drawable/bg_edit_white"
                  android:hint="تعليق داخلي للميكروتك"
                  android:padding="12dp"
                  android:inputType="text"
@@ -389,16 +409,17 @@
             <Button
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:backgroundTint="#0A2"
-                 android:textColor="@android:color/white"
+                 android:background="@drawable/btn_arc_blue"
+                 android:textColor="#FFFFFF"
                  android:id="@+id/btnGenerateCards"
                  android:text="إنشاء الكروت وطباعتها" />
 
             <Button
                  android:layout_height="wrap_content"
                  android:layout_width="match_parent"
-                 android:backgroundTint="#877d35"
-                 android:textColor="@android:color/white"
+                 android:layout_marginTop="10dp"
+                 android:background="@drawable/btn_arc_tint"
+                 android:textColor="#0B5FB8"
                  android:id="@+id/btnGenerateCardsTest"
                  android:text="تجربة الطباعة خارج الميكروتك" />
 

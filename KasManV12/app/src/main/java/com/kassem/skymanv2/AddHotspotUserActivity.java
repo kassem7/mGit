@@ -176,13 +176,13 @@ public class AddHotspotUserActivity extends AppCompatActivity {
                 }
 
                 StringBuilder command = new StringBuilder("/ip/hotspot/user/add");
-                command.append(" name=").append(name);
+                command.append(" name=").append(ArchiveRouter.quote(name));
                 
                 if (!TextUtils.isEmpty(pass)) {
-                    command.append(" password=").append(pass);
+                    command.append(" password=").append(ArchiveRouter.quote(pass));
                 }
                 
-                command.append(" profile=").append(profile);
+                command.append(" profile=").append(ArchiveRouter.quote(profile));
                 if (limitBytes > 0) {
                     command.append(" limit-bytes-total=").append(limitBytes);
                 }
@@ -190,7 +190,7 @@ public class AddHotspotUserActivity extends AppCompatActivity {
                     command.append(" limit-uptime=").append(limitUptime);
                 }
                 if (!TextUtils.isEmpty(comment)) {
-                    command.append(" comment=\"").append(comment.replace("\"", "")).append("\"");
+                    command.append(" comment=").append(ArchiveRouter.quote(comment));
                 }
 
                 connected = true;

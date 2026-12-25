@@ -29,9 +29,9 @@ public class DashboardActivity extends AppCompatActivity {
     private ApiConnection connection;
 
     // استبدال Buttons بـ LinearLayouts
-    private LinearLayout btnShowHotspotUsers, btnLogout, btnBackup, btnShowBackups, btnShowUsermanager, btnShowConnectedUsers, btnAddMainCards;
+    private LinearLayout btnShowHotspotUsers, btnBackup, btnShowBackups, btnShowUsermanager, btnShowConnectedUsers, btnAddMainCards;
     private ImageView btnBack;
-    private TextView tvHeaderTitle, tvStatusConnected;
+    private TextView tvHeaderTitle;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,10 +41,8 @@ public class DashboardActivity extends AppCompatActivity {
         // ربط عناصر الواجهة
         btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
-        tvStatusConnected = findViewById(R.id.tvStatusConnected);
 
         btnShowHotspotUsers = findViewById(R.id.btnShowHotspotUsers);
-        btnLogout = findViewById(R.id.btnLogout);
         btnBackup = findViewById(R.id.btnBackup);
         btnShowBackups = findViewById(R.id.btnShowBackups);
         btnShowConnectedUsers = findViewById(R.id.btnShowConnectedUsers);
@@ -54,7 +52,7 @@ public class DashboardActivity extends AppCompatActivity {
 
         // عنوان الهيدر
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText("لوحة التحكم");
+            tvHeaderTitle.setText(getIntent().hasExtra("name") ? getIntent().getStringExtra("name") : "لوحة التحكم");
         }
 
         // زر الرجوع
@@ -83,7 +81,7 @@ public class DashboardActivity extends AppCompatActivity {
         }
 
         // الاتصال بالميكروتك
-        connectToMikrotik(ip, username, password, port);
+        findViewById(R.id.routerCard).setOnClickListener(v -> refresh());
 
         // زر عرض مستخدمي الهوتسبوت
         if (btnShowHotspotUsers != null) {
@@ -136,10 +134,6 @@ public class DashboardActivity extends AppCompatActivity {
             });
         }
 
-        // زر تسجيل الخروج
-        if (btnLogout != null) {
-            btnLogout.setOnClickListener(v -> logout());
-        }
     }
 
     /** دالة مساعدة لإضافة بيانات الاتصال لكل Intent **/
@@ -150,31 +144,17 @@ public class DashboardActivity extends AppCompatActivity {
         intent.putExtra("port", port);
     }
 
-    /** الاتصال بالميكروتك **/
-    private void connectToMikrotik(String ip, String username, String password, String port) {
-        new Thread(() -> {
-            try {
-                int portNumber = TextUtils.isEmpty(port) ? 8728 : Integer.parseInt(port);
-                connection = ApiConnection.connect(RouterSockets.get(), ip, portNumber, 10000);
-                connection.login(username, password);
+    @Override protected void onResume() {
+        super.onResume();
+        if (!TextUtils.isEmpty(ip)) refresh();
+    }
 
-                runOnUiThread(() -> {
-                    Toast.makeText(DashboardActivity.this, "تم الاتصال بالميكروتك بنجاح ✅", Toast.LENGTH_SHORT).show();
-                    if (tvStatusConnected != null) {
-                        tvStatusConnected.setVisibility(TextView.VISIBLE);
-                    }
-                });
-
-            } catch (MikrotikApiException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(DashboardActivity.this, "فشل الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show()
-                );
-            } catch (Exception e) {
-                runOnUiThread(() ->
-                        Toast.makeText(DashboardActivity.this, "خطأ أثناء الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show()
-                );
-            }
-        }).start();
+    private void refresh() {
+        TextView online = findViewById(R.id.routerOnline), info = findViewById(R.id.routerInfo);
+        Routers.pulse(this, ip, port, username, password, p -> {
+            online.setText(p.error == null ? String.valueOf(p.online) : "غير متصل");
+            info.setText(p.error == null ? p.line() + "\n" + p.board + "، RouterOS " + p.version : p.error + "\nاضغط للمحاولة مرة أخرى");
+        });
     }
 
     /** نافذة إنشاء النسخة الاحتياطية **/
@@ -209,7 +189,7 @@ public class DashboardActivity extends AppCompatActivity {
                     connection.login(username, password);
                 }
 
-                String command = "/system/backup/save name=" + name;
+                String command = "/system/backup/save name=" + ArchiveRouter.quote(name);
                 connection.execute(command);
 
                 runOnUiThread(() ->
@@ -222,20 +202,6 @@ public class DashboardActivity extends AppCompatActivity {
                 );
             }
         }).start();
-    }
-
-    /** تسجيل الخروج **/
-    private void logout() {
-        try {
-            if (connection != null && connection.isConnected()) {
-                connection.close();
-            }
-        } catch (Exception ignored) {}
-
-        Intent intent = new Intent(DashboardActivity.this, SavedNetworksActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
-        finish();
     }
 
     @Override

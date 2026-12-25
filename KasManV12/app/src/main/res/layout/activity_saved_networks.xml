@@ -1,25 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     android:layout_height="match_parent"
-     android:layout_width="match_parent"
-     android:background="#157eed"
-     android:orientation="vertical">
-
-    <include
-         layout="@layout/header_simple" />
-
-    <Button
-         android:layout_height="wrap_content"
-         android:layout_width="match_parent"
-         android:layout_margin="8dp"
-         android:id="@+id/btnAddNetwork"
-         android:text="إضافة شبكة جديدة" />
-
-    <androidx.recyclerview.widget.RecyclerView
-         android:layout_height="match_parent"
-         android:layout_width="match_parent"
-         android:padding="8dp"
-         android:id="@+id/recyclerViewNetworks" />
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="لا توجد شبكات بعد. أضف راوترك لتديره من هنا." android:textSize="16sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:id="@+id/tvEmpty" android:visibility="gone" android:padding="16dp"/>
+<androidx.recyclerview.widget.RecyclerView android:layout_width="match_parent" android:layout_height="0dp" android:id="@+id/recyclerViewNetworks" android:layout_weight="1" android:clipToPadding="false"/>
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnAddNetwork" android:text="إضافة شبكة" android:background="@drawable/btn_arc_blue" android:textColor="#FFFFFF" android:layout_marginTop="8dp"/>
+</LinearLayout>
 </LinearLayout>

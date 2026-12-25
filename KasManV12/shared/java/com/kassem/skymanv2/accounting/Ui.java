@@ -22,15 +22,15 @@ import java.util.Date;
 import java.util.Locale;
 
 /** عناصر واجهة مشتركة لشاشات المحاسبة. */
-final class Ui {
+public final class Ui {
     private Ui() {}
 
-    static final int BLUE = 0xFF157EED, GREEN = 0xFF1B8A3E, RED = 0xFFC62828, GREY = 0xFF5F6B7A, ORANGE = 0xFFB65C00, BG = 0xFFF2F5F9;
+    public static final int BLUE = 0xFF157EED, GREEN = 0xFF1B8A3E, RED = 0xFFC62828, GREY = 0xFF5F6B7A, ORANGE = 0xFFB65C00, BG = 0xFFF2F5F9, INK = 0xFF17324D, TINT = 0xFFE3F0FE, LINK = 0xFF0B5FB8;
 
-    static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
+    public static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     /** شاشة بعنوان أزرق ومحتوى قابل للتمرير. */
-    static LinearLayout screen(Activity a, String title) {
+    public static LinearLayout screen(Activity a, String title) {
         LinearLayout root = column(a);
         root.setBackgroundColor(BG);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -49,13 +49,13 @@ final class Ui {
         return body;
     }
 
-    static LinearLayout column(Context c) {
+    public static LinearLayout column(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         return l;
     }
 
-    static LinearLayout row(Context c, View... views) {
+    public static LinearLayout row(Context c, View... views) {
         LinearLayout l = new LinearLayout(c);
         for (View v : views) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
@@ -65,7 +65,7 @@ final class Ui {
         return l;
     }
 
-    static TextView text(Context c, String s, int sp, int color, boolean bold) {
+    public static TextView text(Context c, String s, int sp, int color, boolean bold) {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(sp);
@@ -75,11 +75,11 @@ final class Ui {
         return t;
     }
 
-    static LinearLayout card(Context c) {
+    public static LinearLayout card(Context c) {
         LinearLayout l = column(c);
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.WHITE);
-        g.setCornerRadius(dp(c, 10));
+        g.setCornerRadius(dp(c, 16));
         l.setBackground(g);
         l.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
@@ -88,30 +88,39 @@ final class Ui {
         return l;
     }
 
-    static LinearLayout stat(Context c, String label, String value, int color) {
+    public static LinearLayout stat(Context c, String label, String value, int color) {
         LinearLayout l = card(c);
         l.addView(text(c, label, 13, GREY, false));
         l.addView(text(c, value, 18, color, true));
         return l;
     }
 
-    static Button button(Context c, String s, int color, View.OnClickListener l) {
+    public static Button button(Context c, String s, int color, View.OnClickListener l) {
         Button b = new Button(c);
         b.setText(s);
         b.setTextColor(Color.WHITE);
         b.setAllCaps(false);
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
-        g.setCornerRadius(dp(c, 10));
+        g.setCornerRadius(dp(c, 12));
         b.setBackground(g);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.setMargins(0, dp(c, 4), 0, dp(c, 4));
         b.setLayoutParams(p);
+        b.setMinHeight(dp(c, 48));
+        b.setStateListAnimator(null);
         b.setOnClickListener(l);
         return b;
     }
 
-    static EditText field(ViewGroup parent, String label, String value, int type) {
+    /** زر ثانوي هادئ. */
+    public static Button soft(Context c, String s, View.OnClickListener l) {
+        Button b = button(c, s, TINT, l);
+        b.setTextColor(LINK);
+        return b;
+    }
+
+    public static EditText field(ViewGroup parent, String label, String value, int type) {
         Context c = parent.getContext();
         TextView t = text(c, label, 13, GREY, false);
         t.setPadding(0, dp(c, 8), 0, 0);
@@ -120,23 +129,29 @@ final class Ui {
         e.setInputType(type);
         e.setText(value);
         e.setContentDescription(label);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(BG);
+        g.setStroke(dp(c, 1), 0xFFD5DEE8);
+        g.setCornerRadius(dp(c, 12));
+        e.setBackground(g);
+        e.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
         parent.addView(e, new LinearLayout.LayoutParams(-1, -2));
         return e;
     }
 
-    static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
-    static final int NUMBER = InputType.TYPE_CLASS_NUMBER;
-    static final int PASSWORD = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+    public static final int TEXT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+    public static final int NUMBER = InputType.TYPE_CLASS_NUMBER;
+    public static final int PASSWORD = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
 
-    static String val(EditText e) { return e.getText().toString().trim(); }
+    public static String val(EditText e) { return e.getText().toString().trim(); }
 
     /** رقم موجب من الحقل، أو -1 إن كان فارغاً أو غير صالح. */
-    static long num(EditText e) { try { return Long.parseLong(val(e)); } catch (Exception x) { return -1; } }
+    public static long num(EditText e) { try { return Long.parseLong(val(e)); } catch (Exception x) { return -1; } }
 
-    interface Save { boolean run(); }
+    public interface Save { boolean run(); }
 
     /** نافذة نموذج لا تُغلق إلا إذا كانت البيانات صحيحة. */
-    static AlertDialog form(Activity a, String title, LinearLayout content, String ok, Save save) {
+    public static AlertDialog form(Activity a, String title, LinearLayout content, String ok, Save save) {
         content.setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 8));
         content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         ScrollView s = new ScrollView(a);
@@ -148,18 +163,18 @@ final class Ui {
         return d;
     }
 
-    static void confirm(Activity a, String title, String msg, String ok, Runnable r) {
+    public static void confirm(Activity a, String title, String msg, String ok, Runnable r) {
         new AlertDialog.Builder(a).setTitle(title).setMessage(msg)
                 .setPositiveButton(ok, (d, w) -> r.run()).setNegativeButton("إلغاء", null).show();
     }
 
-    static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_LONG).show(); }
+    public static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_LONG).show(); }
 
-    static String date(long at) { return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(at)); }
+    public static String date(long at) { return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(at)); }
 
-    static int balanceColor(long b) { return b < 0 ? RED : b > 0 ? GREEN : GREY; }
+    public static int balanceColor(long b) { return b < 0 ? RED : b > 0 ? GREEN : GREY; }
 
-    static void share(Activity a, String text) {
+    public static void share(Activity a, String text) {
         a.startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND)
                 .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "مشاركة"));
     }

@@ -23,7 +23,7 @@ public class AccountLoginActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (Session.on()) { open(); return; }
-        LinearLayout body = Ui.screen(this, "دخول " + title());
+        LinearLayout body = Ui.screen(this, Session.appRole.equals(Ledger.MANAGER) ? "دخول المحاسبة" : "دخول " + title());
         if (Session.signedIn()) {
             body.addView(Ui.text(this, "جاري الدخول...", 16, Ui.GREY, false));
             Session.load(err -> { if (err == null) open(); else form(body, err); });
@@ -39,7 +39,11 @@ public class AccountLoginActivity extends AppCompatActivity {
         login = Ui.button(this, "دخول", Ui.GREEN, v -> signIn(Ui.val(user), pass.getText().toString()));
         c.addView(login);
         body.addView(c);
-        if (Session.appRole.equals(Ledger.MANAGER)) body.addView(Ui.button(this, "إعداد النظام لأول مرة (المدير)", Ui.GREY, v -> setup()));
+        if (Session.appRole.equals(Ledger.MANAGER)) {
+            // دخول ناقص يترك العمليات بلا تسجيل دون أن ينتبه المدير، فنخرجه بوضوح
+            body.addView(Ui.soft(this, "متابعة بدون محاسبة", v -> { Fire.auth().signOut(); open(); }));
+            body.addView(Ui.soft(this, "إعداد المحاسبة لأول مرة", v -> setup()));
+        }
     }
 
     private static String title() {
@@ -120,7 +124,8 @@ public class AccountLoginActivity extends AppCompatActivity {
     static Map<String, Object> one(String k, Object v) { Map<String, Object> m = new HashMap<>(); m.put(k, v); return m; }
 
     private void open() {
-        startActivity(new Intent(this, Session.isClient() ? ClientActivity.class : MainActivity.class));
+        startActivity(new Intent(this, Session.isClient() ? ClientActivity.class : MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
 }

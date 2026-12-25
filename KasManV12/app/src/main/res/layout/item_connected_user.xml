@@ -5,9 +5,10 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:padding="12dp"
-    android:layout_margin="4dp"
+    android:layout_marginBottom="10dp"
+    android:layoutDirection="rtl"
     android:gravity="center_vertical"
-    android:background="@drawable/item_bg">
+    android:background="@drawable/bg_arc_white">
 
     <CheckBox
         android:id="@+id/checkboxSelectConnected"
@@ -18,8 +19,8 @@
         android:focusableInTouchMode="false" />
 
     <ImageView
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
         android:src="@drawable/ic_status_active"
         android:contentDescription="حالة الاتصال" />
 
@@ -38,7 +39,7 @@
             android:text="User Name"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="#000" />
+            android:textColor="#17324D" />
 
         <TextView
             android:id="@+id/tvConnectedUserIp"
@@ -46,7 +47,7 @@
             android:layout_height="wrap_content"
             android:text="IP Address: 192.168.88.254"
             android:textSize="14sp"
-            android:textColor="#555" />
+            android:textColor="#5F6B7A" />
             
         <TextView
             android:id="@+id/tvConnectedUserUptime"
@@ -54,7 +55,7 @@
             android:layout_height="wrap_content"
             android:text="Uptime: 0d 0h 10m 25s"
             android:textSize="14sp"
-            android:textColor="#555" />
+            android:textColor="#5F6B7A" />
         
        <TextView
     android:id="@+id/tvMacAddress"
@@ -62,7 +63,7 @@
     android:layout_height="wrap_content"
     android:text="MAC: 00:00:00:00:00:00"
     android:textSize="12sp"
-    android:textColor="#777"
+    android:textColor="#5F6B7A"
     android:layout_marginTop="2dp" />
 
 

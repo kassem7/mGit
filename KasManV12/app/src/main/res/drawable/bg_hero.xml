@@ -1,0 +1,1 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FFFFFF"><item><shape><gradient android:startColor="#0B5FB8" android:endColor="#157EED" android:angle="0"/><corners android:radius="20dp"/></shape></item></ripple>

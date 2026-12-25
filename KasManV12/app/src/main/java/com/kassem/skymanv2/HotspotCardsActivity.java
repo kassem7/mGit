@@ -37,7 +37,7 @@ public class HotspotCardsActivity extends AppCompatActivity {
 
         // إعداد الهيدر
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText("اضافة كروت هوتسبوت");
+            tvHeaderTitle.setText("كروت هوتسبوت");
         }
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());

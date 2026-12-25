@@ -133,7 +133,7 @@ public class ToolsActivity extends AppCompatActivity {
     /** الشبكات المحفوظة بضغطة واحدة، أو إدخال عنوان آخر. */
     private void pick(Use use) {
         Map<String, Router> saved = new TreeMap<>();
-        for (Map.Entry<String, ?> e : getSharedPreferences("MikrotikNetworks", MODE_PRIVATE).getAll().entrySet()) {
+        for (Map.Entry<String, ?> e : com.kassem.licence.Vault.prefs(this, "MikrotikNetworks").getAll().entrySet()) {
             try {
                 JSONObject o = new JSONObject(String.valueOf(e.getValue()));
                 saved.put(e.getKey(), new Router(o.getString("ip"), o.getString("username"), o.getString("password"), o.optString("port", "8728")));
@@ -173,7 +173,7 @@ public class ToolsActivity extends AppCompatActivity {
     }
 
     private LinearLayout form(BottomSheetDialog d, Use use) {
-        SharedPreferences last = getSharedPreferences("MikrotikArchivePrefs", MODE_PRIVATE);
+        SharedPreferences last = com.kassem.licence.Vault.prefs(this, "MikrotikArchivePrefs");
         LinearLayout f = new LinearLayout(this);
         f.setOrientation(LinearLayout.VERTICAL);
         EditText ip = field(f, "عنوان الراوتر (IP)", last.getString("last_ip", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);

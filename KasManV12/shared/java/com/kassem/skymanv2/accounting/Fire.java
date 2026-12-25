@@ -17,10 +17,10 @@ import java.io.InputStream;
 public final class Fire {
     private Fire() {}
 
-    static final String MAIL = "@kasman.local";
+    public static final String MAIL = "@kasman.local";
     private static FirebaseOptions options;
 
-    static void init(Context c) {
+    public static void init(Context c) {
         try (InputStream in = c.getAssets().open("google-services.json")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[4096];
@@ -49,22 +49,22 @@ public final class Fire {
     }
 
     public static boolean configured() { return options != null; }
-    static String projectId() { return options.getProjectId(); }
-    static String apiKey() { return options.getApiKey(); }
-    static FirebaseAuth auth() { return FirebaseAuth.getInstance(); }
-    static FirebaseFirestore db() { return FirebaseFirestore.getInstance(); }
+    public static String projectId() { return options.getProjectId(); }
+    public static String apiKey() { return options.getApiKey(); }
+    public static FirebaseAuth auth() { return FirebaseAuth.getInstance(); }
+    public static FirebaseFirestore db() { return FirebaseFirestore.getInstance(); }
 
     /** نسخة ثانية ينشئ بها المدير حسابات غيره دون أن يخرج من حسابه. */
-    static FirebaseAuth creator(Context c) {
+    public static FirebaseAuth creator(Context c) {
         FirebaseApp app;
         try { app = FirebaseApp.getInstance("creator"); }
         catch (IllegalStateException e) { app = FirebaseApp.initializeApp(c.getApplicationContext(), options, "creator"); }
         return FirebaseAuth.getInstance(app);
     }
 
-    static String mail(String username) { return username.trim().toLowerCase(java.util.Locale.US) + MAIL; }
-    static boolean validUsername(String u) { return u.matches("[A-Za-z0-9._-]{3,30}"); }
+    public static String mail(String username) { return username.trim().toLowerCase(java.util.Locale.US) + MAIL; }
+    public static boolean validUsername(String u) { return u.matches("[A-Za-z0-9._-]{3,30}"); }
     /** أسماء الكروت تدخل في أوامر الراوتر، لذلك نحصرها في أحرف آمنة. */
-    static boolean validCard(String c) { return c.matches("[A-Za-z0-9._@-]{1,64}"); }
-    static boolean validProfile(String p) { return !p.matches(".*[\"\\\\$;\\[\\]{}\\r\\n].*"); }
+    public static boolean validCard(String c) { return c.matches("[A-Za-z0-9._@-]{1,64}"); }
+    public static boolean validProfile(String p) { return !p.matches(".*[\"\\\\$;\\[\\]{}\\r\\n].*"); }
 }

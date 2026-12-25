@@ -34,6 +34,8 @@ public final class Session {
     static boolean isClient() { return on() && me.role.equals(Ledger.CLIENT); }
     static boolean signedIn() { return Fire.configured() && Fire.auth().getCurrentUser() != null; }
 
+    public static boolean needsLogin() { return Fire.configured() && !on() && (signedIn() || !appRole.equals(Ledger.MANAGER)); }
+
     static void load(Done done) {
         FirebaseUser u = Fire.auth().getCurrentUser();
         if (u == null) { done.run("سجّل الدخول أولاً"); return; }

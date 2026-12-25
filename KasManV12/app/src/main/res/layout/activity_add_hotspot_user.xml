@@ -1,140 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     android:layout_height="match_parent"
-     android:layout_width="match_parent"
-     android:background="#157eed"
-     android:orientation="vertical"
-     android:layoutDirection="rtl">
-
-    <include
-         layout="@layout/header_simple" />
-
-    <ScrollView
-         android:layout_height="match_parent"
-         android:layout_width="match_parent">
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:padding="16dp"
-             android:orientation="vertical">
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:layout_marginBottom="16dp"
-                 android:textSize="18sp"
-                 android:textColor="@android:color/white"
-                 android:text="إضافة مستخدم هوتسبوت جديد"
-                 android:textStyle="bold" />
-
-            <EditText
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:layout_marginBottom="12dp"
-                 android:background="@android:drawable/edit_text"
-                 android:hint="اسم المستخدم"
-                 android:inputType="text"
-                 android:id="@+id/etNewUserName" />
-
-            <EditText
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:layout_marginBottom="12dp"
-                android:background="@android:drawable/edit_text"
-                 android:hint="كلمة المرور"
-                 android:inputType="textPassword"
-                 android:id="@+id/etNewUserPassword" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
-                 android:text="اختيار البروفايل " />
-
-            <Spinner
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:layout_marginBottom="12dp"
-                 android:id="@+id/spNewUserProfile">
-
-            </Spinner>
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
-                 android:text="مدة الصلاحية بالأيام (اختياري)" />
-
-            <EditText
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:layout_marginBottom="12dp"
-                android:background="@android:drawable/edit_text"
-                 android:hint="أدخل عدد الأيام (مثال: 30)"
-                 android:inputType="number"
-                 android:id="@+id/etNewUserDays" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
-                 android:text="حد الباقة (الحجم)" />
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:layout_marginBottom="12dp"
-                 android:orientation="horizontal">
-
-                <EditText
-                     android:layout_height="wrap_content"
-                     android:layout_width="0dp"
-                    android:background="@android:drawable/edit_text"
-                     android:hint="أدخل الحجم (مثال: 10)"
-                     android:layout_weight="1"
-                     android:inputType="numberDecimal"
-                     android:id="@+id/etNewUserLimit" />
-
-                <Spinner
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:id="@+id/spNewUserUnit">
-
-                </Spinner>
-
-            </LinearLayout>
-
-
-           <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:layout_marginBottom="4dp"
-                 android:textColor="@android:color/white"
-                 android:text="ادخل التعليق" />
-            <EditText
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:layout_marginBottom="24dp"
-                 android:gravity="top"
-                 android:hint="التعليق (اختياري)"
-                 android:minLines="3"
-                 android:inputType="textMultiLine"
-                android:background="@android:drawable/edit_text"
-                 android:id="@+id/etNewUserComment" />
-
-            <Button
-                 android:layout_height="wrap_content"
-                 android:layout_width="match_parent"
-                 android:id="@+id/btnAddNewUser"
-                 android:text="إضافة المستخدم" />
-
-        </LinearLayout>
-
-    </ScrollView>
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_arc_white" android:padding="16dp" android:orientation="vertical" android:layout_marginBottom="12dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="اسم الكرت" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etNewUserName" android:hint="" android:inputType="textNoSuggestions" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كلمة المرور" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etNewUserPassword" android:hint="اتركها فارغة إن لم تلزم" android:inputType="textVisiblePassword" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="البروفايل" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<Spinner android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/spNewUserProfile" android:background="@drawable/bg_field" android:paddingVertical="6dp" android:minHeight="48dp" android:spinnerMode="dropdown"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="الصلاحية بالأيام" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etNewUserDays" android:hint="مثال: 30" android:inputType="number" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="حجم الباقة" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+<EditText android:layout_width="0dp" android:layout_height="wrap_content" android:id="@+id/etNewUserLimit" android:hint="مثال: 10" android:inputType="numberDecimal" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:layout_weight="1"/>
+<Spinner android:layout_width="100dp" android:layout_height="wrap_content" android:id="@+id/spNewUserUnit" android:background="@drawable/bg_field" android:minHeight="48dp" android:layout_marginStart="8dp"/>
+</LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ملاحظة" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etNewUserComment" android:hint="اختياري" android:inputType="textMultiLine" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart"/>
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnAddNewUser" android:text="إضافة الكرت" android:background="@drawable/btn_arc_blue" android:textColor="#FFFFFF" android:layout_marginTop="18dp"/>
+</LinearLayout>
+</LinearLayout>
+</ScrollView>
 </LinearLayout>

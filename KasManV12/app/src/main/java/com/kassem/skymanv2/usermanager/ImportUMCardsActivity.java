@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+
+import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 
@@ -44,7 +46,7 @@ public class ImportUMCardsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_usermanager); 
+        setContentView(R.layout.activity_import_um_cards); 
 
         // استلام بيانات الاتصال من الشاشة السابقة
         mikrotikIp = getIntent().getStringExtra("ip");
@@ -71,7 +73,7 @@ btnBack = findViewById(R.id.btnBack);
         // --- إضافة حالة التفعيل (الكود الجديد) ---
         
     // إضافة سطر التفعيل المختصر هنا
-    ActivationUmManager.setupHeaderStatus(this);
+    ActivationManager.setupHeaderStatus(this);
     
         // إعداد القائمة العارضة للكروت
         recyclerPreview.setLayoutManager(new LinearLayoutManager(this));

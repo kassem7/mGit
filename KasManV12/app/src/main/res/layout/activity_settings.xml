@@ -1,77 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     android:layout_height="match_parent"
-     android:layout_width="match_parent"
-     android:background="#157eed"
-     android:orientation="vertical"
-     android:layoutDirection="rtl">
-
-    <include
-         layout="@layout/header_simple" />
-
-    <LinearLayout
-         android:layout_height="match_parent"
-         android:layout_width="match_parent"
-         android:padding="24dp"
-         android:orientation="vertical">
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:layout_marginBottom="16dp"
-             android:gravity="center_vertical"
-             android:background="@drawable/rounded_button"
-             android:padding="12dp"
-             android:orientation="horizontal"
-             android:backgroundTint="#0a5eb0"
-             android:id="@+id/layoutChangePassword">
-
-            <ImageView
-                 android:layout_height="24dp"
-                 android:layout_width="24dp"
-                 android:src="@drawable/lock"
-                 android:layout_marginEnd="12dp"
-                 android:layout_marginStart="8dp" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:textSize="18sp"
-                 android:textColor="#FFFFFF"
-                 android:id="@+id/btnChangePassword"
-                 android:text="تغيير كلمة المرور"
-                 android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:gravity="center_vertical"
-             android:background="@drawable/rounded_button_red"
-             android:padding="12dp"
-             android:orientation="horizontal"
-             android:id="@+id/layoutLogout">
-
-            <ImageView
-                 android:layout_height="24dp"
-                 android:layout_width="24dp"
-                 android:src="@drawable/iclogout"
-                 android:layout_marginEnd="12dp"
-                 android:layout_marginStart="8dp" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:textSize="18sp"
-                 android:textColor="#FFFFFF"
-                 android:id="@+id/btnLogout"
-                 android:text="تسجيل الخروج"
-                 android:textStyle="bold" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/layoutActivation" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_shield" android:background="@drawable/bg_ic_blue" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="التفعيل" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="حالة الاشتراك وكود جهازك" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_lockbtn" android:background="@drawable/bg_ic_purple" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="قفل التطبيق" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="فتح التطبيق ببصمة الهاتف أو رمزه. اختياري." android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart"/>
+</LinearLayout>
+<androidx.appcompat.widget.SwitchCompat android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/switchLock" android:contentDescription="قفل التطبيق" android:minHeight="48dp"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/accountBlock" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/layoutChangePassword" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_edit" android:background="@drawable/bg_ic_green" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كلمة مرور المحاسبة" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="تغيير كلمة مرور حسابك" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/layoutLogout" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_logout" android:background="@drawable/bg_ic_grey" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="الخروج من المحاسبة" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ينهي تسجيل العمليات على هذا الهاتف" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+</LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textSize="13sp" android:textColor="#5F6B7A"  android:id="@+id/tvVersion" android:gravity="center" android:padding="16dp" android:lineSpacingExtra="4dp"/>
+</LinearLayout>
+</ScrollView>
 </LinearLayout>

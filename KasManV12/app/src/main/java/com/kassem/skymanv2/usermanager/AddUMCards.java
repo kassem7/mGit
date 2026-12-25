@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+
+import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 
@@ -72,7 +74,7 @@ public class AddUMCards extends AppCompatActivity {
         // --- إضافة حالة التفعيل (الكود الجديد) ---
         
     // إضافة سطر التفعيل المختصر هنا
-    ActivationUmManager.setupHeaderStatus(this);
+    ActivationManager.setupHeaderStatus(this);
         // --- جعل الحقول للقراءة فقط كما طلبت ---
         etNewUserDays.setEnabled(false);
         etNewUserDays.setFocusable(false);

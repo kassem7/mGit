@@ -1,0 +1,10 @@
+<resources>
+    <style name="Owner" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#157EED</item>
+        <item name="android:colorAccent">#157EED</item>
+        <item name="android:statusBarColor">#157EED</item>
+        <item name="android:windowBackground">@color/page</item>
+    </style>
+    <color name="page">#F2F5F9</color>
+    <color name="icon">#17324D</color>
+</resources>

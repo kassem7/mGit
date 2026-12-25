@@ -4,8 +4,9 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="12dp"
-    android:layout_margin="4dp"
-    android:background="@drawable/item_bg">
+    android:layout_marginBottom="10dp"
+    android:layoutDirection="rtl"
+    android:background="@drawable/bg_arc_white">
 
     <TextView
         android:id="@+id/tvFileName"
@@ -14,7 +15,7 @@
         android:text="الاسم: backup_2025-08-13.backup"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:textColor="#000" />
+        android:textColor="#17324D" />
 
     <TextView
         android:id="@+id/tvFileSize"
@@ -23,7 +24,7 @@
         android:layout_marginTop="4dp"
         android:text="الحجم: 125.4 KB"
         android:textSize="14sp"
-        android:textColor="#555" />
+        android:textColor="#5F6B7A" />
 
     <TextView
         android:id="@+id/tvFileDate"
@@ -32,6 +33,6 @@
         android:layout_marginTop="4dp"
         android:text="تاريخ الإنشاء: 2025/08/13 19:45"
         android:textSize="14sp"
-        android:textColor="#555" />
+        android:textColor="#5F6B7A" />
 
 </LinearLayout>

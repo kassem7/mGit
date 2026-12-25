@@ -1,59 +1,45 @@
 package com.kassem.skymanv2;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.CompoundButton;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.kassem.skymanv2.accounting.LockActivity;
 import com.kassem.skymanv2.accounting.Passwords;
 import com.kassem.skymanv2.accounting.Session;
 
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.ImageView;
-import android.widget.Toast;
-
-import androidx.appcompat.app.AppCompatActivity;
-
-public class SettingsActivity extends AppCompatActivity {
-
-    LinearLayout layoutChangePassword, layoutLogout;
-    TextView tvHeaderTitle;
-
-    private static final String PREFS_NAME = "AppPrefs";
-    private static final String KEY_LOGGED_IN = "logged_in";
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+public class SettingsActivity extends Activity {
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
         setContentView(R.layout.activity_settings);
-
-        // --- الهيدر ---
-        ImageView btnBack = findViewById(R.id.btnBack);
-        tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
-        tvHeaderTitle.setText("الإعدادات");
-        btnBack.setOnClickListener(v -> finish());
+        ((TextView) findViewById(R.id.tvHeaderTitle)).setText("الإعدادات");
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
 
-        // --- الروابط ---
-        layoutChangePassword = findViewById(R.id.layoutChangePassword);
-        layoutLogout = findViewById(R.id.layoutLogout);
-
-        // تغيير كلمة المرور
-        layoutChangePassword.setOnClickListener(v -> {
-            if (Session.on()) Passwords.change(this);
-            else startActivity(new Intent(SettingsActivity.this, ChangePasswordActivity.class));
+        CompoundButton lock = findViewById(R.id.switchLock);
+        lock.setChecked(LockActivity.on(this));
+        lock.setOnCheckedChangeListener((v, on) -> {
+            if (on && !LockActivity.available(this)) {
+                v.setChecked(false);
+                Toast.makeText(this, "فعّل قفل الشاشة في هاتفك أولاً", Toast.LENGTH_LONG).show();
+            } else LockActivity.set(this, on);
         });
+        findViewById(R.id.layoutActivation).setOnClickListener(v -> ActivationManager.showActivationDialog(this));
+        ((TextView) findViewById(R.id.tvVersion)).setText("KasMan Pro، الإصدار " + BuildConfig.VERSION_NAME + "\nتصميم وتطوير المهندس قاسم صالح مثنى المطّار\n738732700");
 
-        // تسجيل الخروج
-        layoutLogout.setOnClickListener(v -> {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            prefs.edit().putBoolean(KEY_LOGGED_IN, false).apply();
-            Session.signOut(this);
-            Toast.makeText(this, "تم تسجيل الخروج", Toast.LENGTH_SHORT).show();
-
-            Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-            finishAffinity();
-        });
+        View account = findViewById(R.id.accountBlock);
+        account.setVisibility(Session.on() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.layoutChangePassword).setOnClickListener(v -> Passwords.change(this));
+        findViewById(R.id.layoutLogout).setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("الخروج من حساب المحاسبة")
+                .setMessage("الدخول مرة أخرى يحتاج إنترنت. بعد الخروج لا تُسجل العمليات في المحاسبة.")
+                .setPositiveButton("خروج", (d, w) -> {
+                    Session.signOut(this);
+                    startActivity(new Intent(this, LoginActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
+                }).setNegativeButton("إلغاء", null).show());
     }
 }

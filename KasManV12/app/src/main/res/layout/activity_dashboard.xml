@@ -1,321 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     android:layout_height="match_parent"
-     android:layout_width="match_parent"
-     android:background="#157EED"
-     android:fillViewport="true">
-
-    <LinearLayout
-         android:layout_height="wrap_content"
-         android:layout_width="match_parent"
-         android:padding="16dp"
-         android:orientation="vertical">
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:gravity="center_vertical"
-             android:background="#157EED"
-             android:padding="12dp"
-             android:orientation="horizontal">
-
-            <ImageView
-                 android:layout_height="24dp"
-                 android:layout_width="24dp"
-                 android:src="@drawable/ic_arrow_back"
-                 android:contentDescription="رجوع"
-                 android:tint="@android:color/white"
-                 android:id="@+id/btnBack" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:textSize="20sp"
-                 android:textColor="@android:color/white"
-                 android:layout_weight="1"
-                 android:id="@+id/tvHeaderTitle"
-                 android:text="لوحة التحكم"
-                 android:textStyle="bold" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:visibility="gone"
-                 android:textSize="14sp"
-                 android:textColor="@android:color/white"
-                 android:id="@+id/tvStatusConnected"
-                 android:text="متصل ✅" />
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:gravity="center"
-             android:orientation="horizontal">
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_blue"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnShowHotspotUsers">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/hotspot_1"
-                     android:contentDescription="إدارة الهوتسبوت" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text="إدارة الهوتسبوت"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_green"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnShowConnectedUsers">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/order"
-                     android:contentDescription="إردارة المتصلين حاليًا" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text="إدارة المتصلين حاليا"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:gravity="center"
-             android:orientation="horizontal">
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_orange"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnShowUsermanager">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/team_2"
-                     android:contentDescription="يوزر منجر" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text="إدارة اليوزر منجر"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_cyan"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnShowPPP">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/load_balaning"
-                     android:contentDescription="بروباند" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text="إدارة البروباند"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:gravity="center"
-             android:orientation="horizontal">
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_pink"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnAddMainCards">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/wallet_2"
-                     android:contentDescription=" طباعة الكروت واضافتها"
-                     android:tint="@android:color/white" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text=" طباعة الكروت"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_purple"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnBackup">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/backup4"
-                     android:contentDescription="نسخة احتياطية"
-                     android:tint="@android:color/white" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text="نسخة احتياطية"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:gravity="center"
-             android:orientation="horizontal">
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_dark"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnShowBackups">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/recovery"
-                     android:contentDescription="عرض ملفات ال Backup" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="3dp"
-                     android:text="عرض ملفات Backup"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                 android:layout_height="wrap_content"
-                 android:layout_width="0dp"
-                 android:gravity="center"
-                 android:background="@drawable/btn_gradient_red"
-                 android:clickable="true"
-                 android:layout_margin="8dp"
-                 android:padding="16dp"
-                 android:orientation="vertical"
-                 android:layout_weight="1"
-                 android:focusable="true"
-                 android:id="@+id/btnLogout">
-
-                <ImageView
-                     android:layout_height="48dp"
-                     android:layout_width="48dp"
-                     android:src="@drawable/out1"
-                     android:contentDescription="تسجيل الخروج" />
-
-                <TextView
-                     android:layout_height="wrap_content"
-                     android:layout_width="wrap_content"
-                     android:textColor="@android:color/white"
-                     android:layout_marginTop="8dp"
-                     android:text="تسجيل الخروج"
-                     android:textStyle="bold" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </LinearLayout>
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/routerCard" android:background="@drawable/bg_hero" android:padding="18dp" android:orientation="vertical" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="المتصلون الآن" android:textSize="14sp" android:textColor="#E3F0FE" android:textAlignment="viewStart"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="..." android:textSize="32sp" android:textColor="#FFFFFF" android:textAlignment="viewStart" android:textStyle="bold" android:id="@+id/routerOnline"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="جاري الاتصال بالراوتر" android:textSize="14sp" android:textColor="#E3F0FE" android:textAlignment="viewStart" android:id="@+id/routerInfo" android:layout_marginTop="4dp" android:lineSpacingExtra="3dp"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnShowHotspotUsers" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_wifi" android:background="@drawable/bg_ic_teal" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كروت الهوتسبوت" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="عرض وتجديد وتعديل" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnShowUsermanager" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_layers" android:background="@drawable/bg_ic_orange" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كروت اليوزر منجر" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="عرض وتجديد وتعديل" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnShowConnectedUsers" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_people" android:background="@drawable/bg_ic_green" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="المتصلون" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="من يستعمل الشبكة الآن، وقطع الاتصال" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnAddMainCards" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_card" android:background="@drawable/bg_ic_blue" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="إضافة كروت" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="إنشاء وطباعة واستيراد" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnBackup" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_backup" android:background="@drawable/bg_ic_purple" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="نسخة احتياطية جديدة" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="حفظ إعدادات الراوتر داخله" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnShowBackups" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_files" android:background="@drawable/bg_ic_grey" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="النسخ المحفوظة" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ملفات النسخ على الراوتر" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+</LinearLayout>
 </ScrollView>
+</LinearLayout>

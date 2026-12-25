@@ -1,25 +1,35 @@
 # إعداد نظام المحاسبة
 
-## التطبيقات الثلاثة
-كلها من نفس الكود وتعمل على نفس قاعدة البيانات. كل تطبيق يقبل حسابات دوره فقط.
+## التطبيقات (الإصدار 2.0)
 | التطبيق | اسم الحزمة | أمر البناء |
 |---|---|---|
-| KasMan المدير | `com.kassem.KasManAccounting` | `./gradlew assembleManagerDebug` |
-| KasMan الموزع | `com.kassem.KasManAccounting.distributor` | `./gradlew assembleDistributorDebug` |
-| KasMan العميل | `com.kassem.KasManAccounting.client` | `./gradlew assembleClientDebug` |
+| KasMan Pro المدير | `com.kassem.kasmanpro` | `./gradlew :app:assembleManagerRelease` |
+| KasMan Pro الموزع | `com.kassem.kasmanpro.distributor` | `./gradlew :app:assembleDistributorRelease` |
+| KasMan Pro العميل | `com.kassem.kasmanpro.client` | `./gradlew :app:assembleClientRelease` |
+| KasMan المالك (لا يُرسل لأحد) | `com.kassem.kasmanpro.owner` | `./gradlew :owner:assembleRelease` |
+
+الثلاثة الأولى من نفس الكود ونفس قاعدة البيانات، وكل تطبيق يقبل حسابات دوره فقط. المدير يفتح بلا دخول، والمحاسبة وحدها تطلب الحساب.
+
+## التفعيل
+- التطبيق يعرض كود الجهاز، وتطبيق المالك يصدر كوداً موقّعاً (ECDSA P-256) لهذا الجهاز وحده. التطبيقات تحمل المفتاح العام فقط، فلا تستطيع إنشاء كود.
+- `licenses/{جهاز}` للتفعيل التلقائي والإيقاف عن بعد، و`trials/{جهاز}` حتى لا تتجدد التجربة بإعادة التثبيت، و`customers/{جهاز}` لا يقرؤها إلا المالك.
+- الجهاز الذي لا يتصل بالإنترنت أبداً لا يصله الإيقاف. ولا توجد حماية مطلقة من تعديل ملف التطبيق على جهاز مكسور الحماية.
+
+## المفاتيح
+مجلد `secrets/` خارج git وفيه مفتاح التوقيع ومفتاح إصدار الأكواد. احتفظ بنسخة منه في مكان خاص: بدونه لا يمكن تحديث التطبيقات المثبتة ولا إصدار أكواد تقبلها. انسخ `secrets/owner.key` إلى `owner/src/main/assets/` قبل بناء تطبيق المالك.
 
 ## 1. مشروع Firebase (مرة واحدة)
 1. افتح https://console.firebase.google.com وأنشئ مشروعاً.
 2. من **Authentication ← Sign-in method** فعّل **Email/Password**. (التطبيق يحوّل اسم المستخدم إلى بريد داخلي، فلا يحتاج أحد بريداً حقيقياً.)
 3. من **Firestore Database** أنشئ قاعدة بيانات بوضع **Production**.
 4. في تبويب **Rules** الصق محتوى `firebase/firestore.rules` كاملاً ثم **Publish**. لا تتخطَّ هذه الخطوة: هي التي تمنع التلاعب بالأرصدة.
-5. من **Project settings** أضف تطبيق Android لكل اسم حزمة من الأسماء الثلاثة أعلاه، ونزّل `google-services.json`.
-6. ضع الملف في `app/src/main/assets/google-services.json` ثم ابنِ التطبيق. البناء يحتاج Android SDK 34.
+5. من **Project settings** أضف تطبيق Android لكل اسم حزمة أعلاه، ونزّل `google-services.json`.
+6. ضع الملف في `app/src/main/assets/` وفي `owner/src/main/assets/` ثم ابنِ التطبيق. البناء يحتاج Android SDK 34.
 
 بدون هذا الملف يعمل التطبيق كما كان سابقاً، بلا محاسبة.
 
 ## 2. أول تشغيل
-1. في تطبيق المدير اضغط **إعداد النظام لأول مرة (المدير)**. ينجح مرة واحدة فقط، فنفّذه فور نشر القواعد. تُضاف الباقات الثماني تلقائياً.
+1. في تطبيق المدير اضغط **المحاسبة ← إعداد المحاسبة لأول مرة**. ينجح مرة واحدة فقط، فنفّذه فور نشر القواعد. تُضاف الباقات الثماني تلقائياً.
 2. **المحاسبة ← الباقات**: حدد لكل باقة اسم بروفايل اليوزر منجر المطابق لها على الراوتر. بدونه لا تُباع الباقة على اليوزر منجر.
 3. **المحاسبة ← الحسابات**: أضف الموزعين والعملاء. سقف الدين `0` يعني رصيداً مسبقاً فقط.
 

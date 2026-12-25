@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+    </queries>
+    <application android:name=".OwnerApp" android:label="KasMan المالك" android:icon="@mipmap/ic_owner" android:theme="@style/Owner"
+        android:supportsRtl="true" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup"
+        android:usesCleartextTraffic="false">
+        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <intent-filter android:label="تفعيل جهاز"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter>
+        </activity>
+        <activity android:name=".IssueActivity" />
+        <activity android:name="com.kassem.skymanv2.accounting.LockActivity" android:excludeFromRecents="true" />
+    </application>
+</manifest>

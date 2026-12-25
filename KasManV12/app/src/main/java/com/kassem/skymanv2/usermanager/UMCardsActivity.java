@@ -1,4 +1,6 @@
 package com.kassem.skymanv2.usermanager;
+
+import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.R;
 import android.content.Intent;
 import android.os.Bundle;
@@ -33,7 +35,7 @@ public class UMCardsActivity extends AppCompatActivity {
         // إعداد الهيدر
         tvHeaderTitle.setText("إضافة كروت - User Manager");
         btnBack.setOnClickListener(v -> finish());
-        ActivationUmManager.setupHeaderStatus(this);
+        ActivationManager.setupHeaderStatus(this);
 
 
         // استرجاع بيانات الاتصال

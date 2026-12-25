@@ -575,10 +575,10 @@ public class GenerateCardsActivity extends AppCompatActivity {
             ApiConnection conn = ApiConnection.connect(RouterSockets.get(), mikrotikIp, port, 10000);
             conn.login(mikrotikUsername, mikrotikPassword);
             for (CardData card : cards) {
-                String cmd = "/ip/hotspot/user/add name=" + card.getUsername();
-                if (!card.getPassword().isEmpty()) cmd += " password=" + card.getPassword();
-                cmd += " profile=" + card.getProfile();
-                if (!card.getMikroComment().isEmpty()) cmd += " comment=\"" + card.getMikroComment() + "\"";
+                String cmd = "/ip/hotspot/user/add name=" + ArchiveRouter.quote(card.getUsername());
+                if (!card.getPassword().isEmpty()) cmd += " password=" + ArchiveRouter.quote(card.getPassword());
+                cmd += " profile=" + ArchiveRouter.quote(card.getProfile());
+                if (!card.getMikroComment().isEmpty()) cmd += " comment=" + ArchiveRouter.quote(card.getMikroComment());
                 if (!card.getValidityDays().isEmpty()) cmd += " limit-uptime=" + card.getValidityDays() + "d";
                 if (!card.getDataLimit().isEmpty()) {
                     long bytes = (long)(Double.parseDouble(card.getDataLimit()) * 1024 * 1024 * 1024);

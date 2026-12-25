@@ -1,80 +1,72 @@
 package com.kassem.skymanv2;
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
-import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
-public class MikrotikLoginActivity extends AppCompatActivity {
+/** إضافة شبكة أو تعديلها. نجرب الاتصال قبل الحفظ حتى يظهر الخطأ هنا لا لاحقاً. */
+public class MikrotikLoginActivity extends Activity {
+    private String editing;
 
-    EditText etIp, etUsername, etPassword, etNetworkName, etPort;
-    Button btnSave;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); // كلمة مرور الراوتر لا تظهر في لقطات الشاشة
         setContentView(R.layout.activity_mikrotik_login);
+        editing = getIntent().getStringExtra("editNetwork");
+        ((TextView) findViewById(R.id.tvHeaderTitle)).setText(editing == null ? "إضافة شبكة" : "تعديل الشبكة");
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        ActivationManager.setupHeaderStatus(this);
+        JSONObject j = editing == null ? null : Routers.get(this, editing);
+        if (j != null && b == null) {
+            field(R.id.etNetworkName).setText(editing);
+            field(R.id.etIp).setText(j.optString("ip"));
+            field(R.id.etUsername).setText(j.optString("username"));
+            field(R.id.etPassword).setText(j.optString("password"));
+            field(R.id.etPort).setText(j.optString("port"));
+        }
+        // حسابات العملاء مربوطة باسم الشبكة، فتغييره يقطعها
+        if (editing != null) field(R.id.etNetworkName).setEnabled(false);
+        findViewById(R.id.btnSave).setOnClickListener(v -> save());
+    }
 
-        // header
-        ImageView btnBack = findViewById(R.id.btnBack);
-        TextView tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
-        tvHeaderTitle.setText("اضافة شبكة جديدة");
-        btnBack.setOnClickListener(v -> finish());
+    private EditText field(int id) { return findViewById(id); }
+    private String val(int id) { return field(id).getText().toString().trim(); }
 
-        etIp = findViewById(R.id.etIp);
-        etUsername = findViewById(R.id.etUsername);
-        etPassword = findViewById(R.id.etPassword);
-        etNetworkName = findViewById(R.id.etNetworkName);
-        etPort = findViewById(R.id.etPort);
-        btnSave = findViewById(R.id.btnSave);
-
-        btnSave.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String ip = etIp.getText().toString().trim();
-                String username = etUsername.getText().toString().trim();
-                String password = etPassword.getText().toString().trim();
-                String networkName = etNetworkName.getText().toString().trim();
-                String port = etPort.getText().toString().trim();
-
-                if (ip.isEmpty() || username.isEmpty() || password.isEmpty() || networkName.isEmpty()) {
-                    Toast.makeText(MikrotikLoginActivity.this, "يرجى تعبئة جميع الحقول", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                if (port.isEmpty()) {
-                    port = "8728";
-                }
-
-                try {
-                    JSONObject json = new JSONObject();
-                    json.put("ip", ip);
-                    json.put("username", username);
-                    json.put("password", password);
-                    json.put("port", port);
-
-                    SharedPreferences prefs = getSharedPreferences("MikrotikNetworks", Context.MODE_PRIVATE);
-                    prefs.edit().putString(networkName, json.toString()).apply();
-
-                    Toast.makeText(MikrotikLoginActivity.this, "تم حفظ البيانات بنجاح", Toast.LENGTH_SHORT).show();
-
-                    finish();
-
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                    Toast.makeText(MikrotikLoginActivity.this, "حدث خطأ أثناء الحفظ", Toast.LENGTH_SHORT).show();
-                }
-            }
+    private void save() {
+        String name = editing != null ? editing : val(R.id.etNetworkName), ip = val(R.id.etIp), user = val(R.id.etUsername), pass = field(R.id.etPassword).getText().toString();
+        String port = val(R.id.etPort).isEmpty() ? "8728" : val(R.id.etPort);
+        int required = name.isEmpty() ? R.id.etNetworkName : ip.isEmpty() ? R.id.etIp : user.isEmpty() ? R.id.etUsername : pass.isEmpty() ? R.id.etPassword : 0;
+        if (required != 0) { field(required).setError("مطلوب"); field(required).requestFocus(); return; }
+        int n = port.length() > 5 ? 0 : Integer.parseInt(port);
+        if (n < 1 || n > 65535) { field(R.id.etPort).setError("بين 1 و65535"); return; }
+        if (editing == null && Routers.prefs(this).contains(name)) { field(R.id.etNetworkName).setError("لديك شبكة بهذا الاسم"); return; }
+        Button go = findViewById(R.id.btnSave);
+        go.setEnabled(false);
+        go.setText("جاري تجربة الاتصال");
+        Routers.pulse(this, ip, port, user, pass, p -> {
+            go.setEnabled(true);
+            go.setText("حفظ");
+            if (p.error == null) { store(name, ip, port, user, pass, "تم الحفظ. الراوتر متصل، الإصدار " + p.version); return; }
+            new AlertDialog.Builder(this).setTitle("لم ينجح الاتصال").setMessage(p.error)
+                    .setPositiveButton("مراجعة البيانات", null)
+                    .setNegativeButton("حفظ على أي حال", (d, w) -> store(name, ip, port, user, pass, "تم الحفظ")).show();
         });
+    }
+
+    private void store(String name, String ip, String port, String user, String pass, String message) {
+        try {
+            Routers.prefs(this).edit().putString(name, new JSONObject().put("ip", ip).put("username", user).put("password", pass).put("port", port).toString()).apply();
+        } catch (JSONException e) { throw new IllegalStateException(e); }
+        getSharedPreferences("Routers", MODE_PRIVATE).edit().putString("last", name).apply();
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        finish();
     }
 }

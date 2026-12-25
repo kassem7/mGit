@@ -1,120 +1,87 @@
 package com.kassem.skymanv2;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
+
+import com.kassem.skymanv2.accounting.AccountLoginActivity;
 import com.kassem.skymanv2.accounting.AccountingActivity;
+import com.kassem.skymanv2.accounting.Fire;
 import com.kassem.skymanv2.accounting.Session;
 import com.kassem.skymanv2.accounting.StatementActivity;
 
-import android.content.Intent;
-import android.graphics.Color;
-import android.os.Bundle;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
+import org.json.JSONObject;
 
-// استيراد الكلاس الخاص بالتفعيل
-import com.kassem.skymanv2.ActivationManager; 
+/** الرئيسية: حالة الراوتر الآن، وحالة التفعيل، والأقسام. */
+public class MainActivity extends Activity {
+    private final Runnable licence = this::showLicence;
+    private int asked; // نتجاهل رد راوتر سابق وصل بعد تغيير الشبكة
 
-public class MainActivity extends AppCompatActivity {
-
-    private Button btnDashboard, btnAddUser, btnTools, btnSettings;
-    private ImageView logoImage;
-    private TextView tvHeaderTitle, tvMainStatus;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
         setContentView(R.layout.activity_main);
-
-        // 1. تسجيل الدخول الأول (لضمان تفعيل الفترة التجريبية فوراً)
-        ActivationManager.isUserAuthorized(this);
-
-        // --- تشغيل حركة الشعار ---
-        logoImage = findViewById(R.id.logoImage);
-        if (logoImage != null) {
-            Animation animation = AnimationUtils.loadAnimation(this, R.anim.scale_anim);
-            logoImage.startAnimation(animation);
-        }
-
-        // --- تعريف العناصر (Find Views) ---
-        btnDashboard = findViewById(R.id.btnDashboard);
-        btnAddUser = findViewById(R.id.btnAddUser);
-        btnTools = findViewById(R.id.btnTools);
-        btnSettings = findViewById(R.id.btnSettings);
-        tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
-        tvMainStatus = findViewById(R.id.tvMainActivationStatus);
-
-        // --- تحديث حالة التفعيل في أسفل الصفحة الرئيسية ---
-        if (tvMainStatus != null) {
-            // جلب الحالة (ستظهر "تجريبي" الآن لأننا استدعينا الفحص في أول السطر)
-            String status = ActivationManager.getShortStatus(this);
-            tvMainStatus.setText("حالة التطبيق: " + status);
-            
-            // تلوين النص بناءً على الحالة ليكون واضحاً
-            if (status.contains("💎") || status.contains("📅")) {
-                tvMainStatus.setTextColor(Color.parseColor("#4CAF50")); // أخضر
-            } else if (status.contains("⚠️") || status.contains("❌")) {
-                tvMainStatus.setTextColor(Color.parseColor("#FF5252")); // أحمر
-            } else {
-                tvMainStatus.setTextColor(Color.parseColor("#FFEB3B")); // أصفر (للتجريبي)
-            }
-
-            // إظهار التفاصيل عند الضغط
-            tvMainStatus.setOnClickListener(v -> {
-                ActivationManager.showSubscriptionDetails(this);
-            });
-        }
-
-        // --- برمجة الأزرار والتنقل ---
-        if (btnDashboard != null) {
-            btnDashboard.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, SavedNetworksActivity.class))
-            );
-        }
-
-        if (btnAddUser != null) {
-            btnAddUser.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, AddUserActivity.class))
-            );
-        }
-
-        if (btnTools != null) {
-            btnTools.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, ToolsActivity.class))
-            );
-        }
-
-        Button btnAccounting = findViewById(R.id.btnAccounting);
+        click(R.id.btnDashboard, v -> startActivity(new Intent(this, SavedNetworksActivity.class)));
+        click(R.id.btnAddUser, v -> Routers.pick(this, AddCardsActivity.class));
+        click(R.id.btnTools, v -> startActivity(new Intent(this, ToolsActivity.class)));
+        click(R.id.btnSettings, v -> startActivity(new Intent(this, SettingsActivity.class)));
+        click(R.id.licenceCard, v -> ActivationManager.showActivationDialog(this));
+        click(R.id.btnAccounting, v -> accounting());
         if (Session.isDistributor()) {
-            btnAccounting.setText("حسابي");
-            btnTools.setVisibility(android.view.View.GONE);
+            ((TextView) findViewById(R.id.accountingTitle)).setText("حسابي");
+            ((TextView) findViewById(R.id.accountingInfo)).setText("رصيدك وكشف عملياتك");
+            findViewById(R.id.btnTools).setVisibility(View.GONE);
         }
-        btnAccounting.setOnClickListener(v -> {
-            if (Session.on()) {
-                startActivity(new Intent(this, Session.isManager() ? AccountingActivity.class : StatementActivity.class));
-            } else {
-                new android.app.AlertDialog.Builder(this).setTitle("نظام المحاسبة")
-                        .setMessage("لتفعيل المحاسبة أضف ملف google-services.json من مشروع Firebase إلى مجلد app/src/main/assets ثم أعد بناء التطبيق.")
-                        .setPositiveButton("حسناً", null).show();
-            }
-        });
+        ActivationManager.watch(licence);
+    }
 
-        if (btnSettings != null) {
-            btnSettings.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class))
-            );
-        }
+    private void click(int id, View.OnClickListener l) { findViewById(id).setOnClickListener(l); }
+
+    private void accounting() {
+        if (Session.on()) startActivity(new Intent(this, Session.isManager() ? AccountingActivity.class : StatementActivity.class));
+        else if (Fire.configured()) startActivity(new Intent(this, AccountLoginActivity.class));
+        else new AlertDialog.Builder(this).setTitle("المحاسبة").setMessage("هذه النسخة بُنيت بدون إعداد المحاسبة.").setPositiveButton("حسناً", null).show();
     }
-    
-    @Override
-    protected void onResume() {
+
+    @Override protected void onResume() {
         super.onResume();
-        // تحديث الحالة عند العودة للتطبيق (في حال أدخل كود تفعيل)
-        if (tvMainStatus != null) {
-            String status = ActivationManager.getShortStatus(this);
-            tvMainStatus.setText("حالة التطبيق: " + status);
-        }
+        showLicence();
+        showRouter();
     }
+
+    private void showLicence() {
+        ActivationManager.Status s = ActivationManager.status(this);
+        TextView t = findViewById(R.id.tvMainActivationStatus);
+        t.setText(ActivationManager.getShortStatus(this));
+        boolean calm = s.state == ActivationManager.State.FOREVER || s.state == ActivationManager.State.ACTIVE && s.days > 7;
+        t.setTextColor(!s.allowed() ? 0xFFC62828 : calm ? 0xFF2E7D32 : 0xFF9A5B00);
+        findViewById(R.id.licenceAction).setVisibility(calm ? View.GONE : View.VISIBLE);
+    }
+
+    private void showRouter() {
+        TextView name = findViewById(R.id.routerName), big = findViewById(R.id.routerOnline), info = findViewById(R.id.routerInfo);
+        String n = Routers.last(this);
+        JSONObject j = n == null ? null : Routers.get(this, n);
+        int turn = ++asked;
+        big.setVisibility(View.GONE);
+        if (j == null) {
+            name.setText("ابدأ بإضافة شبكتك");
+            info.setText("أدخل عنوان الراوتر مرة واحدة، وستظهر حالته هنا كلما فتحت التطبيق.");
+            click(R.id.routerCard, v -> startActivity(new Intent(this, MikrotikLoginActivity.class)));
+            return;
+        }
+        name.setText(n);
+        info.setText("جاري قراءة حالة الراوتر");
+        click(R.id.routerCard, v -> startActivity(Routers.open(this, n, DashboardActivity.class)));
+        Routers.pulse(this, j.optString("ip"), j.optString("port"), j.optString("username"), j.optString("password"), p -> {
+            if (turn != asked) return;
+            info.setText(p.error != null ? p.error : p.line());
+            big.setVisibility(p.error != null ? View.GONE : View.VISIBLE);
+            big.setText("المتصلون الآن: " + p.online);
+        });
+    }
+
+    @Override protected void onDestroy() { super.onDestroy(); ActivationManager.unwatch(licence); }
 }

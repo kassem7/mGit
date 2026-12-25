@@ -124,10 +124,17 @@ public class HotspotUsersActivity extends AppCompatActivity {
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
 
-        btnAll.setOnClickListener(v -> { currentFilter = "all"; applyFilters(); });
-        btnUsed.setOnClickListener(v -> { currentFilter = "used"; applyFilters(); });
-        btnUnused.setOnClickListener(v -> { currentFilter = "unused"; applyFilters(); });
-        btnExpired.setOnClickListener(v -> { currentFilter = "expired"; applyFilters(); });
+        View[] filters = {btnAll, btnUsed, btnUnused, btnExpired};
+        String[] keys = {"all", "used", "unused", "expired"};
+        for (int i = 0; i < 4; i++) {
+            int at = i;
+            filters[i].setSelected(i == 0);
+            filters[i].setOnClickListener(v -> {
+                currentFilter = keys[at];
+                for (View f : filters) f.setSelected(f == v);
+                applyFilters();
+            });
+        }
     }
 
     // --------------------- Popup menu على البطاقة -----------------------
@@ -176,6 +183,23 @@ public class HotspotUsersActivity extends AppCompatActivity {
 
     // ------------------ نافذة تعديل الكرت -------------------
     private void showEditCardDialog(HotspotUser user) {
+        new Thread(() -> {
+            // القائمة من الراوتر، وبروفايل الكرت الحالي فيها دائماً حتى لا يتغير دون قصد
+            java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+            names.add(safe(user.profile));
+            try {
+                if (connection == null || !connection.isConnected()) connection = Routers.connect(ip, port, username, password);
+                for (Map<String, String> p : connection.execute("/ip/hotspot/user/profile/print")) names.add(p.get("name"));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, Routers.why(e), Toast.LENGTH_LONG).show());
+                return;
+            }
+            names.remove("");
+            runOnUiThread(() -> { if (!isFinishing()) showEditCardDialog(user, names.toArray(new String[0])); });
+        }).start();
+    }
+
+    private void showEditCardDialog(HotspotUser user, String[] names) {
         View view = getLayoutInflater().inflate(R.layout.dialog_edit_card, null);
 
         EditText etCardName = view.findViewById(R.id.etCardName);
@@ -189,7 +213,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
 
         ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item,
-                new String[]{"default", "default-trial", "profile1", "profile2"});
+                names);
         profileAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spProfile.setAdapter(profileAdapter);
 
@@ -212,7 +236,7 @@ public class HotspotUsersActivity extends AppCompatActivity {
     }
 
     // ------------------ تنفيذ تعديل الكرت -------------------
-    private void updateHotspotUser(String userId, String name, String password, String profile, String comment) {
+    private void updateHotspotUser(String userId, String name, String newPass, String profile, String comment) {
         new Thread(() -> {
             try {
                 if (connection == null || !connection.isConnected()) {
@@ -222,10 +246,10 @@ public class HotspotUsersActivity extends AppCompatActivity {
                 }
 
                 StringBuilder cmd = new StringBuilder("/ip/hotspot/user/set .id=" + userId);
-                if (!name.isEmpty()) cmd.append(" name=").append(name);
-                if (!password.isEmpty()) cmd.append(" password=").append(password);
-                if (!profile.isEmpty()) cmd.append(" profile=").append(profile);
-                if (!comment.isEmpty()) cmd.append(" comment=").append(comment);
+                if (!name.isEmpty()) cmd.append(" name=").append(ArchiveRouter.quote(name));
+                if (!newPass.isEmpty()) cmd.append(" password=").append(ArchiveRouter.quote(newPass));
+                if (!profile.isEmpty()) cmd.append(" profile=").append(ArchiveRouter.quote(profile));
+                cmd.append(" comment=").append(ArchiveRouter.quote(comment));
 
                 connection.execute(cmd.toString());
 
@@ -417,7 +441,8 @@ public class HotspotUsersActivity extends AppCompatActivity {
 
                 // إزالة أي جلسات نشطة للمستخدم حتى يبدأ uptime من الصفر
                 try {
-                    connection.execute("/ip/hotspot/active/remove [find user=\"" + user.name + "\"]");
+                    for (Map<String, String> on : connection.execute("/ip/hotspot/active/print where user=" + ArchiveRouter.quote(user.name)))
+                        connection.execute("/ip/hotspot/active/remove .id=" + on.get(".id"));
                 } catch (Exception ex) {
                     // لا مشكلة إن لم توجد جلسة
                 }

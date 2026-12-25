@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="أعمدة ملف CSV بالترتيب: اسم المستخدم، كلمة السر، الصلاحية، الحجم، ثم البروفايل في العمود الثامن." android:textSize="14sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:id="@+id/tvInfo" android:layout_marginBottom="10dp" android:lineSpacingExtra="3dp"/>
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnImportCsv" android:text="اختيار ملف CSV" android:background="@drawable/btn_arc_tint" android:textColor="#0B5FB8"/>
+<androidx.recyclerview.widget.RecyclerView android:layout_width="match_parent" android:layout_height="0dp" android:id="@+id/recyclerPreview" android:layout_weight="1" android:layout_marginTop="10dp"/>
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnUploadCards" android:text="رفع الكروت إلى الراوتر" android:background="@drawable/btn_arc_blue" android:textColor="#FFFFFF" android:layout_marginTop="10dp"/>
+</LinearLayout>
+</LinearLayout>

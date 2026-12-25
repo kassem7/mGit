@@ -8,14 +8,12 @@
     <application>
         <activity android:name="com.kassem.skymanv2.MainActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.usermanager.UMCardsActivity" tools:node="remove" />
-        <activity android:name="com.kassem.skymanv2.ChangePasswordActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.SettingsActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.MikrotikLoginActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.HotspotUsersActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.SavedNetworksActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.ConnectedUsersActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.ToolsActivity" tools:node="remove" />
-        <activity android:name="com.kassem.skymanv2.AddUserActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.DashboardActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.BackupFilesActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.HotspotCardsActivity" tools:node="remove" />
@@ -31,6 +29,8 @@
         <activity android:name="com.kassem.skymanv2.accounting.AccountingActivity" tools:node="remove" />
         <activity android:name="com.kassem.skymanv2.accounting.StatementActivity" tools:node="remove" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.provider" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.accounting.ActivationActivity" tools:node="remove" />
+        <activity android:name="com.kassem.skymanv2.accounting.LockActivity" tools:node="remove" />
     </application>
 
 </manifest>

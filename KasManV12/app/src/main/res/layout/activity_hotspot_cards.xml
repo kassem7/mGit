@@ -1,117 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     android:layout_height="match_parent"
-     android:layout_width="match_parent"
-     android:background="#157EED"
-     android:orientation="vertical"
-     android:layoutDirection="rtl">
-
-    <include
-         layout="@layout/header_simple" />
-
-    <LinearLayout
-         android:layout_height="match_parent"
-         android:layout_width="match_parent"
-         android:padding="24dp"
-         android:orientation="vertical">
-
-        <TextView
-             android:layout_height="wrap_content"
-             android:layout_width="wrap_content"
-             android:layout_marginBottom="24dp"
-             android:textSize="20sp"
-             android:textColor="@android:color/white"
-             android:text="خيارات إضافة الكروت"
-             android:textStyle="bold" />
-
-        <LinearLayout
-             android:layout_height="60dp"
-             android:layout_width="match_parent"
-             android:layout_marginBottom="16dp"
-             android:background="@drawable/btn_gradient_green"
-             android:gravity="center_vertical|center_horizontal"
-             android:clickable="true"
-             android:orientation="horizontal"
-             android:paddingHorizontal="16dp"
-             android:focusable="true"
-             android:id="@+id/btnAddSingleCard">
-
-            <ImageView
-                 android:layout_height="28dp"
-                 android:layout_width="28dp"
-                 android:src="@drawable/ic_add_circle"
-                 android:tint="@android:color/white" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:textSize="16sp"
-                 android:textColor="@android:color/white"
-                 android:layout_marginStart="12dp"
-                 android:text="إضافة بطاقة فقط"
-                 android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="60dp"
-             android:layout_width="match_parent"
-             android:layout_marginBottom="16dp"
-             android:background="@drawable/btn_gradient"
-             android:gravity="center_vertical|center_horizontal"
-             android:clickable="true"
-             android:orientation="horizontal"
-             android:paddingHorizontal="16dp"
-             android:focusable="true"
-             android:id="@+id/btnAddMultipleCards">
-
-            <ImageView
-                 android:layout_height="28dp"
-                 android:layout_width="28dp"
-                 android:src="@drawable/ic_layers"
-                 android:tint="@android:color/white" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:textSize="16sp"
-                 android:textColor="@android:color/white"
-                 android:layout_marginStart="12dp"
-                 android:text="إضافة عدة بطايق"
-                 android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <LinearLayout
-             android:layout_height="60dp"
-             android:layout_width="match_parent"
-             android:layout_marginBottom="16dp"
-             android:background="@drawable/btn_gradient_orange"
-             android:gravity="center_vertical|center_horizontal"
-             android:clickable="true"
-             android:orientation="horizontal"
-             android:paddingHorizontal="16dp"
-             android:focusable="true"
-             android:id="@+id/btnImportFromFile">
-
-            <ImageView
-                 android:layout_height="28dp"
-                 android:layout_width="28dp"
-                 android:src="@drawable/ic_file_upload"
-                 android:tint="@android:color/white" />
-
-            <TextView
-                 android:layout_height="wrap_content"
-                 android:layout_width="wrap_content"
-                 android:textSize="16sp"
-                 android:textColor="@android:color/white"
-                 android:layout_marginStart="12dp"
-                 android:text="استيراد من ملف"
-                 android:textStyle="bold" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnAddSingleCard" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_add_circle" android:background="@drawable/bg_ic_teal" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كرت واحد" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="اسم وباقة تختارها" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnAddMultipleCards" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_layers" android:background="@drawable/bg_ic_teal" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="مجموعة كروت للطباعة" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="تصميم وملف PDF جاهز" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnImportFromFile" android:background="@drawable/bg_arc_white" android:padding="14dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal" android:clickable="true" android:focusable="true">
+<ImageView android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/ic_file_upload" android:background="@drawable/bg_ic_teal" android:padding="13dp" android:tint="#FFFFFF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="استيراد من ملف" android:textSize="16sp" android:textColor="#17324D" android:textAlignment="viewStart" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كروت محفوظة في ملف" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="2dp"/>
+</LinearLayout>
+<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_next" android:importantForAccessibility="no"/>
+</LinearLayout>
+</LinearLayout>
+</ScrollView>
 </LinearLayout>

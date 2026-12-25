@@ -1,28 +1,37 @@
+import java.util.Properties
+
 plugins {
-id("com.android.application")
+    id("com.android.application")
+}
+
+// مفاتيح التوقيع خارج git. بدونها يُبنى تطبيق التجربة فقط.
+val keys = Properties().apply {
+    val f = rootProject.file("secrets/keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
     namespace = "com.kassem.skymanv2"
     compileSdk = 34
 
-    // 1. أضف هذا الجزء الخاص بإعدادات التوقيع
     signingConfigs {
         create("release") {
-            // تأكد أن ملف kassem-key.jks موجود داخل مجلد app
-            storeFile = file("kassem-key.jks") 
-            storePassword = "738732700A&t"
-            keyAlias = "kassem_alias"
-            keyPassword = "738732700A&t"
+            storeFile = rootProject.file("secrets/kasman-release.jks")
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("storePassword")
         }
     }
 
+    // كود مشترك مع تطبيق المالك
+    sourceSets.getByName("main").java.srcDir("../shared/java")
+
     defaultConfig {  
-        applicationId = "com.kassem.KasManAccounting"  
+        applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
         targetSdk = 33  
-        versionCode = 10 
-        versionName = "1.9"  
+        versionCode = 1
+        versionName = "2.0"  
 
         vectorDrawables {  
             useSupportLibrary = true  
@@ -34,10 +43,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_11  
     }  
 
-    buildTypes {  
+    buildTypes {
+        debug { buildConfigField("String", "CERT", "\"\"") }
         release {  
-            // 2. ربط التوقيع بنسخة الـ release
-            signingConfig = signingConfigs.getByName("release")
+            if (keys.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+            // بصمة شهادتنا: نسخة يعاد توقيعها بعد التعديل تتوقف عن العمل كمفعّلة
+            buildConfigField("String", "CERT", "\"${keys.getProperty("cert", "")}\"")
             
             isMinifyEnabled = true  
             proguardFiles(  
@@ -53,19 +64,19 @@ android {
         create("manager") {
             dimension = "role"
             buildConfigField("String", "ROLE", "\"manager\"")
-            manifestPlaceholders["appLabel"] = "KasMan المدير"
+            manifestPlaceholders["appLabel"] = "KasMan Pro المدير"
         }
         create("distributor") {
             dimension = "role"
             applicationIdSuffix = ".distributor"
             buildConfigField("String", "ROLE", "\"distributor\"")
-            manifestPlaceholders["appLabel"] = "KasMan الموزع"
+            manifestPlaceholders["appLabel"] = "KasMan Pro الموزع"
         }
         create("client") {
             dimension = "role"
             applicationIdSuffix = ".client"
             buildConfigField("String", "ROLE", "\"client\"")
-            manifestPlaceholders["appLabel"] = "KasMan العميل"
+            manifestPlaceholders["appLabel"] = "KasMan Pro العميل"
         }
     }
 
@@ -82,42 +93,6 @@ android {
         }  
     }
 
-}
-
-dependencies {
-implementation("androidx.cardview:cardview:1.0.0")
-implementation("androidx.recyclerview:recyclerview:1.2.1")
-implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
-implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-implementation("androidx.appcompat:appcompat:1.6.1")
-implementation("com.google.android.material:material:1.9.0")
-implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
-
-// مكتبة Mikrotik من ملف JAR محلي  
-implementation(files("libs/mikrotik-3.0.8-2.jar"))  
-
-// ملفات iText 9.2.0 التنفيذية فقط (بدون Javadoc)  
-implementation(files("libs/kernel-9.2.0.jar"))  
-implementation(files("libs/layout-9.2.0.jar"))  
-implementation(files("libs/io-9.2.0.jar"))  
-implementation(files("libs/forms-9.2.0.jar"))  
-implementation(files("libs/barcodes-9.2.0.jar"))  
-implementation(files("libs/pdfa-9.2.0.jar"))  
-implementation(files("libs/pdfua-9.2.0.jar"))  
-implementation(files("libs/sign-9.2.0.jar"))  
-implementation(files("libs/svg-9.2.0.jar"))  
-implementation(files("libs/commons-9.2.0.jar"))  
-implementation(files("libs/styled-xml-parser-9.2.0.jar"))  
-  
-// إضافة SLF4J  
-implementation("org.slf4j:slf4j-api:1.7.36")  
-implementation("org.slf4j:slf4j-android:1.7.36")  // نسخة Android  
-
-
-implementation("net.sourceforge.jexcelapi:jxl:2.6.12")
-//implementation("com.github.pjfanning:excel-streaming-reader:3.0.0")
-//implementation("com.monitorjbl:xlsx-streamer:2.2.0")
-    
 }
 
 dependencies {
@@ -160,23 +135,4 @@ implementation("net.sourceforge.jexcelapi:jxl:2.6.12")
 //implementation("com.github.pjfanning:excel-streaming-reader:3.0.0")
 //implementation("com.monitorjbl:xlsx-streamer:2.2.0")
     
-}
-
-// مكتبات Kotlin متعددة المنصات (تعتمد عليها Firebase): نطلب نسخة أندرويد، ونقبل نسخة jvm للمكتبات التي لا نسخة أندرويد لها.
-// بدون هذا ينهار التطبيق عند التشغيل لأن المشروع لا يستعمل إضافة Kotlin التي تفعل ذلك تلقائياً.
-abstract class AcceptJvmVariant : AttributeCompatibilityRule<String> {
-    override fun execute(d: CompatibilityCheckDetails<String>) {
-        if (d.consumerValue == "androidJvm" && d.producerValue == "jvm") d.compatible()
-    }
-}
-val kotlinPlatform = Attribute.of("org.jetbrains.kotlin.platform.type", String::class.java)
-dependencies.attributesSchema {
-    attribute(kotlinPlatform) { compatibilityRules.add(AcceptJvmVariant::class.java) }
-}
-configurations.configureEach {
-    // تعليقات للمترجم فقط، ولا تستطيع أداة التحويل في AGP 8.0 قراءتها
-    exclude(group = "com.google.j2objc", module = "j2objc-annotations")
-    if (name.endsWith("CompileClasspath") || name.endsWith("RuntimeClasspath")) {
-        attributes { attribute(kotlinPlatform, "androidJvm") }
-    }
 }

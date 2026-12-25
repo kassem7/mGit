@@ -1,69 +1,44 @@
 package com.kassem.skymanv2;
 
-import android.content.Context;
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.ImageView;
+import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
-import java.util.Map;
+import java.util.Arrays;
 
-public class SavedNetworksActivity extends AppCompatActivity {
+public class SavedNetworksActivity extends Activity {
+    private RecyclerView list;
 
-    private ArrayList<String> networkNames = new ArrayList<>();
-    private SharedPreferences prefs;
-    private Button btnAddNetwork;
-    private RecyclerView recyclerView;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
         setContentView(R.layout.activity_saved_networks);
-
-        ImageView btnBack = findViewById(R.id.btnBack);
-        TextView tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
-        tvHeaderTitle.setText("الشبكات المحفوظة");
-        btnBack.setOnClickListener(v -> finish());
+        ((TextView) findViewById(R.id.tvHeaderTitle)).setText("شبكاتي");
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
-
-        recyclerView = findViewById(R.id.recyclerViewNetworks);
-        btnAddNetwork = findViewById(R.id.btnAddNetwork);
-        prefs = getSharedPreferences("MikrotikNetworks", Context.MODE_PRIVATE);
-
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        loadNetworks();
-
-        btnAddNetwork.setOnClickListener(v -> {
-            Intent intent = new Intent(SavedNetworksActivity.this, MikrotikLoginActivity.class);
-            startActivity(intent);
-        });
+        findViewById(R.id.btnAddNetwork).setOnClickListener(v -> startActivity(new Intent(this, MikrotikLoginActivity.class)));
+        list = findViewById(R.id.recyclerViewNetworks);
+        list.setLayoutManager(new LinearLayoutManager(this));
     }
-   @Override
-protected void onResume() {
-    super.onResume();
-    loadNetworks();
-}
 
-    private void loadNetworks() {
-        networkNames.clear();
-        Map<String, ?> allNetworks = prefs.getAll();
-        for (String key : allNetworks.keySet()) {
-            networkNames.add(key);
-        }
+    @Override protected void onResume() { super.onResume(); load(); }
 
-        if (networkNames.isEmpty()) {
-            Toast.makeText(this, "لا توجد شبكات محفوظة", Toast.LENGTH_SHORT).show();
-        }
+    private void load() {
+        ArrayList<String> names = new ArrayList<>(Arrays.asList(Routers.names(this)));
+        findViewById(R.id.tvEmpty).setVisibility(names.isEmpty() ? View.VISIBLE : View.GONE);
+        list.setAdapter(new SavedNetworksAdapter(this, names, this::delete));
+    }
 
-        SavedNetworksAdapter adapter = new SavedNetworksAdapter(this, networkNames, prefs);
-        recyclerView.setAdapter(adapter);
+    private void delete(String name) {
+        new AlertDialog.Builder(this).setTitle("حذف " + name)
+                .setMessage("تُحذف بيانات الاتصال من هذا الهاتف فقط، ولا يتغير شيء في الراوتر.")
+                .setPositiveButton("حذف", (d, w) -> { Routers.prefs(this).edit().remove(name).apply(); load(); })
+                .setNegativeButton("إلغاء", null).show();
     }
 }

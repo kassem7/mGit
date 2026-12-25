@@ -1,59 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     android:layout_height="match_parent"
-     android:layout_width="match_parent"
-     android:padding="0dp"
-     android:orientation="vertical">
-
-    <include layout="@layout/header_simple" />
-
-    <LinearLayout
-        android:background="#157eed"
-        android:padding="20dp"
-        android:orientation="vertical"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <EditText
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:hint="عنوان IP"
-             android:inputType="text"
-             android:id="@+id/etIp" />
-
-        <EditText
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:hint="اسم المستخدم"
-             android:inputType="text"
-             android:id="@+id/etUsername" />
-
-        <EditText
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:hint="كلمة المرور"
-             android:inputType="textPassword"
-             android:id="@+id/etPassword" />
-             
-        <EditText
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:hint="البورت (افتراضي: 8728)"
-             android:inputType="number"
-             android:id="@+id/etPort" />
-
-        <EditText
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:hint="اسم الشبكة"
-             android:inputType="text"
-             android:id="@+id/etNetworkName" />
-
-        <Button
-             android:layout_height="wrap_content"
-             android:layout_width="match_parent"
-             android:id="@+id/btnSave"
-             android:text="حفظ" />
-    </LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F5F9" android:orientation="vertical" android:layoutDirection="rtl">
+<include layout="@layout/header_simple"/>
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_arc_white" android:padding="16dp" android:orientation="vertical" android:layout_marginBottom="12dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="اسم الشبكة" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etNetworkName" android:hint="مثال: SkyNet" android:inputType="text" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="عنوان الراوتر" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etIp" android:hint="192.168.88.1" android:inputType="textUri" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart" android:textDirection="ltr"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="اسم المستخدم" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etUsername" android:hint="admin" android:inputType="textNoSuggestions" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart" android:textDirection="ltr"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="كلمة المرور" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etPassword" android:hint="" android:inputType="textPassword" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="المنفذ" android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart" android:layout_marginTop="10dp" android:layout_marginBottom="4dp"/>
+<EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/etPort" android:hint="8728" android:inputType="number" android:background="@drawable/bg_field" android:padding="13dp" android:textSize="16sp" android:textColor="#17324D" android:textColorHint="#6B7785" android:textAlignment="viewStart" android:textDirection="ltr"/>
+<Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnSave" android:text="حفظ" android:background="@drawable/btn_arc_blue" android:textColor="#FFFFFF" android:layout_marginTop="18dp"/>
+</LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="تُحفظ كلمة المرور مشفّرة في هذا الهاتف فقط." android:textSize="13sp" android:textColor="#5F6B7A" android:textAlignment="viewStart"/>
+</LinearLayout>
+</ScrollView>
 </LinearLayout>

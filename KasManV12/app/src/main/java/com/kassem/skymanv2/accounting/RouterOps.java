@@ -43,14 +43,14 @@ public final class RouterOps {
 
     static JSONObject network(Context c, String name) {
         try {
-            String s = c.getSharedPreferences("MikrotikNetworks", Context.MODE_PRIVATE).getString(name, null);
+            String s = com.kassem.licence.Vault.prefs(c, "MikrotikNetworks").getString(name, null);
             return s == null ? null : new JSONObject(s);
         } catch (Exception e) { return null; }
     }
 
     /** اسم الشبكة المحفوظ لهذا العنوان، أو العنوان نفسه. */
     public static String networkName(Context c, String ip, String port) {
-        SharedPreferences p = c.getSharedPreferences("MikrotikNetworks", Context.MODE_PRIVATE);
+        SharedPreferences p = com.kassem.licence.Vault.prefs(c, "MikrotikNetworks");
         String want = port == null || port.isEmpty() ? "8728" : port;
         for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
             try {

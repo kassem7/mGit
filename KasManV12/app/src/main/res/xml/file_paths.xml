@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path
-        name="external_files"
-        path="." />
+    <!-- ما نشاركه فقط: ملفات الكروت في التنزيلات، وتصدير الأرشيف -->
+    <external-path name="downloads" path="Download/" />
+    <external-files-path name="exports" path="." />
 </paths>

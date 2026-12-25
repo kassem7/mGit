@@ -21,6 +21,24 @@ service cloud.firestore {
       allow create: if signed() && request.resource.data.owner == request.auth.uid;
     }
 
+    // التفعيل. رقم الوثيقة كود الجهاز وهو بصمة لا تُخمّن، ولا يمكن سرد الوثائق.
+    // الكود موقّع بمفتاح المالك، فحتى الكتابة هنا لا تصنع تفعيلاً.
+    function owner() { return signed() && get(cfg()).data.owner == request.auth.uid; }
+    match /licenses/{id} {
+      allow get: if true;
+      allow read, write: if owner();
+    }
+    match /customers/{id} {
+      allow read, write: if owner();
+    }
+    // بداية التجربة بوقت الخادم، مرة واحدة لكل جهاز
+    match /trials/{id} {
+      allow get: if true;
+      allow create: if id.matches('^[A-Z2-7]{15}$') && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow read, write: if owner();
+    }
+
     match /logins/{uid} {
       allow get: if signed() && request.auth.uid == uid;
       allow read, write: if role('manager');

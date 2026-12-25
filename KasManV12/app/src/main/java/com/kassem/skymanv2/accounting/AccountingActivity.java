@@ -177,7 +177,7 @@ public class AccountingActivity extends AppCompatActivity {
     }
 
     private void routerScript() {
-        String[] nets = getSharedPreferences("MikrotikNetworks", MODE_PRIVATE).getAll().keySet().toArray(new String[0]);
+        String[] nets = com.kassem.licence.Vault.prefs(this, "MikrotikNetworks").getAll().keySet().toArray(new String[0]);
         if (nets.length == 0) { Ui.toast(this, "أضف شبكة الراوتر أولاً من إدارة الميكروتك"); return; }
         java.util.Arrays.sort(nets);
         new AlertDialog.Builder(this).setTitle("على أي راوتر؟").setItems(nets, (d, w) -> new AlertDialog.Builder(this).setTitle(nets[w])
@@ -354,7 +354,7 @@ public class AccountingActivity extends AppCompatActivity {
         EditText card = client ? Ui.field(c, "رقم الكرت على الميكروتك", old.card, Ui.TEXT) : null;
         Spinner svc = client ? spinner(new String[]{"هوتسبوت", "يوزر منجر"}, "um".equals(old.svc) ? 1 : 0) : null;
         if (svc != null) c.addView(svc);
-        List<String> nets = new ArrayList<>(getSharedPreferences("MikrotikNetworks", MODE_PRIVATE).getAll().keySet());
+        List<String> nets = new ArrayList<>(com.kassem.licence.Vault.prefs(this, "MikrotikNetworks").getAll().keySet());
         if (!old.network.isEmpty() && !nets.contains(old.network)) nets.add(old.network);
         Spinner net = client || router ? spinner(nets.toArray(new String[0]), Math.max(0, nets.indexOf(old.network))) : null;
         if (net != null) { c.addView(Ui.text(this, "الشبكة", 13, Ui.GREY, false)); c.addView(net); }

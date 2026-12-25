@@ -522,10 +522,10 @@ public class ImportCardsActivity extends AppCompatActivity {
             connection.login(mikrotikUsername, mikrotikPassword);
 
             for (CardData card : cards) {
-                String command = "/ip/hotspot/user/add name=" + card.getUsername();
-                if (!TextUtils.isEmpty(card.getPassword())) command += " password=" + card.getPassword();
-                if (!TextUtils.isEmpty(card.getComment())) command += " comment=\"" + card.getComment() + "\"";
-                if (!TextUtils.isEmpty(card.getMikroComment())) command += " comment=\"" + card.getMikroComment() + "\"";
+                String command = "/ip/hotspot/user/add name=" + ArchiveRouter.quote(card.getUsername());
+                if (!TextUtils.isEmpty(card.getPassword())) command += " password=" + ArchiveRouter.quote(card.getPassword());
+                String note = TextUtils.isEmpty(card.getMikroComment()) ? card.getComment() : card.getMikroComment();
+                if (!TextUtils.isEmpty(note)) command += " comment=" + ArchiveRouter.quote(note);
                 if (!TextUtils.isEmpty(card.getValidity())) command += " limit-uptime=" + card.getValidity() + "d";
                 if (!TextUtils.isEmpty(card.getDataLimit())) {
                     try {
@@ -533,7 +533,7 @@ public class ImportCardsActivity extends AppCompatActivity {
                         command += " limit-bytes-total=" + bytes;
                     } catch (Exception ignore) { /* تجاهل إذا ما قدر يحوّل */ }
                 }
-                if (!TextUtils.isEmpty(card.getProfile())) command += " profile=" + card.getProfile();
+                if (!TextUtils.isEmpty(card.getProfile())) command += " profile=" + ArchiveRouter.quote(card.getProfile());
                 connection.execute(command);
                 uploaded++;
             }

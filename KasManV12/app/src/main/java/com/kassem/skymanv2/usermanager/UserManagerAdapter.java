@@ -99,20 +99,20 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
                 holder.imgUsage.setImageResource(R.drawable.ic_usage_expired);
                 holder.tvHint.setVisibility(View.VISIBLE);
                 holder.tvHint.setText("انتهى الرصيد");
-                holder.name.setTextColor(Color.RED);
+                holder.name.setTextColor(0xFFC62828);
                 break;
 
             case "loading": // الاستهلاك لم يُحسب بعد
                 holder.imgUsage.setImageResource(R.drawable.ic_usage_used);
                 holder.tvHint.setVisibility(View.GONE);
-                holder.name.setTextColor(Color.GRAY);
+                holder.name.setTextColor(0xFF5F6B7A);
                 break;
 
             case "used": // كرت قيد الاستخدام حالياً
             default:
                 holder.imgUsage.setImageResource(R.drawable.ic_usage_used);
                 holder.tvHint.setVisibility(View.GONE);
-                holder.name.setTextColor(Color.BLACK);
+                holder.name.setTextColor(0xFF17324D);
                 break;
         }
 

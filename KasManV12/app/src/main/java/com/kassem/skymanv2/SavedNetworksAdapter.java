@@ -1,107 +1,52 @@
 package com.kassem.skymanv2;
 
-import android.content.Context;
+import android.app.Activity;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class SavedNetworksAdapter extends RecyclerView.Adapter<SavedNetworksAdapter.ViewHolder> {
+    private final Activity a;
+    private final List<String> names;
+    private final Consumer<String> delete;
 
-    private Context context;
-    private ArrayList<String> networkNames;
-    private SharedPreferences prefs;
+    SavedNetworksAdapter(Activity a, List<String> names, Consumer<String> delete) { this.a = a; this.names = names; this.delete = delete; }
 
-    public SavedNetworksAdapter(Context context, ArrayList<String> networkNames, SharedPreferences prefs) {
-        this.context = context;
-        this.networkNames = networkNames;
-        this.prefs = prefs;
+    @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+        return new ViewHolder(LayoutInflater.from(a).inflate(R.layout.item_saved_network, parent, false));
     }
 
-    @NonNull
-    @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_saved_network, parent, false);
-        return new ViewHolder(view);
+    @Override public void onBindViewHolder(@NonNull ViewHolder h, int position) {
+        String name = names.get(position);
+        JSONObject j = Routers.get(a, name);
+        h.name.setText(name);
+        h.ip.setText(j == null ? "" : j.optString("ip") + ":" + j.optString("port", "8728"));
+        h.itemView.setOnClickListener(v -> a.startActivity(Routers.open(a, name, DashboardActivity.class)));
+        h.edit.setOnClickListener(v -> a.startActivity(new Intent(a, MikrotikLoginActivity.class).putExtra("editNetwork", name)));
+        h.delete.setOnClickListener(v -> delete.accept(name));
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        String networkName = networkNames.get(position);
-        holder.tvNetworkName.setText(networkName);
+    @Override public int getItemCount() { return names.size(); }
 
-        String jsonData = prefs.getString(networkName, null);
-        if (jsonData != null) {
-            try {
-                JSONObject json = new JSONObject(jsonData);
-                holder.tvNetworkIp.setText("IP: " + json.optString("ip", "غير محدد"));
-            } catch (JSONException e) {
-                e.printStackTrace();
-            }
-        }
-
-        // فتح الشبكة
-        holder.itemView.setOnClickListener(v -> {
-            if (jsonData != null) {
-                try {
-                    JSONObject json = new JSONObject(jsonData);
-                    Intent intent = new Intent(context, DashboardActivity.class);
-                    intent.putExtra("ip", json.optString("ip", ""));
-                    intent.putExtra("username", json.optString("username", ""));
-                    intent.putExtra("password", json.optString("password", ""));
-                    intent.putExtra("port", json.optString("port", ""));
-                    context.startActivity(intent);
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-        });
-
-        // تعديل الشبكة
-        holder.btnEdit.setOnClickListener(v -> {
-            Intent intent = new Intent(context, MikrotikLoginActivity.class);
-            intent.putExtra("editNetwork", networkName);
-            context.startActivity(intent);
-        });
-
-        // حذف الشبكة
-        holder.btnDelete.setOnClickListener(v -> {
-            prefs.edit().remove(networkName).apply();
-            networkNames.remove(position);
-            notifyItemRemoved(position);
-        });
-    }
-
-    @Override
-    public int getItemCount() {
-        return networkNames.size();
-    }
-
-    public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvNetworkName, tvNetworkIp;
-        ImageButton btnEdit, btnDelete;
-        ImageView imgWifi;
-
-        public ViewHolder(@NonNull View itemView) {
-            super(itemView);
-            tvNetworkName = itemView.findViewById(R.id.tvNetworkName);
-            tvNetworkIp = itemView.findViewById(R.id.tvNetworkIp);
-            btnEdit = itemView.findViewById(R.id.btnEdit);
-            btnDelete = itemView.findViewById(R.id.btnDelete);
-            imgWifi = itemView.findViewById(R.id.imgWifi);
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        final TextView name, ip;
+        final View edit, delete;
+        ViewHolder(View v) {
+            super(v);
+            name = v.findViewById(R.id.tvNetworkName);
+            ip = v.findViewById(R.id.tvNetworkIp);
+            edit = v.findViewById(R.id.btnEdit);
+            delete = v.findViewById(R.id.btnDelete);
         }
     }
 }

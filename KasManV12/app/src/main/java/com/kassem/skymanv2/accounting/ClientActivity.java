@@ -104,7 +104,7 @@ public class ClientActivity extends AppCompatActivity {
         version.setGravity(Gravity.CENTER);
         body.addView(version);
         Session.watch(refresh);
-        reg = Fire.db().collection("ops").whereEqualTo("account", Session.me.id).addSnapshotListener((x, e) -> {
+        reg = Fire.col("ops").whereEqualTo("account", Session.me.id).addSnapshotListener((x, e) -> {
             if (x == null) return;
             List<Op> l = new ArrayList<>();
             for (DocumentSnapshot d : x.getDocuments()) l.add(Op.from(d.getId(), d.getData()));
@@ -131,7 +131,7 @@ public class ClientActivity extends AppCompatActivity {
         render();
     }
 
-    private com.google.firebase.firestore.DocumentReference card() { return Fire.db().document("cards/" + Session.me.id); }
+    private com.google.firebase.firestore.DocumentReference card() { return Fire.at("cards/" + Session.me.id); }
 
     private boolean mine() { return Ui.val(number).equals(Session.me.card) && !Session.me.card.isEmpty(); }
 

@@ -7,18 +7,23 @@ service cloud.firestore {
     function loginPath() { return /databases/$(db)/documents/logins/$(request.auth.uid); }
     function hasLogin() { return signed() && exists(loginPath()); }
     function myId() { return get(loginPath()).data.account; }
-    function accPath(id) { return /databases/$(db)/documents/accounts/$(id); }
-    function opPath(id) { return /databases/$(db)/documents/ops/$(id); }
-    function me() { return get(accPath(myId())).data; }
-    function role(r) { return hasLogin() && me().active == true && me().role == r; }
-    // إنشاء المدير الأول: مسموح مرة واحدة فقط قبل وجود config/main
-    function bootstrap() {
-      return signed() && !exists(cfg()) && getAfter(cfg()).data.owner == request.auth.uid;
+    // كل صاحب شبكة بياناته تحت tenants/{n}. وn الفارغ هو النظام الأول وبياناته في الجذر.
+    function tenantOf(d) { return d.get('tenant', ''); }
+    function myTenant() { return tenantOf(get(loginPath()).data); }
+    function mine(n) { return hasLogin() && myTenant() == n; }
+    function accPath(n, id) { return n == '' ? /databases/$(db)/documents/accounts/$(id) : /databases/$(db)/documents/tenants/$(n)/accounts/$(id); }
+    function opPath(n, id) { return n == '' ? /databases/$(db)/documents/ops/$(id) : /databases/$(db)/documents/tenants/$(n)/ops/$(id); }
+    function pkgPath(n, id) { return n == '' ? /databases/$(db)/documents/packages/$(id) : /databases/$(db)/documents/tenants/$(n)/packages/$(id); }
+    function me(n) { return get(accPath(n, myId())).data; }
+    function role(n, r) { return mine(n) && me(n).active == true && me(n).role == r; }
+    function manager() { return hasLogin() && role(myTenant(), 'manager'); }
+    // صاحب شبكة جديد: دخول بلا حساب سابق ينشئ شبكة خاصة به رقمها رقم دخوله
+    function founding() {
+      return signed() && !exists(loginPath()) && getAfter(loginPath()).data.tenant == request.auth.uid;
     }
 
     match /config/main {
-      allow get: if signed();
-      allow create: if signed() && request.resource.data.owner == request.auth.uid;
+      allow get: if signed(); // مالك التطبيق، ويُكتب من لوحة Firebase فقط
     }
 
     // التفعيل. رقم الوثيقة كود الجهاز وهو بصمة لا تُخمّن، ولا يمكن سرد الوثائق.
@@ -41,92 +46,40 @@ service cloud.firestore {
 
     match /logins/{uid} {
       allow get: if signed() && request.auth.uid == uid;
-      allow read, write: if role('manager');
-      allow create: if uid == request.auth.uid && bootstrap() && request.resource.data.account == uid;
-    }
-
-    match /packages/{id} {
-      allow read: if hasLogin() && me().active == true;
-      allow write: if role('manager');
+      allow read: if role('', 'manager') || (manager() && tenantOf(resource.data) == myTenant());
+      allow create: if manager() && tenantOf(request.resource.data) == myTenant();
+      allow update: if manager() && tenantOf(resource.data) == myTenant() && tenantOf(request.resource.data) == myTenant();
+      allow delete: if manager() && tenantOf(resource.data) == myTenant();
+      allow create: if uid == request.auth.uid && founding() && request.resource.data == {'account': uid, 'tenant': uid}
+        && getAfter(accPath(uid, uid)).data.role == 'manager';
     }
 
     // استعلام العميل عن كرته: يطلب هو، ويرد الراوتر أو جهاز المدير
-    match /cards/{id} {
-      allow read, write: if role('manager');
-      allow get: if hasLogin() && myId() == id && me().active == true;
-      allow read: if role('router') && resource.data.network == me().network && resource.data.status == 'ask';
-      allow create: if role('client') && myId() == id && askValid(request.resource.data, me())
-        && request.resource.data.keys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
-      allow update: if role('client') && myId() == id && askValid(request.resource.data, me())
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
-      allow update: if role('router') && resource.data.network == me().network
-        && resource.data.status == 'ask' && request.resource.data.status == 'ok'
-        && request.resource.data.data is string && request.resource.data.data.size() < 500
-        && request.resource.data.at == request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'data', 'at']);
-    }
     function askValid(d, m) {
       return d.network == m.network && d.card == m.card && d.svc in ['hotspot', 'um']
         && d.status == 'ask' && d.askedAt == request.time;
     }
 
-    // اسم المستخدم ← بريده الداخلي. يُقرأ قبل الدخول، ولا يمكن سرد الأسماء.
+    // اسم المستخدم ← بريده الداخلي وشبكته. يُقرأ قبل الدخول، ولا يمكن سرد الأسماء ولا أخذ اسم شبكة أخرى.
     match /names/{name} {
       allow get: if true;
-      allow read, write: if role('manager');
+      allow create: if manager() && tenantOf(request.resource.data) == myTenant();
+      allow update: if manager() && tenantOf(resource.data) == myTenant() && tenantOf(request.resource.data) == myTenant();
+      allow delete: if manager() && tenantOf(resource.data) == myTenant();
+      allow create: if founding() && request.resource.data.tenant == request.auth.uid;
     }
 
-    match /audit/{id} {
-      allow read, create, delete: if role('manager');
-    }
-
-    match /accounts/{id} {
-      allow get: if hasLogin() && myId() == id;
-      allow read, write: if role('manager');
-      allow create: if id == request.auth.uid && bootstrap()
-        && request.resource.data.role == 'manager' && request.resource.data.balance == 0;
-      // الموزع والعميل لا يغيران رصيدهما إلا بنفس مقدار أثر عملية مسجلة في الدفعة نفسها
-      allow update: if hasLogin() && myId() == id && resource.data.active == true
-        && resource.data.role in ['distributor', 'client']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastOp'])
-        && balanceMatchesOp(id);
-    }
-    function balanceMatchesOp(id) {
+    function balanceMatchesOp(n, id) {
       let opId = request.resource.data.lastOp;
-      let after = getAfter(opPath(opId)).data;
-      let before = exists(opPath(opId)) ? get(opPath(opId)).data.delta : 0;
+      let after = getAfter(opPath(n, opId)).data;
+      let before = exists(opPath(n, opId)) ? get(opPath(n, opId)).data.delta : 0;
       return after.account == id
         && request.resource.data.balance - resource.data.balance == after.delta - before;
     }
 
-    match /ops/{id} {
-      allow read, write: if role('manager');
-      allow read: if hasLogin() && me().active == true && resource.data.account == myId();
-      allow read: if role('router') && resource.data.byRole == 'client'
-        && resource.data.network == me().network && resource.data.status == 'pending';
-
-      allow create: if hasLogin() && saleValid(id, request.resource.data, me())
-        && (clientSale(request.resource.data, me()) || distributorSale(request.resource.data, me()));
-
-      // الموزع يثبت نتيجة عمليته المعلقة: العدد الناجح فقط يبقى محسوباً
-      allow update: if role('distributor') && resource.data.account == myId()
-        && resource.data.status == 'pending' && resource.data.byRole == 'distributor'
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'count', 'amount', 'delta', 'error', 'doneAt'])
-        && settleValid(request.resource.data, resource.data);
-
-      // الراوتر: يحجز الطلب أو ينهيه، ولا يلمس المبالغ
-      allow update: if role('router') && resource.data.byRole == 'client'
-        && resource.data.network == me().network
-        && ((resource.data.status == 'pending' && request.resource.data.status in ['done', 'error'])
-            || (resource.data.status == 'done' && resource.data.executor == 'router'
-                && request.resource.data.status == 'error'))
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'error', 'executor']);
-    }
-
-    function saleValid(id, o, m) {
-      let pk = get(/databases/$(db)/documents/packages/$(o.packageId)).data;
-      let acc = getAfter(accPath(myId())).data;
+    function saleValid(n, id, o, m) {
+      let pk = get(pkgPath(n, o.packageId)).data;
+      let acc = getAfter(accPath(n, myId())).data;
       return m.active == true && o.account == myId() && o.by == myId() && o.byRole == m.role
         && o.status == 'pending' && o.svc in ['hotspot', 'um']
         && o.count is int && o.count > 0 && o.cash == false
@@ -136,8 +89,8 @@ service cloud.firestore {
         && o.amount == o.price * o.count && o.delta == -o.amount
         && acc.lastOp == id && acc.balance == m.balance + o.delta;
     }
-    function clientSale(o, m) {
-      let pk = get(/databases/$(db)/documents/packages/$(o.packageId)).data;
+    function clientSale(n, o, m) {
+      let pk = get(pkgPath(n, o.packageId)).data;
       return m.role == 'client' && o.kind == 'refill' && o.count == 1
         && pk.active == true && o.price == pk.price && o.days == pk.days
         && o.card == m.card && o.svc == m.svc && o.network == m.network
@@ -146,12 +99,136 @@ service cloud.firestore {
     function distributorSale(o, m) {
       return m.role == 'distributor' && o.kind in ['refill', 'create'];
     }
-    function settleValid(n, o) {
+    function settleValid(t, n, o) {
       return ((n.status == 'done' && n.count > 0 && n.count <= o.count)
               || (n.status == 'failed' && n.count == 0))
         && n.count is int && n.amount == o.price * n.count && n.delta == -n.amount
-        && getAfter(accPath(o.account)).data.balance
-             == get(accPath(o.account)).data.balance + n.delta - o.delta;
+        && getAfter(accPath(t, o.account)).data.balance
+             == get(accPath(t, o.account)).data.balance + n.delta - o.delta;
+    }
+
+    // ================ بيانات كل شبكة ================
+    match /tenants/{n} {
+      match /packages/{id} {
+        allow read: if mine(n) && me(n).active == true;
+        allow write: if role(n, 'manager');
+      }
+
+      match /cards/{id} {
+        allow read, write: if role(n, 'manager');
+        allow get: if mine(n) && myId() == id && me(n).active == true;
+        allow read: if role(n, 'router') && resource.data.network == me(n).network && resource.data.status == 'ask';
+        allow create: if role(n, 'client') && myId() == id && askValid(request.resource.data, me(n))
+          && request.resource.data.keys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
+        allow update: if role(n, 'client') && myId() == id && askValid(request.resource.data, me(n))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
+        allow update: if role(n, 'router') && resource.data.network == me(n).network
+          && resource.data.status == 'ask' && request.resource.data.status == 'ok'
+          && request.resource.data.data is string && request.resource.data.data.size() < 500
+          && request.resource.data.at == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'data', 'at']);
+      }
+
+      match /audit/{id} {
+        allow read, create, delete: if role(n, 'manager');
+      }
+
+      match /accounts/{id} {
+        allow get: if mine(n) && myId() == id;
+        allow read, write: if role(n, 'manager');
+        allow create: if n == request.auth.uid && id == n && founding()
+          && request.resource.data.role == 'manager' && request.resource.data.balance == 0;
+        // الموزع والعميل لا يغيران رصيدهما إلا بنفس مقدار أثر عملية مسجلة في الدفعة نفسها
+        allow update: if mine(n) && myId() == id && resource.data.active == true
+          && resource.data.role in ['distributor', 'client']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastOp'])
+          && balanceMatchesOp(n, id);
+      }
+
+      match /ops/{id} {
+        allow read, write: if role(n, 'manager');
+        allow read: if mine(n) && me(n).active == true && resource.data.account == myId();
+        allow read: if role(n, 'router') && resource.data.byRole == 'client'
+          && resource.data.network == me(n).network && resource.data.status == 'pending';
+
+        allow create: if mine(n) && saleValid(n, id, request.resource.data, me(n))
+          && (clientSale(n, request.resource.data, me(n)) || distributorSale(request.resource.data, me(n)));
+
+        // الموزع يثبت نتيجة عمليته المعلقة: العدد الناجح فقط يبقى محسوباً
+        allow update: if role(n, 'distributor') && resource.data.account == myId()
+          && resource.data.status == 'pending' && resource.data.byRole == 'distributor'
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'count', 'amount', 'delta', 'error', 'doneAt'])
+          && settleValid(n, request.resource.data, resource.data);
+
+        // الراوتر: يحجز الطلب أو ينهيه، ولا يلمس المبالغ
+        allow update: if role(n, 'router') && resource.data.byRole == 'client'
+          && resource.data.network == me(n).network
+          && ((resource.data.status == 'pending' && request.resource.data.status in ['done', 'error'])
+              || (resource.data.status == 'done' && resource.data.executor == 'router'
+                  && request.resource.data.status == 'error'))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'error', 'executor']);
+      }
+    }
+
+    // ================ النظام الأول (الجذر): نفس الشروط أعلاه بلا شبكة ================
+    match /packages/{id} {
+      allow read: if mine('') && me('').active == true;
+      allow write: if role('', 'manager');
+    }
+
+    match /cards/{id} {
+      allow read, write: if role('', 'manager');
+      allow get: if mine('') && myId() == id && me('').active == true;
+      allow read: if role('', 'router') && resource.data.network == me('').network && resource.data.status == 'ask';
+      allow create: if role('', 'client') && myId() == id && askValid(request.resource.data, me(''))
+        && request.resource.data.keys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
+      allow update: if role('', 'client') && myId() == id && askValid(request.resource.data, me(''))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['network', 'card', 'svc', 'status', 'askedAt']);
+      allow update: if role('', 'router') && resource.data.network == me('').network
+        && resource.data.status == 'ask' && request.resource.data.status == 'ok'
+        && request.resource.data.data is string && request.resource.data.data.size() < 500
+        && request.resource.data.at == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'data', 'at']);
+    }
+
+    match /audit/{id} {
+      allow read, create, delete: if role('', 'manager');
+    }
+
+    match /accounts/{id} {
+      allow get: if mine('') && myId() == id;
+      allow read, write: if role('', 'manager');
+      // الموزع والعميل لا يغيران رصيدهما إلا بنفس مقدار أثر عملية مسجلة في الدفعة نفسها
+      allow update: if mine('') && myId() == id && resource.data.active == true
+        && resource.data.role in ['distributor', 'client']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'lastOp'])
+        && balanceMatchesOp('', id);
+    }
+
+    match /ops/{id} {
+      allow read, write: if role('', 'manager');
+      allow read: if mine('') && me('').active == true && resource.data.account == myId();
+      allow read: if role('', 'router') && resource.data.byRole == 'client'
+        && resource.data.network == me('').network && resource.data.status == 'pending';
+
+      allow create: if mine('') && saleValid('', id, request.resource.data, me(''))
+        && (clientSale('', request.resource.data, me('')) || distributorSale(request.resource.data, me('')));
+
+      // الموزع يثبت نتيجة عمليته المعلقة: العدد الناجح فقط يبقى محسوباً
+      allow update: if role('', 'distributor') && resource.data.account == myId()
+        && resource.data.status == 'pending' && resource.data.byRole == 'distributor'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'count', 'amount', 'delta', 'error', 'doneAt'])
+        && settleValid('', request.resource.data, resource.data);
+
+      // الراوتر: يحجز الطلب أو ينهيه، ولا يلمس المبالغ
+      allow update: if role('', 'router') && resource.data.byRole == 'client'
+        && resource.data.network == me('').network
+        && ((resource.data.status == 'pending' && request.resource.data.status in ['done', 'error'])
+            || (resource.data.status == 'done' && resource.data.executor == 'router'
+                && request.resource.data.status == 'error'))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'error', 'executor']);
     }
   }
 }

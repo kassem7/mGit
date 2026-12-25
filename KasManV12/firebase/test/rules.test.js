@@ -1,21 +1,27 @@
-const { test, before, beforeEach, after } = require('node:test');
+const { test: run, before, after } = require('node:test');
 const fs = require('fs');
 const { initializeTestEnvironment, assertSucceeds: ok, assertFails: no } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, writeBatch, increment, updateDoc, deleteDoc, collection, query, where, getDocs, setLogLevel, serverTimestamp, Timestamp } = require('firebase/firestore');
+const { doc: rawDoc, setDoc, getDoc, writeBatch, increment, updateDoc, deleteDoc, collection: rawCollection, query, where, getDocs, setLogLevel, serverTimestamp, Timestamp } = require('firebase/firestore');
 setLogLevel('silent');
 const GB = 1073741824;
 let env;
+// كل اختبار يعمل مرتين: على النظام الأول في الجذر، وعلى شبكة مدير مستقلة
+let tenant = '';
+const own = p => (tenant && /^(accounts|ops|packages|cards|audit)(\/|$)/.test(p) ? `tenants/${tenant}/` : '') + p;
+const doc = (d, p) => rawDoc(d, own(p)), collection = (d, p) => rawCollection(d, own(p));
+const link = o => (tenant ? { ...o, tenant } : o);
+const test = (name, f) => { for (const t of ['', 'mgr']) run(name + (t ? ' [tenant]' : ''), async () => { tenant = t; await fill(); await f(); }); };
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-kasman', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } }); });
 after(() => env.cleanup());
 const db = u => env.authenticatedContext(u).firestore();
 const seed = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
 const get = async p => { let d; await seed(async s => { d = (await getDoc(doc(s, p))).data(); }); return d; };
-beforeEach(async () => {
+const fill = async () => {
   await env.clearFirestore();
   await seed(async s => {
     await setDoc(doc(s, 'config/main'), { owner: 'mgr' });
     const acc = (id, o) => Promise.all([
-      setDoc(doc(s, 'logins/' + id), { account: id }),
+      setDoc(doc(s, 'logins/' + id), link({ account: id })),
       setDoc(doc(s, 'accounts/' + id), { active: true, balance: 0, creditLimit: 0, lastOp: '', network: 'n1', ...o })]);
     await acc('mgr', { role: 'manager' });
     await acc('dist', { role: 'distributor', creditLimit: 50000 });
@@ -25,7 +31,7 @@ beforeEach(async () => {
     await setDoc(doc(s, 'packages/p2'), { name: '2', bytes: 2 * GB, price: 500, prevPrice: 400, days: 0, umProfile: '2G', active: true });
     await setDoc(doc(s, 'packages/p4'), { name: '4', bytes: 4 * GB, price: 1000, prevPrice: 1000, days: 0, umProfile: '4G', active: true });
   });
-});
+};
 const op = (who, role, o = {}) => {
   const c = o.count ?? 1, price = o.price ?? 500;
   return { account: who, by: who, byRole: role, kind: 'refill', svc: 'hotspot', network: 'n1', card: 'c1', packageId: 'p2',
@@ -108,15 +114,48 @@ test('manager can add, edit, delete, take payments', async () => {
   await ok(b.commit());
   if ((await get('accounts/cli')).balance !== 500) throw Error('balance');
 });
-test('first manager bootstrap works once; strangers get nothing', async () => {
-  const boot = u => { const d = db(u), b = writeBatch(d);
-    b.set(doc(d, 'config/main'), { owner: u }); b.set(doc(d, 'logins/' + u), { account: u });
-    b.set(doc(d, 'accounts/' + u), { role: 'manager', active: true, balance: 0 }); return b.commit(); };
-  await no(boot('evil'));
-  await no(getDoc(doc(db('evil'), 'packages/p2')));
-  await no(setDoc(doc(db('evil'), 'logins/evil'), { account: 'mgr' }));
-  await env.clearFirestore();
-  await ok(boot('first')); await no(boot('second'));
+// تأسيس شبكة: ما يكتبه التطبيق عند «إنشاء حساب مدير لشبكتي»
+const found = (u, name, o = {}) => {
+  const d = db(u), b = writeBatch(d);
+  b.set(rawDoc(d, 'logins/' + u), { account: u, tenant: u, ...o.login });
+  b.set(rawDoc(d, 'names/' + name), { mail: name + '@x', tenant: u, ...o.name });
+  if (!o.bare) b.set(rawDoc(d, `tenants/${u}/accounts/${u}`), { role: 'manager', active: true, balance: 0, ...o.acc });
+  return b.commit();
+};
+test('any network owner founds a separate network; networks never see each other', async () => {
+  await no(getDoc(doc(db('omar'), 'packages/p2')));
+  await no(setDoc(rawDoc(db('omar'), 'logins/omar'), { account: 'mgr' }));
+  await no(setDoc(rawDoc(db('omar'), 'config/main'), { owner: 'omar' }));
+  for (const o of [{ login: { tenant: 'mgr' } }, { login: { tenant: '' } }, { login: { account: 'mgr' } }, { name: { tenant: 'mgr' } }, { acc: { balance: 9 } }, { acc: { role: 'client' } }, { bare: true }]) await no(found('omar', 'omar', o));
+  await ok(found('omar', 'omar'));
+  await no(found('cli', 'cli9'));
+  await no(found('ali', 'omar'));
+  await ok(found('ali', 'ali'));
+  const o = db('omar'), T = 'tenants/omar/', x = p => rawDoc(o, T + p);
+  await ok(setDoc(x('packages/p1'), { name: '1' }));
+  await ok(setDoc(x('accounts/c5'), { role: 'client', active: true, balance: 0 }));
+  await ok(setDoc(rawDoc(o, 'logins/c5'), { account: 'c5', tenant: 'omar' }));
+  await ok(setDoc(rawDoc(o, 'names/c5'), { mail: 'm', tenant: 'omar' }));
+  await ok(getDocs(query(rawCollection(o, 'logins'), where('account', '==', 'c5'), where('tenant', '==', 'omar'))));
+  await no(getDocs(rawCollection(o, 'logins')));
+  // لا أحد يصل إلى شبكة غيره، ولا مالك التطبيق (mgr)
+  await seed(async s => { for (const c of ['ops', 'cards', 'audit']) await setDoc(rawDoc(s, T + c + '/z'), { account: 'c5' }); await setDoc(rawDoc(s, own('ops/z')), { account: 'cli' }); });
+  for (const u of ['mgr', 'ali', 'dist', 'cli', 'rtr']) for (const c of ['accounts', 'ops', 'cards', 'audit', 'packages']) {
+    await no(getDocs(rawCollection(db(u), T + c)));
+    await no(setDoc(rawDoc(db(u), T + c + '/hack'), { role: 'manager' }));
+  }
+  for (const c of ['accounts', 'ops', 'cards', 'audit', 'packages']) { await no(getDocs(collection(o, c))); await no(setDoc(doc(o, c + '/hack'), { a: 1 })); }
+  await no(updateDoc(rawDoc(o, 'logins/cli'), { account: 'omar' }));
+  await no(updateDoc(rawDoc(o, 'logins/cli'), { tenant: 'omar' }));
+  await no(deleteDoc(rawDoc(o, 'logins/cli')));
+  await no(setDoc(rawDoc(o, 'logins/new'), { account: 'cli', ...(tenant ? { tenant } : {}) }));
+  await seed(async s => setDoc(rawDoc(s, 'names/taken'), link({ mail: 'a' })));
+  await no(setDoc(rawDoc(o, 'names/taken'), { mail: 'evil', tenant: 'omar' }));
+  await no(deleteDoc(rawDoc(o, 'names/taken')));
+  await no(setDoc(rawDoc(db('mgr'), 'names/c5'), link({ mail: 'evil' })));
+  await no(updateDoc(rawDoc(db('mgr'), 'logins/c5'), { account: 'x' }));
+  await no(getDocs(rawCollection(o, 'customers')));
+  await no(setDoc(rawDoc(o, 'licenses/ABCDEFGHJKLMN23'), { code: 'x' }));
 });
 
 test('client asks about own card, only its router answers', async () => {
@@ -169,10 +208,10 @@ test('activation: a trial starts once, at server time', async () => {
 });
 test('usernames: anyone resolves one, only the manager writes; manager can purge an account', async () => {
   const anon = env.unauthenticatedContext().firestore(), n = d => doc(d, 'names/ali');
-  await ok(setDoc(n(db('mgr')), { mail: 'ali+x@kasman.local' }));
+  await ok(setDoc(n(db('mgr')), link({ mail: 'ali+x@kasman.local' })));
   await ok(getDoc(n(anon)));
   await no(getDocs(collection(anon, 'names')));
-  for (const u of ['dist', 'cli', 'rtr']) { await no(setDoc(n(db(u)), { mail: 'evil' })); await no(deleteDoc(n(db(u)))); }
+  for (const u of ['dist', 'cli', 'rtr']) { await no(setDoc(n(db(u)), link({ mail: 'evil' }))); await no(deleteDoc(n(db(u)))); }
   await no(setDoc(n(anon), { mail: 'evil' }));
   await seed(async s => { await setDoc(doc(s, 'audit/a1'), { op: 'o1' }); });
   await no(deleteDoc(doc(db('dist'), 'audit/a1')));

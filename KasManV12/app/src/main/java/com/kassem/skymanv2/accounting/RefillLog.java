@@ -22,7 +22,7 @@ public final class RefillLog {
         try {
             long now = RouterOps.clock(c), shift = now - System.currentTimeMillis();
             if (now == 0 || Session.me == null) return out;
-            Query q = Fire.db().collection("ops");
+            Query q = Fire.col("ops");
             q = Session.isManager() ? q.whereEqualTo("svc", "um") : q.whereEqualTo("account", Session.me.id);
             String net = RouterOps.networkName(ctx, ip, port);
             for (DocumentSnapshot d : Tasks.await(q.get(), 20, TimeUnit.SECONDS).getDocuments()) {

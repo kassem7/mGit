@@ -174,12 +174,14 @@ public final class RouterScript {
     /** أقصى عدد طلبات في التشغيل الواحد. */
     private static final int BATCH = 20;
 
-    static String build(String project, String key, String mail, String pass, String network, boolean v7) {
-        return build(AUTH, STORE, "https", project, key, mail, pass, network, v7);
+    static String build(String project, String base, String key, String mail, String pass, String network, boolean v7) {
+        return build(AUTH, STORE, "https", project, base, key, mail, pass, network, v7);
     }
 
-    static String build(String auth, String store, String mode, String project, String key, String mail, String pass, String network, boolean v7) {
+    static String build(String auth, String store, String mode, String project, String base, String key, String mail, String pass, String network, boolean v7) {
         String docs = store + "projects/" + project + "/databases/(default)/documents";
+        // الاستعلام داخل بيانات شبكة المدير وحدها، والكتابة باسم الوثيقة الكامل
+        String query = docs + (base.isEmpty() ? "" : "/" + base.substring(0, base.length() - 1)) + ":runQuery";
         String[] c = commitBody().split("DOC|STATE");
         String commit = "\"" + q(c[0]) + "\" . $doc . \"" + q(c[1]) + "\" . $state . \"" + q(c[2]) + "\"";
         String[] f = infoBody().split("DOC|DATA");
@@ -229,7 +231,7 @@ public final class RouterScript {
                 + "  :local more true\n"
                 + "  :while ($more && $n < " + BATCH + ") do={\n"
                 + "    :set step \"query\"\n"
-                + "    :set u \"" + docs + ":runQuery\"\n"
+                + "    :set u \"" + query + "\"\n"
                 + "    :set json [$post token=$tk url=$u body=$ask]\n"
                 + "    :if ([:typeof [:find $json \"\\\"fields\\\"\"]] = \"nil\") do={ :set more false } else={\n"
                 + "      :set n ($n + 1)\n"
@@ -289,7 +291,7 @@ public final class RouterScript {
                 + "  :set more true\n"
                 + "  :local i 0\n"
                 + "  :while ($more && $i < " + BATCH + ") do={\n"
-                + "    :set u \"" + docs + ":runQuery\"\n"
+                + "    :set u \"" + query + "\"\n"
                 + "    :set json [$post token=$tk url=$u body=$ask]\n"
                 + "    :if ([:typeof [:find $json \"\\\"fields\\\"\"]] = \"nil\") do={ :set more false } else={\n"
                 + "      :set i ($i + 1)\n"

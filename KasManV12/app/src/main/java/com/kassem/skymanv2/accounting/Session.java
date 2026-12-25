@@ -44,7 +44,9 @@ public final class Session {
             DocumentSnapshot d = t.getResult();
             String id = d.getString("account");
             if (!d.exists() || id == null) { done.run("هذا الدخول غير مرتبط بحساب. راجع المدير."); return; }
-            Fire.db().document("accounts/" + id).get().addOnCompleteListener(t2 -> {
+            String tenant = d.getString("tenant");
+            Fire.tenant = tenant == null ? "" : tenant;
+            Fire.at("accounts/" + id).get().addOnCompleteListener(t2 -> {
                 if (!t2.isSuccessful() || !t2.getResult().exists()) { done.run("تعذر قراءة الحساب"); return; }
                 Acc a = Acc.from(id, t2.getResult().getData());
                 if (!a.active) { done.run("هذا الحساب موقوف. راجع المدير."); return; }
@@ -60,12 +62,12 @@ public final class Session {
     private static void listen() {
         stopListening();
         String id = me.id;
-        regs.add(Fire.db().document("accounts/" + id).addSnapshotListener((d, e) -> {
+        regs.add(Fire.at("accounts/" + id).addSnapshotListener((d, e) -> {
             if (d == null || !d.exists() || me == null) return;
             me = Acc.from(id, d.getData());
             changed();
         }));
-        regs.add(Fire.db().collection("packages").addSnapshotListener((q, e) -> {
+        regs.add(Fire.col("packages").addSnapshotListener((q, e) -> {
             if (q == null) return;
             List<Pkg> l = new ArrayList<>();
             for (DocumentSnapshot d : q.getDocuments()) l.add(Pkg.from(d.getId(), d.getData()));
@@ -73,7 +75,7 @@ public final class Session {
             packages = l;
             changed();
         }));
-        if (isManager()) regs.add(Fire.db().collection("accounts").addSnapshotListener((q, e) -> {
+        if (isManager()) regs.add(Fire.col("accounts").addSnapshotListener((q, e) -> {
             if (q == null) return;
             List<Acc> l = new ArrayList<>();
             for (DocumentSnapshot d : q.getDocuments()) l.add(Acc.from(d.getId(), d.getData()));
@@ -81,8 +83,23 @@ public final class Session {
             Map<String, Acc> m = new LinkedHashMap<>();
             for (Acc a : l) m.put(a.id, a);
             accounts = m;
+            if (!q.getMetadata().isFromCache()) reserveNames();
             changed();
         }));
+    }
+
+    private static boolean reserved;
+    /** حسابات ما قبل 2.1 لا تظهر في سجل الأسماء المشترك. نسجلها حتى لا يأخذ مدير شبكة أخرى اسماً مستعملاً. */
+    private static void reserveNames() {
+        if (reserved || !Fire.tenant.isEmpty()) return;
+        reserved = true;
+        for (Acc a : accounts.values()) {
+            if (a.role.equals(Ledger.ROUTER) || !Fire.validUsername(a.username)) continue;
+            Fire.db().runTransaction(t -> {
+                if (!t.get(Fire.name(a.username)).exists()) t.set(Fire.name(a.username), Fire.link("mail", Fire.mail(a.username)));
+                return null;
+            });
+        }
     }
 
     static void watch(Runnable r) { watchers.add(r); }

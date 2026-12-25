@@ -76,7 +76,7 @@ public class AccountingActivity extends AppCompatActivity {
     private void query() {
         if (reg != null) reg.remove();
         long[] r = bounds();
-        com.google.firebase.firestore.Query from = Fire.db().collection("ops").whereGreaterThanOrEqualTo("at", r[0]);
+        com.google.firebase.firestore.Query from = Fire.col("ops").whereGreaterThanOrEqualTo("at", r[0]);
         if (r[1] != Long.MAX_VALUE) from = from.whereLessThan("at", r[1]);
         reg = from.addSnapshotListener((q, e) -> {
             if (q == null) return;
@@ -259,7 +259,7 @@ public class AccountingActivity extends AppCompatActivity {
                 if (!t.isSuccessful()) { r.close(); fail(t.getException()); return; }
                 String uid = t.getResult().getUser().getUid();
                 Fire.creator(this).signOut();
-                Fire.db().collection("logins").whereEqualTo("account", known == null ? uid : known.id).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(q -> {
+                Fire.logins(known == null ? uid : known.id).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(q -> {
                     if (!q.isSuccessful()) { r.close(); fail(q.getException()); return; }
                     WriteBatch b = Fire.db().batch();
                     for (DocumentSnapshot d : q.getResult().getDocuments()) b.delete(d.getReference());
@@ -269,16 +269,16 @@ public class AccountingActivity extends AppCompatActivity {
                         Map<String, Object> m = a.profile();
                         m.put("balance", 0L);
                         m.put("lastOp", "");
-                        b.set(Fire.db().document("accounts/" + uid), m);
-                    } else b.update(Fire.db().document("accounts/" + known.id), "username", user, "active", true);
-                    b.set(Fire.db().document("logins/" + uid), AccountLoginActivity.one("account", known == null ? uid : known.id));
+                        b.set(Fire.at("accounts/" + uid), m);
+                    } else b.update(Fire.at("accounts/" + known.id), "username", user, "active", true);
+                    b.set(Fire.db().document("logins/" + uid), Fire.link("account", known == null ? uid : known.id));
                     b.commit().addOnCompleteListener(c -> {
                         if (!c.isSuccessful()) { r.close(); fail(c.getException()); return; }
                         new Thread(() -> {
                             try {
-                                String s = RouterSetup.install(r, RouterScript.build(Fire.projectId(), Fire.apiKey(), Fire.mail(user), pass, net, v7));
+                                String s = RouterSetup.install(r, RouterScript.build(Fire.projectId(), Fire.base(), Fire.apiKey(), Fire.mail(user), pass, net, v7));
                                 progress(null);
-                                if (s.startsWith("ok")) Fire.db().document("accounts/" + (known == null ? uid : known.id)).update("script", RouterScript.VERSION);
+                                if (s.startsWith("ok")) Fire.at("accounts/" + (known == null ? uid : known.id)).update("script", RouterScript.VERSION);
                                 result(s.startsWith("ok") ? "✅ السكربت يعمل على الراوتر ووصل إلى قاعدة البيانات.\nطلبات منفذة الآن: " + s.substring(2).trim()
                                         : "ثُبّت السكربت لكنه لم يصل إلى قاعدة البيانات (" + s + ").\nتأكد أن الراوتر متصل بالإنترنت وأن DNS والوقت فيه صحيحان. سيعيد المحاولة تلقائياً.");
                             } catch (Exception e) { fail(e); } finally { r.close(); }
@@ -334,7 +334,7 @@ public class AccountingActivity extends AppCompatActivity {
             t.add("دخول جديد (عند نسيان كلمة المرور)"); r.add(() -> newLogin(a));
         }
         t.add(a.active ? "إيقاف الحساب" : "تفعيل الحساب");
-        r.add(() -> Fire.db().document("accounts/" + a.id).update("active", !a.active));
+        r.add(() -> Fire.at("accounts/" + a.id).update("active", !a.active));
         t.add("حذف الحساب");
         r.add(() -> Ui.confirm(this, "حذف " + a.name + " نهائياً", (a.balance == 0 ? "" : "تنبيه: " + Ledger.balanceText(a.balance) + "، وسيُحذف هذا المبلغ من حساباتك.\n\n")
                 + (a.role.equals(Ledger.ROUTER) ? "يتوقف سكربت التعبئة على هذا الراوتر حتى تثبته من جديد." : "يُحذف الحساب ودخوله وكل عملياته من التطبيق ومن الإنترنت، وتخرج مبالغها من التقارير. لا يمكن التراجع.\nيمكنك بعدها إضافة نفس الاسم من جديد."), "حذف", () -> {
@@ -380,7 +380,7 @@ public class AccountingActivity extends AppCompatActivity {
             if (!isNew) {
                 Map<String, Object> m = a.profile();
                 m.remove("active");
-                Fire.db().document("accounts/" + a.id).update(m).addOnFailureListener(e -> Ui.toast(this, "تعذر الحفظ: " + e.getMessage()));
+                Fire.at("accounts/" + a.id).update(m).addOnFailureListener(e -> Ui.toast(this, "تعذر الحفظ: " + e.getMessage()));
                 return true;
             }
             a.username = Ui.val(user);
@@ -389,9 +389,9 @@ public class AccountingActivity extends AppCompatActivity {
                 m.put("balance", 0L);
                 m.put("lastOp", "");
                 WriteBatch b = Fire.db().batch();
-                b.set(Fire.db().document("accounts/" + uid), m);
-                b.set(Fire.db().document("logins/" + uid), AccountLoginActivity.one("account", uid));
-                b.set(Fire.name(a.username), AccountLoginActivity.one("mail", mail));
+                b.set(Fire.at("accounts/" + uid), m);
+                b.set(Fire.db().document("logins/" + uid), Fire.link("account", uid));
+                b.set(Fire.name(a.username), Fire.link("mail", mail));
                 finishBatch(b, "تم إنشاء حساب " + a.name);
             });
         });
@@ -404,7 +404,12 @@ public class AccountingActivity extends AppCompatActivity {
         if (!Fire.validUsername(user) || pass.length() < 8) { Ui.toast(this, "تحقق من اسم المستخدم وكلمة المرور"); return false; }
         Acc same = byUsername(user);
         if (same != null && same != self) { Ui.toast(this, "اسم المستخدم مستعمل"); return false; }
-        create(user, Fire.mail(user), pass, ok);
+        // الأسماء مشتركة بين كل الشبكات، لأن الدخول باسم المستخدم وحده
+        Fire.name(user).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(n -> {
+            if (!n.isSuccessful()) Ui.toast(this, "إنشاء الدخول يحتاج إنترنت");
+            else if (n.getResult().exists() && same == null) Ui.toast(this, "اسم المستخدم مستعمل. اختر اسماً آخر.");
+            else create(user, Fire.mail(user), pass, ok);
+        });
         return true;
     }
 
@@ -426,15 +431,15 @@ public class AccountingActivity extends AppCompatActivity {
         EditText user = Ui.field(c, "اسم المستخدم", a.username, Ui.TEXT);
         EditText pass = Ui.field(c, "كلمة المرور الجديدة", "", Ui.PASSWORD);
         Ui.form(this, "دخول جديد: " + a.name, c, "حفظ", () -> login(Ui.val(user), pass.getText().toString(), a, (uid, mail) -> dropLogins(a, b -> {
-            if (Fire.validUsername(a.username)) b.delete(Fire.name(a.username));
-            b.set(Fire.name(Ui.val(user)), AccountLoginActivity.one("mail", mail));
-            b.set(Fire.db().document("logins/" + uid), AccountLoginActivity.one("account", a.id));
-            b.update(Fire.db().document("accounts/" + a.id), "username", Ui.val(user));
+            if (Fire.validUsername(a.username) && !a.username.equalsIgnoreCase(Ui.val(user))) b.delete(Fire.name(a.username));
+            b.set(Fire.name(Ui.val(user)), Fire.link("mail", mail));
+            b.set(Fire.db().document("logins/" + uid), Fire.link("account", a.id));
+            b.update(Fire.at("accounts/" + a.id), "username", Ui.val(user));
         })));
     }
 
     private void dropLogins(Acc a, Fill more) {
-        Fire.db().collection("logins").whereEqualTo("account", a.id).get().addOnCompleteListener(t -> {
+        Fire.logins(a.id).get().addOnCompleteListener(t -> {
             if (!t.isSuccessful()) { Ui.toast(this, "تحتاج هذه العملية إنترنت"); return; }
             WriteBatch b = Fire.db().batch();
             for (DocumentSnapshot d : t.getResult().getDocuments()) b.delete(d.getReference());
@@ -482,8 +487,8 @@ public class AccountingActivity extends AppCompatActivity {
             if (p.name.isEmpty() || p.bytes <= 0 || p.price <= 0 || p.days < 0) { Ui.toast(this, "أكمل الاسم والحجم والسعر والمدة"); return false; }
             if (!Fire.validProfile(p.umProfile) || !Fire.validProfile(p.hotspotProfile)) { Ui.toast(this, "اسم البروفايل يحتوي رموزاً غير مدعومة"); return false; }
             p.prevPrice = old.price == 0 ? p.price : old.price != p.price ? old.price : old.prevPrice;
-            String id = old.id.isEmpty() ? Fire.db().collection("packages").document().getId() : old.id;
-            Fire.db().document("packages/" + id).set(p.map()).addOnFailureListener(e -> Ui.toast(getApplicationContext(), "تعذر الحفظ: " + e.getMessage()));
+            String id = old.id.isEmpty() ? Fire.col("packages").document().getId() : old.id;
+            Fire.at("packages/" + id).set(p.map()).addOnFailureListener(e -> Ui.toast(getApplicationContext(), "تعذر الحفظ: " + e.getMessage()));
             return true;
         });
     }

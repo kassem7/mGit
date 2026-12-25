@@ -22,8 +22,8 @@ final class Books {
     interface OnError { void run(String msg); }
     static OnError onError = m -> {};
 
-    static DocumentReference op(String id) { return Fire.db().document("ops/" + id); }
-    private static DocumentReference acc(String id) { return Fire.db().document("accounts/" + id); }
+    static DocumentReference op(String id) { return Fire.at("ops/" + id); }
+    private static DocumentReference acc(String id) { return Fire.at("accounts/" + id); }
 
     private static void move(WriteBatch b, String account, long by, String opId) {
         if (by == 0 || account.isEmpty()) return;
@@ -40,7 +40,7 @@ final class Books {
     }
 
     static Op add(Op o) {
-        o.id = Fire.db().collection("ops").document().getId();
+        o.id = Fire.col("ops").document().getId();
         o.by = Session.me.id;
         o.byName = Session.me.name;
         o.byRole = Session.me.role;
@@ -97,7 +97,7 @@ final class Books {
         move(b, o.account, -o.delta, o.id);
         commit(b, "حذف " + o.title());
         // وسجل تعديلاتها السابقة إن وُجد
-        Fire.db().collection("audit").whereEqualTo("op", o.id).get(Source.SERVER).addOnSuccessListener(q -> {
+        Fire.col("audit").whereEqualTo("op", o.id).get(Source.SERVER).addOnSuccessListener(q -> {
             for (DocumentSnapshot d : q.getDocuments()) d.getReference().delete();
         });
     }
@@ -109,14 +109,14 @@ final class Books {
     static Task<Void> deleteAccount(Acc a) {
         return Tasks.call(BACKGROUND, () -> {
             WriteBatch b = Fire.db().batch();
-            for (DocumentSnapshot d : find("logins", "account", a.id)) b.delete(d.getReference());
+            for (DocumentSnapshot d : wait(Fire.logins(a.id).get(Source.SERVER)).getDocuments()) b.delete(d.getReference());
             if (Fire.validUsername(a.username)) b.delete(Fire.name(a.username));
             b.update(acc(a.id), "active", false);
             wait(b.commit());
             wipe("ops", "account", a.id);
             wipe("audit", "before.account", a.id);
             b = Fire.db().batch();
-            b.delete(Fire.db().document("cards/" + a.id));
+            b.delete(Fire.at("cards/" + a.id));
             b.delete(acc(a.id));
             wait(b.commit());
             return null;
@@ -126,7 +126,7 @@ final class Books {
     private static final java.util.concurrent.Executor BACKGROUND = r -> new Thread(r).start();
     private static <T> T wait(Task<T> t) throws Exception { return Tasks.await(t, 60, java.util.concurrent.TimeUnit.SECONDS); }
     private static List<DocumentSnapshot> find(String where, String field, String id) throws Exception {
-        return wait(Fire.db().collection(where).whereEqualTo(field, id).limit(400).get(Source.SERVER)).getDocuments();
+        return wait(Fire.col(where).whereEqualTo(field, id).limit(400).get(Source.SERVER)).getDocuments();
     }
     /** الدفعة الواحدة لا تتسع لأكثر من 500 وثيقة. */
     private static void wipe(String where, String field, String id) throws Exception {
@@ -141,6 +141,6 @@ final class Books {
         Map<String, Object> m = new HashMap<>();
         m.put("action", action); m.put("op", opId); m.put("before", before);
         m.put("by", Session.me.id); m.put("at", System.currentTimeMillis());
-        b.set(Fire.db().collection("audit").document(), m);
+        b.set(Fire.col("audit").document(), m);
     }
 }

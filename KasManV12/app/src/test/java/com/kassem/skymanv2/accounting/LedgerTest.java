@@ -64,8 +64,12 @@ public class LedgerTest {
 
     @Test public void routerScript() throws Exception {
         assertEquals("\\u0634 1", RouterScript.ascii("ش 1"));
+        String own = RouterScript.build("demo-kasman", "tenants/T1/", "k", "r@kasman.local", "secret123", "n1", true);
+        assertEquals(2, own.split("/documents/tenants/T1:runQuery", -1).length - 1);
+        assertFalse(own.contains("/documents:runQuery"));
+        assertTrue(own.contains("/documents:commit"));
         for (boolean v7 : new boolean[]{true, false}) {
-            String s = RouterScript.build("demo-kasman", "k", "r@kasman.local", "secret123", "n1", v7);
+            String s = RouterScript.build("demo-kasman", "", "k", "r@kasman.local", "secret123", "n1", v7);
             assertFalse(s.contains("DOC")); assertFalse(s.contains("STATE"));
             int d = 0, sq = 0; boolean q = false, esc = false;
             for (String line : s.split("\n")) {

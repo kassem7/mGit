@@ -79,13 +79,13 @@ public class RefillService extends Service {
     private void listen() {
         if (!Session.isManager()) { stopSelf(); return; }
         if (reg != null) return;
-        reg = Fire.db().collection("ops").whereEqualTo("byRole", Ledger.CLIENT).whereEqualTo("status", Ledger.PENDING)
+        reg = Fire.col("ops").whereEqualTo("byRole", Ledger.CLIENT).whereEqualTo("status", Ledger.PENDING)
                 .addSnapshotListener((q, e) -> {
                     if (q == null) return;
                     latest = q.getDocuments();
                     submit();
                 });
-        asks = Fire.db().collection("cards").whereEqualTo("status", "ask").addSnapshotListener((q, e) -> {
+        asks = Fire.col("cards").whereEqualTo("status", "ask").addSnapshotListener((q, e) -> {
             if (q == null) return;
             asked = q.getDocuments();
             submit();

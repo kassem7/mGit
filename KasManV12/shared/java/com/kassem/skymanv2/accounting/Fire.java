@@ -62,6 +62,25 @@ public final class Fire {
         return FirebaseAuth.getInstance(app);
     }
 
+    /**
+     * لكل صاحب شبكة بياناته المستقلة تحت tenants/{المدير}. الفارغ هو النظام الأول الذي بياناته في الجذر.
+     * logins وnames مشتركة بين الجميع، ومنها يعرف التطبيق شبكة من دخل.
+     */
+    static volatile String tenant = "";
+    static String base() { return tenant.isEmpty() ? "" : "tenants/" + tenant + "/"; }
+    static com.google.firebase.firestore.DocumentReference at(String path) { return db().document(base() + path); }
+    static com.google.firebase.firestore.CollectionReference col(String name) { return db().collection(base() + name); }
+    static com.google.firebase.firestore.Query logins(String account) {
+        com.google.firebase.firestore.Query q = db().collection("logins").whereEqualTo("account", account);
+        return tenant.isEmpty() ? q : q.whereEqualTo("tenant", tenant);
+    }
+    /** ربط شيء في السجل المشترك (دخول أو اسم) بالشبكة الحالية. */
+    static java.util.Map<String, Object> link(String key, String value) {
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        m.put(key, value); m.put("tenant", tenant);
+        return m;
+    }
+
     public static String mail(String username) { return username.trim().toLowerCase(java.util.Locale.US) + MAIL; }
     /**
      * Firebase لا يسمح لغير صاحب الدخول بحذفه، فيبقى بريد المستخدم المحذوف محجوزاً.

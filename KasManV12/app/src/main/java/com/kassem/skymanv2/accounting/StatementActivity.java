@@ -27,7 +27,7 @@ public class StatementActivity extends AppCompatActivity {
         id = Session.isManager() && getIntent().hasExtra("account") ? getIntent().getStringExtra("account") : Session.me.id;
         body = Ui.screen(this, "كشف حساب");
         Session.watch(refresh);
-        reg = Fire.db().collection("ops").whereEqualTo("account", id).addSnapshotListener((x, e) -> {
+        reg = Fire.col("ops").whereEqualTo("account", id).addSnapshotListener((x, e) -> {
             if (x == null) return;
             List<Op> l = new ArrayList<>();
             for (DocumentSnapshot d : x.getDocuments()) l.add(Op.from(d.getId(), d.getData()));

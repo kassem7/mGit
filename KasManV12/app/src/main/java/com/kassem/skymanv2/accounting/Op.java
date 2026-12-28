@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -36,21 +38,21 @@ public class Op {
 
     public String title() {
         switch (kind) {
-            case Ledger.PAYMENT: return "استلام مبلغ";
-            case Ledger.ADJUST: return "دين مضاف";
-            case Ledger.EXPENSE: return "مصروف";
-            case Ledger.CREATE: return "إنشاء " + count + " كرت — " + packageName;
-            default: return "تعبئة " + card + " — " + packageName;
+            case Ledger.PAYMENT: return t("استلام مبلغ");
+            case Ledger.ADJUST: return t("دين مضاف");
+            case Ledger.EXPENSE: return t("مصروف");
+            case Ledger.CREATE: return t("إنشاء {0} كرت — {1}", count, Tr.show(packageName));
+            default: return t("تعبئة {0} — {1}", card, Tr.show(packageName));
         }
     }
 
     public String statusText() {
         switch (status) {
-            case Ledger.PENDING: return "⏳ قيد الانتظار";
-            case Ledger.RUNNING: return "🔄 قيد التنفيذ";
-            case Ledger.FAILED: return "↩️ فشلت ولم تُحسب";
-            case Ledger.ERROR: return "⚠️ تحتاج مراجعة المدير";
-            default: return "✅ تمت";
+            case Ledger.PENDING: return t("⏳ قيد الانتظار");
+            case Ledger.RUNNING: return t("🔄 قيد التنفيذ");
+            case Ledger.FAILED: return t("↩️ فشلت ولم تُحسب");
+            case Ledger.ERROR: return t("⚠️ تحتاج مراجعة المدير");
+            default: return t("✅ تمت");
         }
     }
 

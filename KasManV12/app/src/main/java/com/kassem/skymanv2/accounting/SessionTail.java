@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.RouterSockets;
 
 import java.util.ArrayList;
@@ -112,7 +114,7 @@ public final class SessionTail {
         for (long i = from; i >= to; i--) b.append(b.length() == 0 ? "*" : ",*").append(Long.toHexString(i).toUpperCase(java.util.Locale.US));
         List<Map<String, String>> rows = RouterSockets.some(c, PRINT + " from=" + b + " return .id,user,download,upload,uptime,started", Integer.MAX_VALUE);
         // الترتيب والتتابع شرط الطريقة كلها
-        for (int i = 0; i < rows.size(); i++) if (number(rows.get(i).get(".id")) != from - i) throw new IllegalStateException("ترتيب غير متوقع");
+        for (int i = 0; i < rows.size(); i++) if (number(rows.get(i).get(".id")) != from - i) throw new IllegalStateException(t("ترتيب غير متوقع"));
         return rows;
     }
 

@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,16 +21,16 @@ public class BackupAdapter extends RecyclerView.Adapter<BackupAdapter.ViewHolder
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_backup_file, parent, false);
+        View view = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_backup_file, parent, false));
         return new ViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         BackupFile file = backupList.get(position);
-        holder.tvFileName.setText("الاسم: " + file.name);
-        holder.tvFileSize.setText("الحجم: " + file.size);
-        holder.tvFileDate.setText("تاريخ الإنشاء: " + file.creationTime);
+        holder.tvFileName.setText(t("الاسم: {0}", file.name));
+        holder.tvFileSize.setText(t("الحجم: {0}", file.size));
+        holder.tvFileDate.setText(t("تاريخ الإنشاء: {0}", file.creationTime));
     }
 
     @Override

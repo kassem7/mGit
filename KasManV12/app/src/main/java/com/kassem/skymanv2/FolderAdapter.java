@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.database.Cursor;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -25,7 +27,7 @@ public class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.ViewHolder
     public FolderAdapter(Cursor cursor, OnFolderClickListener listener) { this.cursor = cursor; this.listener = listener; }
 
     @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_folder, parent, false));
+        return new ViewHolder(com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_folder, parent, false)));
     }
 
     @Override public void onBindViewHolder(@NonNull ViewHolder h, int position) {
@@ -43,18 +45,18 @@ public class FolderAdapter extends RecyclerView.Adapter<FolderAdapter.ViewHolder
     /** وصف مجلد من صف getAllFolders: عدد كروته ومتى سُحب. */
     static String info(Cursor c) {
         String date = c.getString(2), ago = ago(date);
-        return c.getInt(3) + " كرت، " + (ago.isEmpty() ? date : ago);
+        return t("{0} كرت، {1}", c.getInt(3), (ago.isEmpty() ? date : ago));
     }
 
     private static String ago(String date) {
         try {
             Date d = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse(date);
             long minutes = (System.currentTimeMillis() - d.getTime()) / 60000, hours = minutes / 60, days = hours / 24;
-            if (minutes < 1) return "الآن";
-            if (minutes < 60) return "منذ " + minutes + " دقيقة";
-            if (hours < 24) return "منذ " + hours + " ساعة";
-            if (days == 1) return "أمس";
-            return days < 30 ? "منذ " + days + " يوم" : "";
+            if (minutes < 1) return t("الآن");
+            if (minutes < 60) return t("منذ {0} دقيقة", minutes);
+            if (hours < 24) return t("منذ {0} ساعة", hours);
+            if (days == 1) return t("أمس");
+            return days < 30 ? t("منذ {0} يوم", days) : "";
         } catch (Exception e) { return ""; }
     }
 

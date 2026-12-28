@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -33,7 +35,7 @@ public final class Ui {
     public static LinearLayout screen(Activity a, String title) {
         LinearLayout root = column(a);
         root.setBackgroundColor(BG);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(Tr.direction());
         TextView h = text(a, title, 20, Color.WHITE, true);
         h.setGravity(Gravity.CENTER);
         h.setBackgroundColor(BLUE);
@@ -70,7 +72,7 @@ public final class Ui {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        t.setTextDirection(Tr.textDirection());
         if (bold) t.setTypeface(null, Typeface.BOLD);
         return t;
     }
@@ -153,11 +155,11 @@ public final class Ui {
     /** نافذة نموذج لا تُغلق إلا إذا كانت البيانات صحيحة. */
     public static AlertDialog form(Activity a, String title, LinearLayout content, String ok, Save save) {
         content.setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 8));
-        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        content.setLayoutDirection(Tr.direction());
         ScrollView s = new ScrollView(a);
         s.addView(content);
         AlertDialog d = new AlertDialog.Builder(a).setTitle(title).setView(s)
-                .setPositiveButton(ok, null).setNegativeButton("إلغاء", null).create();
+                .setPositiveButton(ok, null).setNegativeButton(t("إلغاء"), null).create();
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { if (save.run()) d.dismiss(); }));
         if (!closed(a)) d.show();
         return d;
@@ -169,7 +171,7 @@ public final class Ui {
     public static void confirm(Activity a, String title, String msg, String ok, Runnable r) {
         if (closed(a)) return;
         new AlertDialog.Builder(a).setTitle(title).setMessage(msg)
-                .setPositiveButton(ok, (d, w) -> r.run()).setNegativeButton("إلغاء", null).show();
+                .setPositiveButton(ok, (d, w) -> r.run()).setNegativeButton(t("إلغاء"), null).show();
     }
 
     public static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_LONG).show(); }
@@ -180,6 +182,6 @@ public final class Ui {
 
     public static void share(Activity a, String text) {
         a.startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND)
-                .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "مشاركة"));
+                .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), t("مشاركة")));
     }
 }

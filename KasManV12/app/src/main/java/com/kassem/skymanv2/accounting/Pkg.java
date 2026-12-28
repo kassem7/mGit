@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,14 +34,15 @@ public class Pkg {
         return g == Math.rint(g) ? String.valueOf((long) g) : String.valueOf(g);
     }
 
-    public String label() { return name + " — " + Ledger.money(price); }
+    public String label() { return Tr.show(name) + " — " + Ledger.money(price); }
 
     public static List<Pkg> defaults() {
         long[][] d = {{2, 500}, {4, 1000}, {8, 2000}, {12, 3000}, {24, 6000}, {36, 9000}, {40, 10000}, {48, 12000}};
         List<Pkg> l = new ArrayList<>();
         for (long[] x : d) {
             Pkg p = new Pkg();
-            p.id = "gb" + x[0]; p.name = x[0] + " جيجا"; p.bytes = x[0] * GB; p.price = p.prevPrice = x[1];
+            p.id = "gb" + x[0]; p.name = x[0] + " جيجا"; // يُحفظ بالعربية ويُعرض لكل مستخدم بلغته
+            p.bytes = x[0] * GB; p.price = p.prevPrice = x[1];
             l.add(p);
         }
         return l;

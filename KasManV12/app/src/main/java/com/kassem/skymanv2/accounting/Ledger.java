@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import java.util.Collection;
 import java.util.Map;
 import java.util.TreeMap;
@@ -30,11 +32,11 @@ public final class Ledger {
     }
 
     public static String money(long v) {
-        return String.format(java.util.Locale.US, "%,d", v) + " ريال";
+        return t("{0} ريال", String.format(java.util.Locale.US, "%,d", v));
     }
 
     public static String balanceText(long b) {
-        return b == 0 ? "الحساب مصفّى" : b < 0 ? "عليه " + money(-b) : "له " + money(b);
+        return b == 0 ? t("الحساب مصفّى") : b < 0 ? t("عليه {0}", money(-b)) : t("له {0}", money(b));
     }
 
     /** ملخص فترة: المبيعات تُحسب عند البيع، والنقد عند استلامه. */
@@ -59,7 +61,7 @@ public final class Ledger {
                 long[] p = r.byPackage.computeIfAbsent(o.packageName, k -> new long[2]);
                 p[0] += o.count;
                 p[1] += o.amount;
-                r.byAccount.merge(o.cash ? "نقدي" : o.accountName, o.amount, Long::sum);
+                r.byAccount.merge(o.cash ? t("نقدي") : o.accountName, o.amount, Long::sum);
             }
         }
         return r;

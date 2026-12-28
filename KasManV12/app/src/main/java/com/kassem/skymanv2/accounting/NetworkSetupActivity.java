@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -40,7 +42,7 @@ public class NetworkSetupActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (!Session.appRole.equals(Ledger.MANAGER) || !Fire.configured()) { finish(); return; }
-        body = Ui.screen(this, "ربط شبكتك بحساب جوجل");
+        body = Ui.screen(this, t("ربط شبكتك بحساب جوجل"));
         shown = this;
         render();
     }
@@ -56,31 +58,31 @@ public class NetworkSetupActivity extends AppCompatActivity {
         if (running) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout c = Ui.card(this);
         if (running) {
-            c.addView(Ui.text(this, "جاري تجهيز قاعدتك. يستغرق ذلك نحو 3 دقائق، فلا تغلق التطبيق.", 15, Ui.INK, true));
+            c.addView(Ui.text(this, t("جاري تجهيز قاعدتك. يستغرق ذلك نحو 3 دقائق، فلا تغلق التطبيق."), 15, Ui.INK, true));
             for (int i = 0; i < Cloud.STEPS.length; i++)
-                c.addView(Ui.text(this, (i < step ? "✅ " : i == step ? "⏳ " : "▫️ ") + Cloud.STEPS[i], 15, i == step ? Ui.BLUE : Ui.GREY, i == step));
+                c.addView(Ui.text(this, (i < step ? "✅ " : i == step ? "⏳ " : "▫️ ") + t(Cloud.STEPS[i]), 15, i == step ? Ui.BLUE : Ui.GREY, i == step));
             body.addView(c);
             return;
         }
         if (error instanceof Cloud.Terms) {
             String url = ((Cloud.Terms) error).url;
-            c.addView(Ui.text(this, "بقيت موافقتك على شروط جوجل", 17, Ui.BLUE, true));
-            c.addView(Ui.text(this, "1. افتح الصفحة وادخل بحساب جوجل نفسه.\n2. وافق على الشروط.\n3. ارجع إلى هنا واضغط «متابعة».", 15, Ui.INK, false));
-            c.addView(Ui.button(this, "فتح صفحة الشروط", Ui.BLUE, v -> browse(url)));
-            c.addView(Ui.button(this, "متابعة", Ui.GREEN, v -> authorize()));
+            c.addView(Ui.text(this, t("بقيت موافقتك على شروط جوجل"), 17, Ui.BLUE, true));
+            c.addView(Ui.text(this, t("1. افتح الصفحة وادخل بحساب جوجل نفسه.\n2. وافق على الشروط.\n3. ارجع إلى هنا واضغط «متابعة»."), 15, Ui.INK, false));
+            c.addView(Ui.button(this, t("فتح صفحة الشروط"), Ui.BLUE, v -> browse(url)));
+            c.addView(Ui.button(this, t("متابعة"), Ui.GREEN, v -> authorize()));
             body.addView(c);
         } else {
-            if (error != null) c.addView(Ui.text(this, "لم يكتمل الربط: " + error.getMessage() + "\nأعد المحاولة، وسيكمل التطبيق من حيث توقف.", 14, Ui.RED, true));
-            c.addView(Ui.text(this, "ينشئ التطبيق قاعدة بيانات مجانية داخل حساب جوجل الخاص بك. حساباتك وعملياتك تبقى عندك وحدك.\n\nإن سبق أن ربطت شبكتك فاختر الحساب نفسه، وسيستعيدها التطبيق.", 15, Ui.INK, false));
-            c.addView(Ui.text(this, "ستطلب جوجل إذناً لإدارة مشاريع Google Cloud في حسابك. يستعمله التطبيق لتجهيز القاعدة فقط ولا يحفظه.", 13, Ui.GREY, false));
-            c.addView(Ui.button(this, "الربط بحساب جوجل", Ui.GREEN, v -> authorize()));
+            if (error != null) c.addView(Ui.text(this, t("لم يكتمل الربط: {0}\nأعد المحاولة، وسيكمل التطبيق من حيث توقف.", error.getMessage()), 14, Ui.RED, true));
+            c.addView(Ui.text(this, t("ينشئ التطبيق قاعدة بيانات مجانية داخل حساب جوجل الخاص بك. حساباتك وعملياتك تبقى عندك وحدك.\n\nإن سبق أن ربطت شبكتك فاختر الحساب نفسه، وسيستعيدها التطبيق."), 15, Ui.INK, false));
+            c.addView(Ui.text(this, t("ستطلب جوجل إذناً لإدارة مشاريع Google Cloud في حسابك. يستعمله التطبيق لتجهيز القاعدة فقط ولا يحفظه."), 13, Ui.GREY, false));
+            c.addView(Ui.button(this, t("الربط بحساب جوجل"), Ui.GREEN, v -> authorize()));
             body.addView(c);
         }
-        body.addView(Ui.soft(this, "ربط يدوي من لوحة Firebase", v -> manual()));
+        body.addView(Ui.soft(this, t("ربط يدوي من لوحة Firebase"), v -> manual()));
     }
 
     private void browse(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { Ui.toast(this, "لا يوجد متصفح على هذا الهاتف"); }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { Ui.toast(this, t("لا يوجد متصفح على هذا الهاتف")); }
     }
 
     // ---------------- الإذن ----------------
@@ -93,14 +95,14 @@ public class NetworkSetupActivity extends AppCompatActivity {
     private void granted(AuthorizationResult r) {
         if (r.hasResolution()) {
             try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), ASK, null, 0, 0, 0); } catch (Exception e) { refused(e); }
-        } else if (r.getAccessToken() == null || !r.getGrantedScopes().contains(SCOPE)) refused(new Exception("لم يُمنح الإذن المطلوب"));
+        } else if (r.getAccessToken() == null || !r.getGrantedScopes().contains(SCOPE)) refused(new Exception(t("لم يُمنح الإذن المطلوب")));
         else start(r.getAccessToken());
     }
 
     private void refused(Exception e) {
         int code = e instanceof ApiException ? ((ApiException) e).getStatusCode() : 0;
         if (code == 16) return; // أغلق النافذة بنفسه
-        error = new Exception(code == 7 ? "تأكد من الإنترنت." : "تعذر أخذ إذن جوجل (" + (code == 0 ? e.getMessage() : "رمز " + code) + ").");
+        error = new Exception(code == 7 ? t("تأكد من الإنترنت.") : t("تعذر أخذ إذن جوجل ({0}).", (code == 0 ? e.getMessage() : t("رمز {0}", code))));
         render();
     }
 
@@ -133,7 +135,7 @@ public class NetworkSetupActivity extends AppCompatActivity {
     private static String read(InputStream in) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] b = new byte[8192];
-        for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > 1_000_000) throw new Exception("ملف كبير"); }
+        for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > 1_000_000) throw new Exception(t("ملف كبير")); }
         return out.toString("UTF-8");
     }
 
@@ -142,7 +144,7 @@ public class NetworkSetupActivity extends AppCompatActivity {
         ready = null; error = null; step = -1;
         Net.leave(this);
         Net.set(this, r.project, r.key, r.app, r.code);
-        Ui.toast(getApplicationContext(), r.code.isEmpty() ? "قاعدتك جاهزة. أنشئ حساب المدير." : "استُعيدت شبكتك. ادخل بحساب المدير.");
+        Ui.toast(getApplicationContext(), r.code.isEmpty() ? t("قاعدتك جاهزة. أنشئ حساب المدير.") : t("استُعيدت شبكتك. ادخل بحساب المدير."));
         startActivity(new Intent(this, AccountLoginActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
         finish();
     }
@@ -151,21 +153,15 @@ public class NetworkSetupActivity extends AppCompatActivity {
 
     private void manual() {
         LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "لمن لا يريد إعطاء التطبيق إذناً. من لوحة Firebase بحسابك:\n\n"
-                + "1. أنشئ مشروعاً جديداً (Create a project).\n"
-                + "2. من Authentication ثم Sign-in method فعّل Email/Password.\n"
-                + "3. من Firestore Database أنشئ قاعدة بوضع Production.\n"
-                + "4. في تبويب Rules امسح الموجود والصق القواعد، ثم Publish.\n"
-                + "5. من Project settings أضف تطبيق Android باسم com.kassem.kasmanpro ونزّل ملف google-services.json.\n"
-                + "6. اختر الملف من هنا.", 14, Ui.INK, false));
-        c.addView(Ui.button(this, "فتح لوحة Firebase", Ui.BLUE, v -> browse("https://console.firebase.google.com/")));
-        c.addView(Ui.button(this, "نسخ قواعد الحماية", Ui.BLUE, v -> {
-            try { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("rules", rules())); Ui.toast(this, "نُسخت القواعد"); }
-            catch (Exception e) { Ui.toast(this, "تعذر النسخ: " + e.getMessage()); }
+        c.addView(Ui.text(this, t("لمن لا يريد إعطاء التطبيق إذناً. من لوحة Firebase بحسابك:\n\n1. أنشئ مشروعاً جديداً (Create a project).\n2. من Authentication ثم Sign-in method فعّل Email/Password.\n3. من Firestore Database أنشئ قاعدة بوضع Production.\n4. في تبويب Rules امسح الموجود والصق القواعد، ثم Publish.\n5. من Project settings أضف تطبيق Android باسم com.kassem.kasmanpro ونزّل ملف google-services.json.\n6. اختر الملف من هنا."), 14, Ui.INK, false));
+        c.addView(Ui.button(this, t("فتح لوحة Firebase"), Ui.BLUE, v -> browse("https://console.firebase.google.com/")));
+        c.addView(Ui.button(this, t("نسخ قواعد الحماية"), Ui.BLUE, v -> {
+            try { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("rules", rules())); Ui.toast(this, t("نُسخت القواعد")); }
+            catch (Exception e) { Ui.toast(this, t("تعذر النسخ: {0}", e.getMessage())); }
         }));
-        Ui.form(this, "الربط اليدوي", c, "اختيار الملف", () -> {
+        Ui.form(this, t("الربط اليدوي"), c, t("اختيار الملف"), () -> {
             try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), FILE); }
-            catch (Exception e) { Ui.toast(this, "لا يوجد تطبيق ملفات على هذا الهاتف"); return false; }
+            catch (Exception e) { Ui.toast(this, t("لا يوجد تطبيق ملفات على هذا الهاتف")); return false; }
             return true;
         });
     }
@@ -175,7 +171,7 @@ public class NetworkSetupActivity extends AppCompatActivity {
             ready = parse(read(in));
             render();
         } catch (Exception e) {
-            new AlertDialog.Builder(this).setMessage("هذا ليس ملف google-services.json صحيحاً.").setPositiveButton("حسناً", null).show();
+            new AlertDialog.Builder(this).setMessage(t("هذا ليس ملف google-services.json صحيحاً.")).setPositiveButton(t("حسناً"), null).show();
         }
     }
 

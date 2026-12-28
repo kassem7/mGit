@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 
@@ -40,7 +42,7 @@ public final class Billing {
 
     public static boolean validCard(Activity a, String card) {
         if (Fire.validCard(card)) return true;
-        Ui.toast(a, "اسم الكرت: أحرف إنجليزية وأرقام فقط");
+        Ui.toast(a, t("اسم الكرت: أحرف إنجليزية وأرقام فقط"));
         return false;
     }
 
@@ -52,7 +54,7 @@ public final class Billing {
     public static void refill(Activity a, String svc, String ip, String port, String user, String pass, String card,
                               Runnable manual, Runnable refresh) {
         if (!Fire.validCard(card)) {
-            Ui.toast(a, "اسم الكرت يحتوي رموزاً غير مدعومة");
+            Ui.toast(a, t("اسم الكرت يحتوي رموزاً غير مدعومة"));
             if (Session.isManager()) manual.run();
             return;
         }
@@ -64,13 +66,13 @@ public final class Billing {
                 ApiConnection on = c;
                 Um7.Refilled r = RouterOps.refill(c, svc, card, t.pkg.bytes, t.pkg.days, t.pkg.umProfile, () -> RefillLog.times(a, on, ip, port));
                 t.done(1, "");
-                msg = "تمت تعبئة " + card + " بباقة " + t.pkg.name + " ✅" + (r != null && r.leftBytes > 0 ? "\nأُضيفت فوق الباقي: " + CardInfo.size(r.leftBytes) : "");
+                msg = t("تمت تعبئة {0} بباقة {1} ✅{2}", card, Tr.show(t.pkg.name), (r != null && r.leftBytes > 0 ? t("\nأُضيفت فوق الباقي: {0}", CardInfo.size(r.leftBytes)) : ""));
             } catch (RouterOps.NoCard | RouterOps.Unreachable e) {
                 t.done(0, e.getMessage());
-                msg = e.getMessage() + "\nلم يُحسب أي مبلغ.";
+                msg = t("{0}\nلم يُحسب أي مبلغ.", e.getMessage());
             } catch (Exception e) {
                 t.unsure(e.getMessage());
-                msg = "نتيجة التعبئة غير مؤكدة: " + e.getMessage() + "\nالمبلغ محسوب حتى يراجعها المدير.";
+                msg = t("نتيجة التعبئة غير مؤكدة: {0}\nالمبلغ محسوب حتى يراجعها المدير.", e.getMessage());
             } finally {
                 if (c != null) try { c.close(); } catch (Exception ignored) {}
             }
@@ -82,15 +84,15 @@ public final class Billing {
     private static void start(Activity a, String kind, String svc, String ip, String port, long count, String card,
                               Runnable manual, Ready ready) {
         List<Pkg> l = Session.activePackages();
-        if (l.isEmpty()) { Ui.toast(a, "لا توجد باقات بعد. يضيفها المدير من شاشة المحاسبة."); return; }
+        if (l.isEmpty()) { Ui.toast(a, t("لا توجد باقات بعد. يضيفها المدير من شاشة المحاسبة.")); return; }
         String[] names = new String[l.size()];
         for (int i = 0; i < names.length; i++) names[i] = l.get(i).label();
         AlertDialog.Builder b = new AlertDialog.Builder(a)
-                .setTitle(kind.equals(Ledger.REFILL) ? "تعبئة " + card : "باقة الكروت (" + count + ")")
+                .setTitle(kind.equals(Ledger.REFILL) ? t("تعبئة {0}", card) : t("باقة الكروت ({0})", count))
                 .setItems(names, (d, w) -> {
                     Pkg p = l.get(w);
                     if ("um".equals(svc) && p.umProfile.isEmpty()) {
-                        Ui.toast(a, "الباقة غير مربوطة ببروفايل يوزر منجر. يحدده المدير من: المحاسبة ← الباقات.");
+                        Ui.toast(a, t("الباقة غير مربوطة ببروفايل يوزر منجر. يحدده المدير من: المحاسبة ← الباقات."));
                         return;
                     }
                     Op o = new Op();
@@ -100,8 +102,8 @@ public final class Billing {
                     if (Session.isManager()) chooseAccount(a, p, o, ready);
                     else { charge(o, Session.me); confirm(a, p, o, Session.me, ready); }
                 })
-                .setNegativeButton("إلغاء", null);
-        if (manual != null && Session.isManager()) b.setNeutralButton("يدوي بدون محاسبة", (d, w) -> manual.run());
+                .setNegativeButton(t("إلغاء"), null);
+        if (manual != null && Session.isManager()) b.setNeutralButton(t("يدوي بدون محاسبة"), (d, w) -> manual.run());
         b.show();
     }
 
@@ -110,35 +112,33 @@ public final class Billing {
     private static void chooseAccount(Activity a, Pkg p, Op o, Ready ready) {
         List<Acc> l = new ArrayList<>();
         List<String> names = new ArrayList<>();
-        names.add("نقدي (استلمت المبلغ)");
+        names.add(t("نقدي (استلمت المبلغ)"));
         for (Acc x : Session.accounts.values()) {
             if (x.active && (x.role.equals(Ledger.CLIENT) || x.role.equals(Ledger.DISTRIBUTOR))) {
                 l.add(x);
                 names.add(x.name + " (" + x.roleText() + ") — " + Ledger.balanceText(x.balance));
             }
         }
-        new AlertDialog.Builder(a).setTitle("على حساب من؟").setItems(names.toArray(new String[0]), (d, w) -> {
+        new AlertDialog.Builder(a).setTitle(t("على حساب من؟")).setItems(names.toArray(new String[0]), (d, w) -> {
             Acc acc = w == 0 ? Session.me : l.get(w - 1);
             o.cash = w == 0;
             charge(o, acc);
             confirm(a, p, o, acc, ready);
-        }).setNegativeButton("إلغاء", null).show();
+        }).setNegativeButton(t("إلغاء"), null).show();
     }
 
     private static void confirm(Activity a, Pkg p, Op o, Acc acc, Ready ready) {
-        String msg = o.title() + "\nالمبلغ: " + Ledger.money(o.amount);
-        if (o.cash) msg += "\nالدفع: نقدي";
+        String msg = t("{0}\nالمبلغ: {1}", o.title(), Ledger.money(o.amount));
+        if (o.cash) msg += t("\nالدفع: نقدي");
         else {
             boolean ok = Ledger.canSpend(acc.balance, acc.creditLimit, o.amount);
             if (!ok && !Session.isManager()) {
-                new AlertDialog.Builder(a).setTitle("الرصيد لا يكفي").setMessage("المطلوب " + Ledger.money(o.amount)
-                        + "\nالمتاح لك " + Ledger.money(Math.max(0, Ledger.available(acc.balance, acc.creditLimit)))
-                        + "\nسدّد للمدير أو اطلب رفع سقف الدين.").setPositiveButton("حسناً", null).show();
+                new AlertDialog.Builder(a).setTitle(t("الرصيد لا يكفي")).setMessage(t("المطلوب {0}\nالمتاح لك {1}\nسدّد للمدير أو اطلب رفع سقف الدين.", Ledger.money(o.amount), Ledger.money(Math.max(0, Ledger.available(acc.balance, acc.creditLimit))))).setPositiveButton(t("حسناً"), null).show();
                 return;
             }
-            msg += "\nالحساب: " + acc.name + "\nبعد العملية: " + Ledger.balanceText(acc.balance - o.amount);
-            if (!ok) msg += "\n⚠️ يتجاوز سقف الدين المحدد لهذا الحساب";
+            msg += t("\nالحساب: {0}\nبعد العملية: {1}", acc.name, Ledger.balanceText(acc.balance - o.amount));
+            if (!ok) msg += t("\n⚠️ يتجاوز سقف الدين المحدد لهذا الحساب");
         }
-        Ui.confirm(a, "تأكيد", msg, "تنفيذ", () -> ready.run(new Ticket(p, Books.add(o))));
+        Ui.confirm(a, t("تأكيد"), msg, t("تنفيذ"), () -> ready.run(new Ticket(p, Books.add(o))));
     }
 }

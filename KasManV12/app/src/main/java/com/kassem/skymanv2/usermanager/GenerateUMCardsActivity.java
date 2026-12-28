@@ -2,6 +2,8 @@
 
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
@@ -115,7 +117,7 @@ protected void onCreate(Bundle savedInstanceState) {
     // 1.     
 
     if (tvHeaderTitle != null) {  
-        tvHeaderTitle.setText("كروت يوزر منجر للطباعة");  
+        tvHeaderTitle.setText(t("كروت يوزر منجر للطباعة"));  
     }  
 
     if (btnBack != null) {  
@@ -224,7 +226,7 @@ cbOnlyUserSymbol.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeLi
             etComment.setFocusable(false);
             
             // (اختياري) يمكنك إضافة تنبيه بسيط للمستخدم
-            Toast.makeText(GenerateUMCardsActivity.this, "تم تعطيل الخانات للقالب الجاهز", Toast.LENGTH_SHORT).show();
+            Toast.makeText(GenerateUMCardsActivity.this, t("تم تعطيل الخانات للقالب الجاهز"), Toast.LENGTH_SHORT).show();
 
         } else {
             // --- في حالة إلغاء التحديد (تفعيل الخانات مرة أخرى) ---
@@ -261,9 +263,9 @@ SeekBar.OnSeekBarChangeListener gridListener = new SeekBar.OnSeekBarChangeListen
         int colCount = sbCardsPerColumn.getProgress() == 0 ? 1 : sbCardsPerColumn.getProgress();
         
         // تحديث النصوص
-        tvPerRowStatus.setText("عدد الكروت بالعرض: " + rowCount);
-        tvPerColumnStatus.setText("عدد الكروت بالطول: " + colCount);
-        tvTotalCardsStatus.setText("إجمالي الكروت في الصفحة: " + (rowCount * colCount));
+        tvPerRowStatus.setText(t("عدد الكروت بالعرض: {0}", rowCount));
+        tvPerColumnStatus.setText(t("عدد الكروت بالطول: {0}", colCount));
+        tvTotalCardsStatus.setText(t("إجمالي الكروت في الصفحة: {0}", (rowCount * colCount)));
         updateLivePreview();
         saveSettings(); // حفظ الإعدادات
          // تحديث المعاينة (اختياري)
@@ -386,7 +388,7 @@ sbCardsPerColumn.setOnSeekBarChangeListener(gridListener);
         customTemplateBitmap = null;
         setupBackgroundSpinner(); // لتحديث القائمة المنسدلة فوراً
         updateLivePreview();
-        Toast.makeText(this, "تم حذف القوالب بنجاح", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("تم حذف القوالب بنجاح"), Toast.LENGTH_SHORT).show();
     }
 }
 
@@ -398,7 +400,7 @@ sbCardsPerColumn.setOnSeekBarChangeListener(gridListener);
     Intent intent = new Intent();
     intent.setType("image/*");
     intent.setAction(Intent.ACTION_GET_CONTENT);
-    startActivityForResult(Intent.createChooser(intent, "اختر قالب الكرت"), PICK_IMAGE_REQUEST);
+    startActivityForResult(Intent.createChooser(intent, t("اختر قالب الكرت")), PICK_IMAGE_REQUEST);
 }
 
 @Override
@@ -419,7 +421,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
             // 2. إعادة تشغيل الـ Setup لتظهر الصورة الجديدة في القائمة
             setupBackgroundSpinner();
             
-            Toast.makeText(this, "تم حفظ القالب بنجاح", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("تم حفظ القالب بنجاح"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -485,7 +487,7 @@ private String saveImageToInternalStorage(Bitmap bitmap) {
             });
         } catch (Exception e) {
             e.printStackTrace();
-            runOnUiThread(() -> Toast.makeText(this, "فشل جلب البيانات: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this, t("فشل جلب البيانات: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         }
     }).start();
 }
@@ -498,12 +500,12 @@ private void validateAndStartGenerationTest() {
     // التحقق من المدخلات
     int pages = count(sPages, 500);
     if (pages == 0) {
-        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (من 1 إلى 500)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("الرجاء إدخال عدد الصفحات (من 1 إلى 500)"), Toast.LENGTH_SHORT).show();
         return;
     }
     int usernameLength = count(sUsernameLength, 32);
     if (usernameLength == 0) {
-        Toast.makeText(this, "الرجاء إدخال طول اسم المستخدم (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("الرجاء إدخال طول اسم المستخدم (من 1 إلى 32)"), Toast.LENGTH_SHORT).show();
         return;
     }
 
@@ -514,7 +516,7 @@ private void validateAndStartGenerationTest() {
         String sPass = etPasswordLength.getText().toString().trim();
         passwordLength = count(sPass, 32);
         if (passwordLength == 0) {
-            Toast.makeText(this, "الرجاء إدخال طول كلمة المرور (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("الرجاء إدخال طول كلمة المرور (من 1 إلى 32)"), Toast.LENGTH_SHORT).show();
             return;
         }
     }
@@ -526,8 +528,8 @@ private void validateAndStartGenerationTest() {
 
     // 1. إظهار شريط التقدم قبل بدء العمل
     android.app.ProgressDialog progressDialog = new android.app.ProgressDialog(this);
-    progressDialog.setTitle("جاري معالجة الكروت");
-    progressDialog.setMessage("جاري الطباعة...");
+    progressDialog.setTitle(t("جاري معالجة الكروت"));
+    progressDialog.setMessage(t("جاري الطباعة..."));
     progressDialog.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
     progressDialog.setMax(totalCards);
     progressDialog.setCancelable(false); // منع المستخدم من الإغلاق حتى ينتهي العمل
@@ -563,7 +565,7 @@ private void validateAndStartGenerationTest() {
 
         onScreen(() -> {
             // تحديث الرسالة لتوضيح بدء عملية إنشاء الـ PDF
-            progressDialog.setMessage("جاري إنشاء ملف PDF للطباعة...");
+            progressDialog.setMessage(t("جاري إنشاء ملف PDF للطباعة..."));
             
             String selectedBg = autoCompleteBackground.getText().toString();
             
@@ -587,12 +589,12 @@ private void validateAndStartGenerationTest() {
     // التحقق من المدخلات
     int pages = count(sPages, 500);
     if (pages == 0) {
-        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (من 1 إلى 500)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("الرجاء إدخال عدد الصفحات (من 1 إلى 500)"), Toast.LENGTH_SHORT).show();
         return;
     }
     int usernameLength = count(sUsernameLength, 32);
     if (usernameLength == 0) {
-        Toast.makeText(this, "الرجاء إدخال طول اسم المستخدم (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("الرجاء إدخال طول اسم المستخدم (من 1 إلى 32)"), Toast.LENGTH_SHORT).show();
         return;
     }
 
@@ -603,7 +605,7 @@ private void validateAndStartGenerationTest() {
         String sPass = etPasswordLength.getText().toString().trim();
         passwordLength = count(sPass, 32);
         if (passwordLength == 0) {
-            Toast.makeText(this, "الرجاء إدخال طول كلمة المرور (من 1 إلى 32)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("الرجاء إدخال طول كلمة المرور (من 1 إلى 32)"), Toast.LENGTH_SHORT).show();
             return;
         }
     }
@@ -629,8 +631,8 @@ private void validateAndStartGenerationTest() {
 
     // 1. إظهار شريط التقدم قبل بدء العمل
     android.app.ProgressDialog progressDialog = new android.app.ProgressDialog(this);
-    progressDialog.setTitle("جاري معالجة الكروت");
-    progressDialog.setMessage("جاري الرفع إلى الميكروتك وتجهيز الطباعة...");
+    progressDialog.setTitle(t("جاري معالجة الكروت"));
+    progressDialog.setMessage(t("جاري الرفع إلى الميكروتك وتجهيز الطباعة..."));
     progressDialog.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
     progressDialog.setMax(totalCards);
     progressDialog.setCancelable(false); // منع المستخدم من الإغلاق حتى ينتهي العمل
@@ -664,12 +666,12 @@ private void validateAndStartGenerationTest() {
         // الرفع للميكروتك (مررنا الـ progressDialog ليتم تحديثه من داخل الدالة)
         List<CardData> uploaded = uploadCardsToUserManager(cards, progressDialog);
         // تُحسب وتُطبع الكروت التي قبلها الراوتر فقط. وللطباعة بلا رفع زر مستقل.
-        if (ticket != null) ticket.done(uploaded.size(), uploaded.size() < cards.size() ? "فشل رفع " + (cards.size() - uploaded.size()) + " كرت" : "");
+        if (ticket != null) ticket.done(uploaded.size(), uploaded.size() < cards.size() ? t("فشل رفع {0} كرت", (cards.size() - uploaded.size())) : "");
         if (uploaded.isEmpty()) return;
 
         onScreen(() -> {
             // تحديث الرسالة لتوضيح بدء عملية إنشاء الـ PDF
-            progressDialog.setMessage("جاري إنشاء ملف PDF للطباعة...");
+            progressDialog.setMessage(t("جاري إنشاء ملف PDF للطباعة..."));
             
             String selectedBg = autoCompleteBackground.getText().toString();
             
@@ -705,7 +707,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
             // تحديث شريط التقدم في الواجهة
             onScreen(() -> {
                 progressDialog.setProgress(currentProgress);
-                progressDialog.setMessage("جاري رفع الكرت رقم: " + currentProgress + " من " + cards.size());
+                progressDialog.setMessage(t("جاري رفع الكرت رقم: {0} من {1}", currentProgress, cards.size()));
             });
 
             try {
@@ -735,18 +737,17 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
             }
 
             androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
-            builder.setTitle("تقرير مزامنة الميكروتك");
+            builder.setTitle(t("تقرير مزامنة الميكروتك"));
             
-            String summary = "✅ تم رفع: " + finalSuccess + " كرت\n" +
-                             "❌ فشل رفع: " + finalFail + " كرت";
+            String summary = t("✅ تم رفع: {0} كرت\n❌ فشل رفع: {1} كرت", finalSuccess, finalFail);
             
             if (finalFail > 0) {
-                builder.setMessage(summary + "\n\nأسباب الفشل:\n" + finalErrors);
+                builder.setMessage(t("{0}\n\nأسباب الفشل:\n{1}", summary, finalErrors));
             } else {
-                builder.setMessage(summary + "\n\nتمت المزامنة مع اليوزر منجر بنجاح تام!");
+                builder.setMessage(t("{0}\n\nتمت المزامنة مع اليوزر منجر بنجاح تام!", summary));
             }
             
-            builder.setPositiveButton("العودة للطباعة مرة أخرى", (dialog, which) -> {
+            builder.setPositiveButton(t("العودة للطباعة مرة أخرى"), (dialog, which) -> {
                 // هنا سيتم استدعاء دالة الطباعة تلقائياً من دالة validateAndStartGeneration
             });
             builder.setCancelable(false);
@@ -758,7 +759,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
             if (progressDialog != null && progressDialog.isShowing()) {
                 progressDialog.dismiss();
             }
-            Toast.makeText(this, "خطأ في الاتصال الرئيسي: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("خطأ في الاتصال الرئيسي: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
         });
     }
     return uploaded;
@@ -857,7 +858,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
                     paint.setTextSize(8f);
                     paint.setFakeBoldText(false);
                     paint.setTextAlign(Paint.Align.RIGHT);
-                    canvas.drawText("الرمز 👈", x + cardWidth - 5, y + (cardHeight / 2f), paint);
+                    canvas.drawText(t("الرمز 👈"), x + cardWidth - 5, y + (cardHeight / 2f), paint);
 
                     // رقم الكرت (الرمز)
                     paint.setColor(0xFF0033CC);
@@ -870,12 +871,12 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
                     paint.setColor(0xFF000000);
                     paint.setTextSize(8f);
                     paint.setTextAlign(Paint.Align.LEFT);
-                    canvas.drawText(card.getValidityDays() + " يوم", x + 5, y + (cardHeight / 2f), paint);
+                    canvas.drawText(t("{0} يوم", card.getValidityDays()), x + 5, y + (cardHeight / 2f), paint);
 
                     // السطر السفلي
                     paint.setTextAlign(Paint.Align.CENTER);
                     paint.setTextSize(8f);
-                    String info = card.getComment() + " - " + card.getDataLimit() + "جيجا";
+                    String info = t("{0} - {1}جيجا", card.getComment(), card.getDataLimit());
                     canvas.drawText(info, x + cardWidth / 2f, y + cardHeight - 5, paint);
                 }
             }
@@ -897,12 +898,12 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
 
             final File pdfFileFinal = pdfFileTemp;
             EditText input = new EditText(GenerateUMCardsActivity.this);
-            input.setHint("أدخل اسم الملف...");
+            input.setHint(t("أدخل اسم الملف..."));
 
             new androidx.appcompat.app.AlertDialog.Builder(GenerateUMCardsActivity.this)
-                    .setTitle("حفظ PDF")
+                    .setTitle(t("حفظ PDF"))
                     .setView(input)
-                    .setPositiveButton("حفظ", (dialog, which) -> {
+                    .setPositiveButton(t("حفظ"), (dialog, which) -> {
                         String fileName = input.getText().toString().trim();
                         if (fileName.isEmpty()) fileName = pdfFileFinal.getName().replace(".pdf", "");
                         File finalFile = new File(downloads, fileName + ".pdf");
@@ -910,25 +911,25 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
                         try (FileOutputStream fos = new FileOutputStream(finalFile)) {
                             pdfDocument.writeTo(fos);
                             pdfDocument.close();
-                            Toast.makeText(GenerateUMCardsActivity.this, "تم الحفظ بنجاح", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(GenerateUMCardsActivity.this, t("تم الحفظ بنجاح"), Toast.LENGTH_SHORT).show();
 
                             Uri uri = FileProvider.getUriForFile(GenerateUMCardsActivity.this, getPackageName() + ".provider", finalFile);
                             Intent intentShare = new Intent(Intent.ACTION_SEND);
                             intentShare.setType("application/pdf");
                             intentShare.putExtra(Intent.EXTRA_STREAM, uri);
                             intentShare.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(Intent.createChooser(intentShare, "شارك الملف"));
+                            startActivity(Intent.createChooser(intentShare, t("شارك الملف")));
                         } catch (Exception e) {
                             pdfDocument.close();
-                            Toast.makeText(GenerateUMCardsActivity.this, "تعذر حفظ الملف: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(GenerateUMCardsActivity.this, t("تعذر حفظ الملف: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
                         }
                     })
-                    .setNegativeButton("إلغاء", (dialog, which) -> pdfDocument.close())
+                    .setNegativeButton(t("إلغاء"), (dialog, which) -> pdfDocument.close())
                     .show();
         });
 
     } catch (Exception e) {
-        Toast.makeText(this, "تعذر إنشاء ملف PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        Toast.makeText(this, t("تعذر إنشاء ملف PDF: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
     }
 }
 
@@ -983,7 +984,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
 
         // --- التعديل 2: منطق التحقق من القالب المرفوع بناءً على الاسم ---
         // نتحقق إذا كان الاسم يبدأ بـ template_ أو يحتوي على كلمة "قالب محفوظ"
-        if (customTemplateBitmap != null && (selectedBg.startsWith("template_") || selectedBg.contains("قالب محفوظ"))) {
+        if (customTemplateBitmap != null && (selectedBg.startsWith("template_") || selectedBg.contains(t("قالب محفوظ")))) {
             baseBitmap = customTemplateBitmap.copy(Bitmap.Config.ARGB_8888, true);
         } else {
             // البحث في drawable النظام
@@ -1028,7 +1029,7 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
                 paint.setTextSize(10f * s); 
                 paint.setFakeBoldText(false);
                 paint.setTextAlign(Paint.Align.RIGHT);
-                canvas.drawText("الرمز 👈", w - (10f * s), h / 2f + (4f * s), paint);
+                canvas.drawText(t("الرمز 👈"), w - (10f * s), h / 2f + (4f * s), paint);
 
                 // 3. رقم الكرت (الرمز المتغير)
                 paint.setColor(0xFF0033CC);
@@ -1042,14 +1043,13 @@ private List<CardData> uploadCardsToUserManager(List<CardData> cards, android.ap
                 paint.setTextSize(10f * s);
                 paint.setFakeBoldText(false);
                 paint.setTextAlign(Paint.Align.LEFT);
-                String days = (etValidityDays.getText().toString().isEmpty() ? "0" : etValidityDays.getText().toString()) + " يوم";
+                String days = t("{0} يوم", (etValidityDays.getText().toString().isEmpty() ? "0" : etValidityDays.getText().toString()));
                 canvas.drawText(days, 5f * s, h / 2f + (4f * s), paint);
 
                 // 5. السطر السفلي
                 paint.setTextAlign(Paint.Align.CENTER);
                 paint.setTextSize(10f * s);
-                String infoText = etComment.getText().toString() + " -- الحجم  " + 
-                                 (etDataLimit.getText().toString().isEmpty() ? "0" : etDataLimit.getText().toString()) + " جيجا  ";
+                String infoText = t("{0} -- الحجم  {1} جيجا  ", etComment.getText().toString(), (etDataLimit.getText().toString().isEmpty() ? "0" : etDataLimit.getText().toString()));
                 canvas.drawText(infoText, w / 2f, h - (5f * s), paint);
             }
 
@@ -1204,9 +1204,9 @@ private void loadSettings() {
     sbCardsPerColumn.setProgress(col);
 
     // تحديث نصوص الحالة (Status Texts)
-    if (tvPerRowStatus != null) tvPerRowStatus.setText("عدد الكروت بالعرض: " + row);
-    if (tvPerColumnStatus != null) tvPerColumnStatus.setText("عدد الكروت بالطول: " + col);
-    if (tvTotalCardsStatus != null) tvTotalCardsStatus.setText("إجمالي الكروت في الصفحة: " + (row * col));
+    if (tvPerRowStatus != null) tvPerRowStatus.setText(t("عدد الكروت بالعرض: {0}", row));
+    if (tvPerColumnStatus != null) tvPerColumnStatus.setText(t("عدد الكروت بالطول: {0}", col));
+    if (tvTotalCardsStatus != null) tvTotalCardsStatus.setText(t("إجمالي الكروت في الصفحة: {0}", (row * col)));
 
     // استرجاع اسم القالب وتعيينه في الـ AutoComplete بدون تفعيل الفلتر
     String lastTemplate = sharedPreferences.getString("lastTemplate", "card18");

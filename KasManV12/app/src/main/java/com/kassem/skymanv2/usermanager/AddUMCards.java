@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
@@ -65,7 +67,7 @@ public class AddUMCards extends com.kassem.skymanv2.Screen {
        btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
             if (tvHeaderTitle != null)
-        tvHeaderTitle.setText("إضافة كرت");
+        tvHeaderTitle.setText(t("إضافة كرت"));
         // زر الرجوع
         if (btnBack != null) 
             btnBack.setOnClickListener(v -> finish());
@@ -129,7 +131,7 @@ public class AddUMCards extends com.kassem.skymanv2.Screen {
                     setupAutoFillListener();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "خطأ اتصال: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, t("خطأ اتصال: {0}", e.getMessage()), Toast.LENGTH_SHORT).show());
             }
         }).start();
     }
@@ -235,7 +237,7 @@ public class AddUMCards extends com.kassem.skymanv2.Screen {
         String pass = (checkedId == R.id.rbUserOnly) ? "" : (checkedId == R.id.rbUserSamePass) ? name : etNewUserPassword.getText().toString().trim();
 
         if (TextUtils.isEmpty(name)) {
-            Toast.makeText(this, "أدخل الاسم", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("أدخل الاسم"), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -252,7 +254,7 @@ public class AddUMCards extends com.kassem.skymanv2.Screen {
         new Thread(() -> {
             boolean connected = false;
             try {
-                if (connection == null || !connection.isConnected()) throw new Exception("غير متصل بالراوتر");
+                if (connection == null || !connection.isConnected()) throw new Exception(t("غير متصل بالراوتر"));
                 connected = true;
 
                 // استخدام أسلوب المولد الناجح (علامات التنصيص)
@@ -261,13 +263,13 @@ public class AddUMCards extends com.kassem.skymanv2.Screen {
                 if (ticket != null) ticket.done(1, "");
 
                 onScreen(() -> {
-                    Toast.makeText(this, "تمت الإضافة بنجاح", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, t("تمت الإضافة بنجاح"), Toast.LENGTH_SHORT).show();
                     finish();
                 });
             } catch (Exception e) {
                 final String em = e.getMessage();
                 if (ticket != null) ticket.failed(e, connected);
-                runOnUiThread(() -> Toast.makeText(this, "فشل: " + em, Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, t("فشل: {0}", em), Toast.LENGTH_LONG).show());
             }
         }).start();
     }

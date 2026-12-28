@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 
@@ -56,7 +59,7 @@ public class AddHotspotUserActivity extends Screen {
        btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
         if (tvHeaderTitle != null) 
-            tvHeaderTitle.setText("إضافة مستخدم جديد");
+            tvHeaderTitle.setText(t("إضافة مستخدم جديد"));
         
         if (btnBack != null) 
             btnBack.setOnClickListener(v -> finish());
@@ -99,15 +102,15 @@ public class AddHotspotUserActivity extends Screen {
                     ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, profileNames);
                     profileAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                     spNewUserProfile.setAdapter(profileAdapter);
-                    Toast.makeText(this, "تم جلب البروفايلات بنجاح", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, t("تم جلب البروفايلات بنجاح"), Toast.LENGTH_SHORT).show();
                 });
 
             } catch (MikrotikApiException e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(this, "فشل الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, t("فشل الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(this, "خطأ أثناء الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, t("خطأ أثناء الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -122,7 +125,7 @@ public class AddHotspotUserActivity extends Screen {
         String comment = etNewUserComment.getText().toString().trim();
 
         if (TextUtils.isEmpty(name) || TextUtils.isEmpty(profile)) {
-            Toast.makeText(this, "يرجى تعبئة الحقول الأساسية (اسم المستخدم والبروفايل)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("يرجى تعبئة الحقول الأساسية (اسم المستخدم والبروفايل)"), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -136,7 +139,7 @@ public class AddHotspotUserActivity extends Screen {
                     limitBytes = (long) (amount * 1024L * 1024L);
                 }
             } catch (NumberFormatException e) {
-                Toast.makeText(this, "قيمة الحجم غير صحيحة", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("قيمة الحجم غير صحيحة"), Toast.LENGTH_SHORT).show();
                 return;
             }
         } else {
@@ -149,7 +152,7 @@ public class AddHotspotUserActivity extends Screen {
                 int days = Integer.parseInt(daysStr);
                 limitUptime = days + "d";
             } catch (NumberFormatException e) {
-                Toast.makeText(this, "قيمة الأيام غير صحيحة", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("قيمة الأيام غير صحيحة"), Toast.LENGTH_SHORT).show();
                 return;
             }
         } else {
@@ -198,14 +201,14 @@ public class AddHotspotUserActivity extends Screen {
                 if (ticket != null) ticket.done(1, "");
 
                 onScreen(() -> {
-                    Toast.makeText(AddHotspotUserActivity.this, "تم إضافة المستخدم بنجاح: " + name, Toast.LENGTH_LONG).show();
+                    Toast.makeText(AddHotspotUserActivity.this, t("تم إضافة المستخدم بنجاح: {0}", name), Toast.LENGTH_LONG).show();
                     finish();
                 });
 
             } catch (Exception e) {
                 e.printStackTrace();
                 if (ticket != null) ticket.failed(e, connected);
-                runOnUiThread(() -> Toast.makeText(AddHotspotUserActivity.this, "فشل في إضافة المستخدم: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(AddHotspotUserActivity.this, t("فشل في إضافة المستخدم: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }

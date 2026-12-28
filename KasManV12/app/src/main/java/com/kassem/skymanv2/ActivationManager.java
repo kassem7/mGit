@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -99,11 +101,11 @@ public final class ActivationManager {
     /** null عند النجاح، وإلا سبب الرفض. يقبل رسالة المالك كاملة. */
     public static String activate(Context c, String message) {
         LicenceCode l = LicenceCode.find(message, device(c));
-        if (l == null) return LicenceCode.looksLike(message) ? "هذا الكود لجهاز آخر أو غير صحيح. أرسل كود جهازك للحصول على كود يخصه." : "لم نجد كود تفعيل في النص. انسخ الرسالة كاملة.";
+        if (l == null) return LicenceCode.looksLike(message) ? t("هذا الكود لجهاز آخر أو غير صحيح. أرسل كود جهازك للحصول على كود يخصه.") : t("لم نجد كود تفعيل في النص. انسخ الرسالة كاملة.");
         SharedPreferences p = prefs(c);
-        if (l.expiresAt() <= now(p)) return "هذا الكود انتهت مدته. اطلب كوداً جديداً.";
+        if (l.expiresAt() <= now(p)) return t("هذا الكود انتهت مدته. اطلب كوداً جديداً.");
         LicenceCode had = LicenceCode.find(p.getString("code", null), device(c));
-        if (had != null && had.expiresAt() > l.expiresAt() && had.issued >= l.issued) return "اشتراكك الحالي أطول من هذا الكود.";
+        if (had != null && had.expiresAt() > l.expiresAt() && had.issued >= l.issued) return t("اشتراكك الحالي أطول من هذا الكود.");
         p.edit().putString("code", l.text).apply();
         changed();
         return null;
@@ -112,18 +114,18 @@ public final class ActivationManager {
     public static String getShortStatus(Context c) {
         Status s = status(c);
         switch (s.state) {
-            case FOREVER: return "مفعّل دائماً";
-            case ACTIVE: return "مفعّل: باقي " + count(s.days);
-            case TRIAL: return "تجربة: باقي " + count(s.days);
-            case NEED_ONLINE: return "التجربة تحتاج إنترنت";
-            case TRIAL_OVER: return "انتهت التجربة";
-            case EXPIRED: return "انتهى الاشتراك";
-            case REVOKED: return "التفعيل موقوف";
-            default: return "نسخة غير أصلية";
+            case FOREVER: return t("مفعّل دائماً");
+            case ACTIVE: return t("مفعّل: باقي {0}", count(s.days));
+            case TRIAL: return t("تجربة: باقي {0}", count(s.days));
+            case NEED_ONLINE: return t("التجربة تحتاج إنترنت");
+            case TRIAL_OVER: return t("انتهت التجربة");
+            case EXPIRED: return t("انتهى الاشتراك");
+            case REVOKED: return t("التفعيل موقوف");
+            default: return t("نسخة غير أصلية");
         }
     }
 
-    public static String count(int d) { return d == 1 ? "يوم واحد" : d == 2 ? "يومان" : d <= 10 ? d + " أيام" : d + " يوماً"; }
+    public static String count(int d) { return d == 1 ? t("يوم واحد") : d == 2 ? t("يومان") : d <= 10 ? t("{0} أيام", d) : t("{0} يوماً", d); }
 
     public static void setupHeaderStatus(Activity a) {
         TextView t = a.findViewById(R.id.tvActivationStatus);

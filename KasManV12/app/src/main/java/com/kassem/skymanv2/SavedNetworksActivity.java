@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -19,7 +21,7 @@ public class SavedNetworksActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.activity_saved_networks);
-        ((TextView) findViewById(R.id.tvHeaderTitle)).setText("شبكاتي");
+        ((TextView) findViewById(R.id.tvHeaderTitle)).setText(t("شبكاتي"));
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
         findViewById(R.id.btnAddNetwork).setOnClickListener(v -> startActivity(new Intent(this, MikrotikLoginActivity.class)));
@@ -36,9 +38,9 @@ public class SavedNetworksActivity extends Activity {
     }
 
     private void delete(String name) {
-        new AlertDialog.Builder(this).setTitle("حذف " + name)
-                .setMessage("تُحذف بيانات الاتصال من هذا الهاتف فقط، ولا يتغير شيء في الراوتر.")
-                .setPositiveButton("حذف", (d, w) -> { Routers.prefs(this).edit().remove(name).apply(); load(); })
-                .setNegativeButton("إلغاء", null).show();
+        new AlertDialog.Builder(this).setTitle(t("حذف {0}", name))
+                .setMessage(t("تُحذف بيانات الاتصال من هذا الهاتف فقط، ولا يتغير شيء في الراوتر."))
+                .setPositiveButton(t("حذف"), (d, w) -> { Routers.prefs(this).edit().remove(name).apply(); load(); })
+                .setNegativeButton(t("إلغاء"), null).show();
     }
 }

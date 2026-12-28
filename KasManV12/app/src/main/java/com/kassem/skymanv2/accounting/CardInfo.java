@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,10 +40,10 @@ public final class CardInfo {
     boolean finished() { return none() || (limit > 0 && used() >= limit) || (maxSeconds > 0 && seconds >= maxSeconds); }
 
     String state() {
-        if (disabled) return "موقوف";
-        if (none()) return "بلا باقة، يحتاج تعبئة";
-        if (finished()) return "انتهى الرصيد";
-        return used() > 0 || seconds > 0 ? "نشط (قيد الاستخدام)" : "جديد (لم يُستخدم)";
+        if (disabled) return t("موقوف");
+        if (none()) return t("بلا باقة، يحتاج تعبئة");
+        if (finished()) return t("انتهى الرصيد");
+        return used() > 0 || seconds > 0 ? t("نشط (قيد الاستخدام)") : t("جديد (لم يُستخدم)");
     }
 
     public static long num(String s) { try { return Long.parseLong(s); } catch (Exception e) { return 0; } }

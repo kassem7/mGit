@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.Editable;
@@ -63,7 +65,7 @@ public class ConnectedUsersActivity extends Screen {
 
         // إعداد الهيدر
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText("المتصلين حاليًا");
+            tvHeaderTitle.setText(t("المتصلين حاليًا"));
         }
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());
@@ -71,7 +73,7 @@ public class ConnectedUsersActivity extends Screen {
 
         // إعداد RecyclerView (نمرر القائمة المفلترة)
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new ConnectedUsersAdapter(filteredList, this::showDisconnectDialog, count -> tvSelectedConnectedCount.setText("عدد المحددة: " + count));
+        adapter = new ConnectedUsersAdapter(filteredList, this::showDisconnectDialog, count -> tvSelectedConnectedCount.setText(t("عدد المحددة: {0}", count)));
         recyclerView.setAdapter(adapter);
 
         // استرجاع بيانات الاتصال
@@ -90,21 +92,21 @@ public class ConnectedUsersActivity extends Screen {
         btnSelectAllConnected.setOnClickListener(v -> {
             boolean selectAll = adapter.getSelectedCount() < filteredList.size();
             adapter.selectAll(selectAll);
-            btnSelectAllConnected.setText(selectAll ? "إلغاء التحديد" : "تحديد الكل");
+            btnSelectAllConnected.setText(selectAll ? t("إلغاء التحديد") : t("تحديد الكل"));
         });
 
         // زر قطع اتصال المحدد
         btnDisconnectSelected.setOnClickListener(v -> {
             List<HotspotUser> toDisconnect = adapter.getSelectedUsers();
             if (toDisconnect.isEmpty()) {
-                Toast.makeText(this, "لم تحدد أي مستخدم لقطع الاتصال", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("لم تحدد أي مستخدم لقطع الاتصال"), Toast.LENGTH_SHORT).show();
                 return;
             }
             new AlertDialog.Builder(this)
-                    .setTitle("تأكيد قطع الاتصال")
-                    .setMessage("هل أنت متأكد أنك تريد قطع اتصال " + toDisconnect.size() + " مستخدم/مستخدمين؟")
-                    .setPositiveButton("نعم", (dialog, which) -> performDisconnectSelected(toDisconnect))
-                    .setNegativeButton("إلغاء", null)
+                    .setTitle(t("تأكيد قطع الاتصال"))
+                    .setMessage(t("هل أنت متأكد أنك تريد قطع اتصال {0} مستخدم/مستخدمين؟", toDisconnect.size()))
+                    .setPositiveButton(t("نعم"), (dialog, which) -> performDisconnectSelected(toDisconnect))
+                    .setNegativeButton(t("إلغاء"), null)
                     .show();
         });
     }
@@ -136,15 +138,15 @@ public class ConnectedUsersActivity extends Screen {
                 connection = RouterSockets.connect(ip, portNumber);
                 connection.login(username, password);
                 onScreen(() -> {
-                    Toast.makeText(ConnectedUsersActivity.this, "تم الاتصال بالميكروتك", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ConnectedUsersActivity.this, t("تم الاتصال بالميكروتك"), Toast.LENGTH_SHORT).show();
                     getConnectedUsers();
                 });
             } catch (MikrotikApiException e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, "فشل الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, t("فشل الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, "خطأ أثناء الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, t("خطأ أثناء الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -181,17 +183,17 @@ public class ConnectedUsersActivity extends Screen {
                 applyFilters(); // تطبيق الفلترة بعد التحديث
                 
                 if (tvConnectedUsersCount != null) {
-                    tvConnectedUsersCount.setText("عدد المتصلين: " + tempList.size());
+                    tvConnectedUsersCount.setText(t("عدد المتصلين: {0}", tempList.size()));
                 }
                 if (tvNoConnectedUsers != null) {
                     tvNoConnectedUsers.setVisibility(tempList.isEmpty() ? View.VISIBLE : View.GONE);
                 }
-                Toast.makeText(ConnectedUsersActivity.this, "تم تحديث قائمة المتصلين", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ConnectedUsersActivity.this, t("تم تحديث قائمة المتصلين"), Toast.LENGTH_SHORT).show();
             });
             loadPaths(tempList);
         } catch (Exception e) {
             e.printStackTrace();
-            runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, "فشل في جلب قائمة المتصلين: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, t("فشل في جلب قائمة المتصلين: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         }
     }).start();
 }
@@ -215,10 +217,10 @@ public class ConnectedUsersActivity extends Screen {
 
     private void showDisconnectDialog(HotspotUser user) {
         new AlertDialog.Builder(this)
-                .setTitle("قطع الاتصال")
-                .setMessage("هل أنت متأكد أنك تريد قطع اتصال المستخدم " + user.name + "؟")
-                .setPositiveButton("نعم", (dialog, which) -> disconnectUser(user.id))
-                .setNegativeButton("إلغاء", null)
+                .setTitle(t("قطع الاتصال"))
+                .setMessage(t("هل أنت متأكد أنك تريد قطع اتصال المستخدم {0}؟", user.name))
+                .setPositiveButton(t("نعم"), (dialog, which) -> disconnectUser(user.id))
+                .setNegativeButton(t("إلغاء"), null)
                 .show();
     }
 
@@ -232,12 +234,12 @@ public class ConnectedUsersActivity extends Screen {
                 }
                 connection.execute("/ip/hotspot/active/remove .id=" + userId);
                 onScreen(() -> {
-                    Toast.makeText(ConnectedUsersActivity.this, "تم قطع الاتصال بنجاح", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ConnectedUsersActivity.this, t("تم قطع الاتصال بنجاح"), Toast.LENGTH_SHORT).show();
                     getConnectedUsers();
                 });
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, "فشل قطع الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, t("فشل قطع الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -256,13 +258,13 @@ public class ConnectedUsersActivity extends Screen {
                     }
                 }
                 onScreen(() -> {
-                    Toast.makeText(ConnectedUsersActivity.this, "تم قطع اتصال المستخدمين المحددين", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ConnectedUsersActivity.this, t("تم قطع اتصال المستخدمين المحددين"), Toast.LENGTH_SHORT).show();
                     adapter.clearSelection();
                     getConnectedUsers();
                 });
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, "فشل قطع الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(ConnectedUsersActivity.this, t("فشل قطع الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }

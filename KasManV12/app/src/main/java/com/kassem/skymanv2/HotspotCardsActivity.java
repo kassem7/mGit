@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -37,7 +39,7 @@ public class HotspotCardsActivity extends AppCompatActivity {
 
         // إعداد الهيدر
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText("كروت هوتسبوت");
+            tvHeaderTitle.setText(t("كروت هوتسبوت"));
         }
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());
@@ -83,7 +85,7 @@ btnImportFromFile.setOnClickListener(v -> {
 
 
         // رسالة للأزرار تحت التطوير
-       View.OnClickListener underDevelopment = v -> Toast.makeText(HotspotCardsActivity.this, "هذه الميزة تحت التطوير حاليًا", Toast.LENGTH_SHORT).show();
+       View.OnClickListener underDevelopment = v -> Toast.makeText(HotspotCardsActivity.this, t("هذه الميزة تحت التطوير حاليًا"), Toast.LENGTH_SHORT).show();
         
     }
 }

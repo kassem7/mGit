@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.accounting.Session;
 import com.kassem.skymanv2.usermanager.UserManagerActivity;
 
@@ -52,7 +55,7 @@ public class DashboardActivity extends Screen {
 
         // عنوان الهيدر
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText(getIntent().hasExtra("name") ? getIntent().getStringExtra("name") : "لوحة التحكم");
+            tvHeaderTitle.setText(getIntent().hasExtra("name") ? getIntent().getStringExtra("name") : t("لوحة التحكم"));
         }
 
         // زر الرجوع
@@ -73,7 +76,7 @@ public class DashboardActivity extends Screen {
 
         // التحقق من صحة البيانات
         if (TextUtils.isEmpty(ip) || TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
-            Toast.makeText(this, "بيانات الشبكة ناقصة أو غير موجودة. الرجاء إضافة شبكة صحيحة.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("بيانات الشبكة ناقصة أو غير موجودة. الرجاء إضافة شبكة صحيحة."), Toast.LENGTH_LONG).show();
             if (btnShowHotspotUsers != null) {
                 btnShowHotspotUsers.setEnabled(false);
             }
@@ -152,30 +155,30 @@ public class DashboardActivity extends Screen {
     private void refresh() {
         TextView online = findViewById(R.id.routerOnline), info = findViewById(R.id.routerInfo);
         Routers.pulse(this, ip, port, username, password, p -> {
-            online.setText(p.error == null ? String.valueOf(p.online) : "غير متصل");
-            info.setText(p.error == null ? p.line() + "\n" + p.board + "، RouterOS " + p.version : p.error + "\nاضغط للمحاولة مرة أخرى");
+            online.setText(p.error == null ? String.valueOf(p.online) : t("غير متصل"));
+            info.setText(p.error == null ? t("{0}\n{1}، RouterOS {2}", p.line(), p.board, p.version) : t("{0}\nاضغط للمحاولة مرة أخرى", p.error));
         });
     }
 
     /** نافذة إنشاء النسخة الاحتياطية **/
     private void showBackupDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("إنشاء نسخة احتياطية");
+        builder.setTitle(t("إنشاء نسخة احتياطية"));
 
         final EditText input = new EditText(this);
         String defaultName = "backup-" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(new Date());
         input.setText(defaultName);
-        input.setHint("ادخل اسم الملف");
+        input.setHint(t("ادخل اسم الملف"));
         builder.setView(input);
 
-        builder.setPositiveButton("إنشاء", (dialog, which) -> {
+        builder.setPositiveButton(t("إنشاء"), (dialog, which) -> {
             String backupName = input.getText().toString().trim();
             if (backupName.isEmpty()) backupName = defaultName;
             if (!backupName.toLowerCase().endsWith(".backup")) backupName += ".backup";
             performBackup(backupName);
         });
 
-        builder.setNegativeButton("إلغاء", (dialog, which) -> dialog.cancel());
+        builder.setNegativeButton(t("إلغاء"), (dialog, which) -> dialog.cancel());
         builder.show();
     }
 
@@ -193,12 +196,12 @@ public class DashboardActivity extends Screen {
                 connection.execute(command);
 
                 runOnUiThread(() ->
-                        Toast.makeText(DashboardActivity.this, "تم إنشاء النسخة الاحتياطية بنجاح: " + name, Toast.LENGTH_LONG).show()
+                        Toast.makeText(DashboardActivity.this, t("تم إنشاء النسخة الاحتياطية بنجاح: {0}", name), Toast.LENGTH_LONG).show()
                 );
 
             } catch (Exception e) {
                 runOnUiThread(() ->
-                        Toast.makeText(DashboardActivity.this, "فشل إنشاء النسخة الاحتياطية: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(DashboardActivity.this, t("فشل إنشاء النسخة الاحتياطية: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             }
         }).start();

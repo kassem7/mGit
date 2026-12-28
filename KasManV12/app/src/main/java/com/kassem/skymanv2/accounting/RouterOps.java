@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -18,9 +20,9 @@ public final class RouterOps {
     private RouterOps() {}
 
     /** الكرت غير موجود: لم يتغير شيء على الراوتر، فيمكن رد المبلغ بأمان. */
-    public static class NoCard extends Exception { NoCard(String c) { super("الكرت غير موجود على الراوتر: " + c); } }
+    public static class NoCard extends Exception { NoCard(String c) { super(t("الكرت غير موجود على الراوتر: {0}", c)); } }
     /** لم نصل إلى الراوتر أصلاً: نعيد المحاولة لاحقاً. */
-    public static class Unreachable extends Exception { Unreachable(Throwable t) { super("تعذر الاتصال بالراوتر: " + t.getMessage(), t); } }
+    public static class Unreachable extends Exception { Unreachable(Throwable t) { super(t("تعذر الاتصال بالراوتر: {0}", t.getMessage()), t); } }
 
     /** هل رفض الراوتر الأمر نفسه؟ المكتبة تغلّف الرفض داخل خطأ عام. */
     public static boolean rejected(Throwable t) {

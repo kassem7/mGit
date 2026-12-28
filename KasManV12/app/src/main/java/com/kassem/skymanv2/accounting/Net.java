@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -58,22 +60,22 @@ final class Net {
 
     static String label(Context c) {
         String s = prefs(c).getString("code", "");
-        return s.length() == 8 ? s.substring(0, 4) + "-" + s.substring(4) : "جديدة";
+        return s.length() == 8 ? s.substring(0, 4) + "-" + s.substring(4) : t("جديدة");
     }
 
     static String clean(String code) { return code.toUpperCase(Locale.US).replaceAll("[^A-Z0-9]", ""); }
 
     static void join(Context c, String typed, Consumer<String> done) {
         String code = clean(typed);
-        if (!code.matches("[" + LETTERS + "]{8}")) { done.accept("رمز الشبكة غير صحيح. هو 8 أحرف وأرقام مثل ABCD-2345"); return; }
+        if (!code.matches("[" + LETTERS + "]{8}")) { done.accept(t("رمز الشبكة غير صحيح. هو 8 أحرف وأرقام مثل ABCD-2345")); return; }
         background(() -> {
             JSONObject f = Cloud.lookup(code);
-            if (f == null) return "لا توجد شبكة بهذا الرمز. تأكد منه مع المدير.";
+            if (f == null) return t("لا توجد شبكة بهذا الرمز. تأكد منه مع المدير.");
             String[] v = new String[3];
             for (int i = 0; i < 3; i++) v[i] = f.getJSONObject(new String[]{"project", "key", "app"}[i]).getString("stringValue");
             return v;
         }, (v, err) -> {
-            if (err != null) { done.accept("تعذر الوصول إلى الشبكة. تأكد من الإنترنت."); return; }
+            if (err != null) { done.accept(t("تعذر الوصول إلى الشبكة. تأكد من الإنترنت.")); return; }
             if (v instanceof String) { done.accept((String) v); return; }
             String[] a = (String[]) v;
             set(c, a[0], a[1], a[2], code);
@@ -93,7 +95,7 @@ final class Net {
             Cloud.publish(b.toString(), Fire.projectId(), Fire.apiKey(), p.getString("app", ""));
             return b.toString();
         }, (v, err) -> {
-            if (err != null) { done.accept(null, "تعذر حجز رمز الشبكة. تأكد من الإنترنت وأعد المحاولة.\n\n" + err.getMessage()); return; }
+            if (err != null) { done.accept(null, t("تعذر حجز رمز الشبكة. تأكد من الإنترنت وأعد المحاولة.\n\n{0}", err.getMessage())); return; }
             p.edit().putString("code", (String) v).commit();
             done.accept((String) v, null);
         });

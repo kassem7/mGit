@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,7 +43,7 @@ public class HotspotUsersAdapter extends RecyclerView.Adapter<HotspotUsersAdapte
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_hotspot_user, parent, false);
+        View view = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_hotspot_user, parent, false));
         return new ViewHolder(view);
     }
 
@@ -49,13 +51,13 @@ public class HotspotUsersAdapter extends RecyclerView.Adapter<HotspotUsersAdapte
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         HotspotUser user = userList.get(position);
 
-        holder.name.setText("الاسم: " + safe(user.name));
-        holder.profile.setText("البروفايل: " + safe(user.profile));
-        holder.uptime.setText("مدة التشغيل: " + safe(user.uptime));
-        holder.limit.setText("حجم الباقة: " + safe(user.limit));
-        holder.used.setText("الاستهلاك: " + safe(user.used));
-        holder.remaining.setText("المتبقي: " + safe(user.remaining));
-        holder.comment.setText("ملاحظة: " + safe(user.comment));
+        holder.name.setText(t("الاسم: {0}", safe(user.name)));
+        holder.profile.setText(t("البروفايل: {0}", safe(user.profile)));
+        holder.uptime.setText(t("مدة التشغيل: {0}", safe(user.uptime)));
+        holder.limit.setText(t("حجم الباقة: {0}", safe(user.limit)));
+        holder.used.setText(t("الاستهلاك: {0}", safe(user.used)));
+        holder.remaining.setText(t("المتبقي: {0}", safe(user.remaining)));
+        holder.comment.setText(t("ملاحظة: {0}", safe(user.comment)));
 
         // منع تفعيل المستمع أثناء إعادة التدوير
         holder.checkbox.setOnCheckedChangeListener(null);
@@ -79,24 +81,25 @@ public class HotspotUsersAdapter extends RecyclerView.Adapter<HotspotUsersAdapte
             }
         });
 
+        // الصور العربية مكتوب عليها الحالة، وبقية اللغات لها رموز بلا كلام
         // حالة التفعيل: ✅ أو ❌
         if ("active".equalsIgnoreCase(user.statusEnable)) {
-            holder.imgStatus.setImageResource(R.drawable.enable);
+            holder.imgStatus.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.enable : R.drawable.state_on);
         } else {
-            holder.imgStatus.setImageResource(R.drawable.disable);
+            holder.imgStatus.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.disable : R.drawable.state_off);
         }
 
         // أيقونة الاستخدام (عرض نصي/دائري موجود في drawable: ic_usage_used/ic_usage_unused/ic_usage_expired)
         switch (user.usageStatus == null ? "used" : user.usageStatus) {
             case "unused":
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_unused);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_unused : R.drawable.state_unused);
                 break;
             case "expired":
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_expired);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_expired : R.drawable.state_expired);
                 break;
             case "used":
             default:
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_used);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_used : R.drawable.state_used);
                 break;
         }
 

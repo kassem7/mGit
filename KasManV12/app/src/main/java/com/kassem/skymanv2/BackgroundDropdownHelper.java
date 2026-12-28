@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 import android.graphics.BitmapFactory;
 import android.view.LayoutInflater;
@@ -69,7 +71,7 @@ public class BackgroundDropdownHelper {
         @Override
         public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
             if (convertView == null) {
-                convertView = LayoutInflater.from(getContext()).inflate(R.layout.dropdown_item_with_icon, parent, false);
+                convertView = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(getContext()).inflate(R.layout.dropdown_item_with_icon, parent, false));
             }
 
             ImageView imageView = convertView.findViewById(R.id.itemIcon);
@@ -79,7 +81,7 @@ public class BackgroundDropdownHelper {
             String itemName = getItem(position);
 
             if (itemName != null && itemName.startsWith("template_")) {
-                textView.setText("قالب محفوظ ✅");
+                textView.setText(t("قالب محفوظ ✅"));
                 btnDelete.setVisibility(View.VISIBLE); // إظهار زر الحذف للقوالب المرفوعة
 
                 File imgFile = new File(getContext().getFilesDir(), itemName);
@@ -92,7 +94,7 @@ public class BackgroundDropdownHelper {
                     if (imgFile.delete()) {
                         remove(itemName);
                         notifyDataSetChanged();
-                        Toast.makeText(getContext(), "تم حذف القالب", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(getContext(), t("تم حذف القالب"), Toast.LENGTH_SHORT).show();
                     }
                 });
             } else {

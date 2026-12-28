@@ -1,6 +1,7 @@
 package com.kassem.skymanv2;
 
 import com.kassem.skymanv2.accounting.CardInfo;
+import com.kassem.skymanv2.accounting.Tr;
 
 import java.util.Map;
 
@@ -10,10 +11,11 @@ public class CardModel {
     public static final long UNKNOWN = -1;
 
     public enum State {
-        NEW("غير مستخدم", 0xFF2E7D32), USED("مستعمل", 0xFF1769C2), DONE("منتهي", 0xFFC62828), OLD("غير معروف", 0xFF5F6B7A);
-        public final String label;
+        NEW(Tr.key("غير مستخدم"), 0xFF2E7D32), USED(Tr.key("مستعمل"), 0xFF1769C2), DONE(Tr.key("منتهي"), 0xFFC62828), OLD(Tr.key("غير معروف"), 0xFF5F6B7A);
+        private final String label;
         public final int color;
         State(String label, int color) { this.label = label; this.color = color; }
+        public String label() { return Tr.t(label); }
     }
 
     public long id;

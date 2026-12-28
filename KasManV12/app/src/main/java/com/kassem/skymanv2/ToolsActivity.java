@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -43,14 +45,14 @@ public class ToolsActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_tools);
-        ((TextView) findViewById(R.id.tvHeaderTitle)).setText("أدوات");
+        ((TextView) findViewById(R.id.tvHeaderTitle)).setText(t("أدوات"));
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
 
-        tile(R.id.btnBackup, R.drawable.hotspot_1, R.drawable.bg_arc_hotspot, "أرشيف الهوتسبوت", () -> pick(r -> archive(r, false)));
-        tile(R.id.btnBackupUm, R.drawable.team_2, R.drawable.bg_arc_um, "أرشيف اليوزر منجر", () -> pick(r -> archive(r, true)));
-        tile(R.id.btnPing, R.drawable.ic_router, R.drawable.bg_arc_ping, "اختبار الاتصال", () -> pick(this::ping));
-        ((TextView) findViewById(R.id.btnPing).findViewById(R.id.toolInfo)).setText("تأكد أن الراوتر يرد وكم يستغرق");
+        tile(R.id.btnBackup, R.drawable.hotspot_1, R.drawable.bg_arc_hotspot, t("أرشيف الهوتسبوت"), () -> pick(r -> archive(r, false)));
+        tile(R.id.btnBackupUm, R.drawable.team_2, R.drawable.bg_arc_um, t("أرشيف اليوزر منجر"), () -> pick(r -> archive(r, true)));
+        tile(R.id.btnPing, R.drawable.ic_router, R.drawable.bg_arc_ping, t("اختبار الاتصال"), () -> pick(this::ping));
+        ((TextView) findViewById(R.id.btnPing).findViewById(R.id.toolInfo)).setText(t("تأكد أن الراوتر يرد وكم يستغرق"));
     }
 
     @Override protected void onResume() {
@@ -77,8 +79,8 @@ public class ToolsActivity extends AppCompatActivity {
             boolean any = c.moveToFirst();
             bar.setVisibility(any ? View.VISIBLE : View.GONE);
             legend.setVisibility(any ? View.VISIBLE : View.GONE);
-            if (!any) { info.setText("لا توجد نسخة بعد. اضغط لسحب الكروت"); return; }
-            info.setText("آخر سحب: " + FolderAdapter.info(c));
+            if (!any) { info.setText(t("لا توجد نسخة بعد. اضغط لسحب الكروت")); return; }
+            info.setText(t("آخر سحب: {0}", FolderAdapter.info(c)));
             CardModel.State[] states = CardModel.State.values();
             int[] n = new int[states.length], colors = new int[states.length];
             for (CardModel k : db.getCardsByFolder(c.getLong(0))) n[k.state().ordinal()]++;
@@ -88,7 +90,7 @@ public class ToolsActivity extends AppCompatActivity {
                 if (n[x.ordinal()] == 0) continue;
                 if (s.length() > 0) s.append("   ");
                 int from = s.length();
-                s.append(x.label).append(" ").append(String.valueOf(n[x.ordinal()]));
+                s.append(x.label()).append(" ").append(String.valueOf(n[x.ordinal()]));
                 s.setSpan(new ForegroundColorSpan(x.color), from, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             bar.show(n, colors);
@@ -102,7 +104,7 @@ public class ToolsActivity extends AppCompatActivity {
     }
 
     private void ping(Router r) {
-        Toast.makeText(this, "جاري الاتصال...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("جاري الاتصال..."), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String title, text;
             ApiConnection c = null;
@@ -115,16 +117,16 @@ public class ToolsActivity extends AppCompatActivity {
                     m = c.execute("/system/resource/print").get(0);
                     best = Math.min(best, (System.nanoTime() - t) / 1000000);
                 }
-                title = "الراوتر متصل ✅";
-                text = "زمن الرد: " + Math.max(1, best) + " مللي ثانية\nالإصدار: " + m.get("version") + "\nيعمل منذ: " + m.get("uptime") + "\nالمعالج: " + m.get("cpu-load") + "%";
+                title = t("الراوتر متصل ✅");
+                text = t("زمن الرد: {0} مللي ثانية\nالإصدار: {1}\nيعمل منذ: {2}\nالمعالج: {3}%", Math.max(1, best), m.get("version"), m.get("uptime"), m.get("cpu-load"));
             } catch (Exception e) {
-                title = "لا يوجد اتصال";
-                text = "تعذر الوصول إلى " + r.ip + ":" + r.port + "\n\n" + e.getMessage() + "\n\nتأكد أن الجوال على شبكة الراوتر، وأن خدمة API مفعلة فيه.";
+                title = t("لا يوجد اتصال");
+                text = t("تعذر الوصول إلى {0}:{1}\n\n{2}\n\nتأكد أن الجوال على شبكة الراوتر، وأن خدمة API مفعلة فيه.", r.ip, r.port, e.getMessage());
             } finally {
                 if (c != null) try { c.close(); } catch (Exception ignored) {}
             }
             String a = title, b = text;
-            runOnUiThread(() -> { if (!isFinishing()) new AlertDialog.Builder(this).setTitle(a).setMessage(b).setPositiveButton("حسناً", null).show(); });
+            runOnUiThread(() -> { if (!isFinishing()) new AlertDialog.Builder(this).setTitle(a).setMessage(b).setPositiveButton(t("حسناً"), null).show(); });
         }).start();
     }
 
@@ -142,9 +144,9 @@ public class ToolsActivity extends AppCompatActivity {
         BottomSheetDialog d = new BottomSheetDialog(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(com.kassem.skymanv2.accounting.Tr.direction());
         box.setPadding(dp(16), dp(20), dp(16), dp(20));
-        box.addView(text("اختر الراوتر", 18, 0xFF17324D, true));
+        box.addView(text(t("اختر الراوتر"), 18, 0xFF17324D, true));
         for (Map.Entry<String, Router> e : saved.entrySet()) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
@@ -157,7 +159,7 @@ public class ToolsActivity extends AppCompatActivity {
         }
         LinearLayout form = form(d, use);
         if (!saved.isEmpty()) {
-            TextView other = text("إدخال عنوان آخر", 15, 0xFF0B5FB8, true);
+            TextView other = text(t("إدخال عنوان آخر"), 15, 0xFF0B5FB8, true);
             other.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             other.setBackgroundResource(R.drawable.btn_arc_tint);
             other.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -176,18 +178,18 @@ public class ToolsActivity extends AppCompatActivity {
         SharedPreferences last = com.kassem.licence.Vault.prefs(this, "MikrotikArchivePrefs");
         LinearLayout f = new LinearLayout(this);
         f.setOrientation(LinearLayout.VERTICAL);
-        EditText ip = field(f, "عنوان الراوتر (IP)", last.getString("last_ip", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText user = field(f, "اسم المستخدم", last.getString("last_user", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        EditText pass = field(f, "كلمة المرور", last.getString("last_pass", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText port = field(f, "المنفذ", last.getString("last_port", "8728"), InputType.TYPE_CLASS_NUMBER);
+        EditText ip = field(f, t("عنوان الراوتر (IP)"), last.getString("last_ip", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        EditText user = field(f, t("اسم المستخدم"), last.getString("last_user", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        EditText pass = field(f, t("كلمة المرور"), last.getString("last_pass", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText port = field(f, t("المنفذ"), last.getString("last_port", "8728"), InputType.TYPE_CLASS_NUMBER);
         AppCompatButton go = new AppCompatButton(this);
-        go.setText("حفظ ومتابعة");
+        go.setText(t("حفظ ومتابعة"));
         go.setTextSize(15);
         go.setTextColor(0xFFFFFFFF);
         go.setBackgroundResource(R.drawable.btn_arc_blue);
         go.setOnClickListener(v -> {
             Router r = new Router(ip.getText().toString().trim(), user.getText().toString().trim(), pass.getText().toString().trim(), port.getText().toString().trim());
-            if (r.ip.isEmpty() || r.user.isEmpty()) { (r.ip.isEmpty() ? ip : user).setError("مطلوب"); return; }
+            if (r.ip.isEmpty() || r.user.isEmpty()) { (r.ip.isEmpty() ? ip : user).setError(t("مطلوب")); return; }
             last.edit().putString("last_ip", r.ip).putString("last_user", r.user).putString("last_pass", r.pass).putString("last_port", r.port).apply();
             d.dismiss();
             use.with(r);

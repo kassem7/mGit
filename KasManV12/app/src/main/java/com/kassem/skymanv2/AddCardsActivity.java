@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.usermanager.UMCardsActivity;
 import com.kassem.skymanv2.R;
 import android.app.AlertDialog;
@@ -47,7 +50,7 @@ public class AddCardsActivity extends AppCompatActivity {
        btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
             if (tvHeaderTitle != null)
-        tvHeaderTitle.setText("إضافة الكروت");
+        tvHeaderTitle.setText(t("إضافة الكروت"));
         // زر الرجوع
         if (btnBack != null) 
             btnBack.setOnClickListener(v -> finish());
@@ -65,7 +68,7 @@ public class AddCardsActivity extends AppCompatActivity {
 
         // التحقق من صحة البيانات
         if (TextUtils.isEmpty(ip) || TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
-            Toast.makeText(this, "بيانات الشبكة ناقصة أو غير موجودة. الرجاء إضافة شبكة صحيحة.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("بيانات الشبكة ناقصة أو غير موجودة. الرجاء إضافة شبكة صحيحة."), Toast.LENGTH_LONG).show();
             if (btnAddUsermanager != null) {
                 btnAddUsermanager.setEnabled(false);
             }

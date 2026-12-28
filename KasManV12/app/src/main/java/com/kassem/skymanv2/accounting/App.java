@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
@@ -25,6 +27,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     @Override public void onCreate() {
         super.onCreate();
+        Tr.init(this);
+        Tr.extra = App::extra;
         Fire.init(this);
         Net.restore(this);
         Books.onError = m -> Ui.toast(this, m);
@@ -41,15 +45,29 @@ public class App extends Application implements Application.ActivityLifecycleCal
         return !MANAGER_ONLY.contains(c);
     }
 
+    /** عناصر تعرفها هذه التطبيقات وحدها: عنوان الحقل. */
+    private static void extra(android.view.View v) {
+        if (v instanceof com.google.android.material.textfield.TextInputLayout) {
+            com.google.android.material.textfield.TextInputLayout l = (com.google.android.material.textfield.TextInputLayout) v;
+            if (l.getHint() != null) l.setHint(Tr.t(l.getHint().toString()));
+        }
+    }
+
     private static boolean ours(Activity a) { return a.getClass().getName().startsWith("com.kassem."); }
 
     @Override public void onActivityCreated(Activity a, Bundle b) {
-        if (!ours(a) || allowed(a.getClass())) return;
-        if (Session.on()) Ui.toast(a, "هذه الشاشة للمدير فقط");
+        if (!ours(a)) return;
+        Tr.prepare(a);
+        if (allowed(a.getClass())) return;
+        if (Session.on()) Ui.toast(a, t("هذه الشاشة للمدير فقط"));
         else a.startActivity(new Intent(a, AccountLoginActivity.class));
         a.finish();
     }
-    @Override public void onActivityStarted(Activity a) { if (ours(a)) LockActivity.started(a); }
+    @Override public void onActivityStarted(Activity a) {
+        if (!ours(a)) return;
+        Tr.view(a.getWindow().getDecorView());
+        LockActivity.started(a);
+    }
     @Override public void onActivityResumed(Activity a) {}
     @Override public void onActivityPaused(Activity a) {}
     @Override public void onActivityStopped(Activity a) { if (ours(a)) LockActivity.stopped(); }

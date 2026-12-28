@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,8 +23,8 @@ public class CardPreviewAdapter extends RecyclerView.Adapter<CardPreviewAdapter.
     @NonNull
     @Override
     public CardViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_card_preview, parent, false);
+        View view = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_card_preview, parent, false));
         return new CardViewHolder(view);
     }
 
@@ -30,13 +32,13 @@ public class CardPreviewAdapter extends RecyclerView.Adapter<CardPreviewAdapter.
     public void onBindViewHolder(@NonNull CardViewHolder holder, int position) {
         CardData card = cards.get(position);
 
-        holder.tvUsername.setText("اسم المستخدم: " + card.getUsername());
-        holder.tvPassword.setText("كلمة السر: " + (card.getPassword().isEmpty() ? "-" : card.getPassword()));
-        holder.tvValidity.setText("مدة الصلاحية: " + (card.getValidity().isEmpty() ? "-" : card.getValidity() + " يوم"));
-        holder.tvDataLimit.setText("حجم البيانات: " + (card.getDataLimit().isEmpty() ? "-" : card.getDataLimit() + " جيجا"));
-        holder.tvProfile.setText("البروفايل: " + (card.getProfile().isEmpty() ? "-" : card.getProfile()));
-        holder.tvComment.setText("التعليق: " + (card.getComment().isEmpty() ? "-" : card.getComment()));
-        holder.tvMikroComment.setText("ملاحظة الميكروتك: " + (card.getMikroComment().isEmpty() ? "-" : card.getMikroComment()));
+        holder.tvUsername.setText(t("اسم المستخدم: {0}", card.getUsername()));
+        holder.tvPassword.setText(t("كلمة السر: {0}", (card.getPassword().isEmpty() ? "-" : card.getPassword())));
+        holder.tvValidity.setText(t("مدة الصلاحية: {0}", (card.getValidity().isEmpty() ? "-" : t("{0} يوم", card.getValidity()))));
+        holder.tvDataLimit.setText(t("حجم البيانات: {0}", (card.getDataLimit().isEmpty() ? "-" : t("{0} جيجا", card.getDataLimit()))));
+        holder.tvProfile.setText(t("البروفايل: {0}", (card.getProfile().isEmpty() ? "-" : card.getProfile())));
+        holder.tvComment.setText(t("التعليق: {0}", (card.getComment().isEmpty() ? "-" : card.getComment())));
+        holder.tvMikroComment.setText(t("ملاحظة الميكروتك: {0}", (card.getMikroComment().isEmpty() ? "-" : card.getMikroComment())));
     }
 
     @Override

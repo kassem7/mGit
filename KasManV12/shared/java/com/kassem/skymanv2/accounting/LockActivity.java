@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.Context;
@@ -30,15 +32,15 @@ public class LockActivity extends Activity {
         super.onCreate(b);
         LinearLayout body = Ui.screen(this, "KasMan");
         LinearLayout c = Ui.card(this);
-        c.addView(Ui.text(this, "التطبيق مقفل", 18, Ui.INK, true));
-        c.addView(Ui.button(this, "فتح القفل", Ui.BLUE, v -> ask()));
+        c.addView(Ui.text(this, t("التطبيق مقفل"), 18, Ui.INK, true));
+        c.addView(Ui.button(this, t("فتح القفل"), Ui.BLUE, v -> ask()));
         body.addView(c);
         if (b == null) ask();
     }
 
     @SuppressWarnings("deprecation")
     private void ask() {
-        Intent i = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("KasMan", "أكد هويتك لفتح التطبيق");
+        Intent i = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("KasMan", t("أكد هويتك لفتح التطبيق"));
         if (i == null) { open = true; finish(); } else startActivityForResult(i, 1);
     }
 

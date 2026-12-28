@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.FilterOutputStream;
@@ -106,10 +108,10 @@ public final class RouterSockets extends SocketFactory {
         });
         while (!end.await(1, TimeUnit.SECONDS)) {
             if (stop.getAsBoolean()) { try { c.cancel(tag); } catch (MikrotikApiException ignored) {} return rows; }
-            if (!c.isConnected()) throw new ApiConnectionException("انقطع الاتصال بالراوتر");
+            if (!c.isConnected()) throw new ApiConnectionException(t("انقطع الاتصال بالراوتر"));
             if (System.nanoTime() - last.get() > 60_000_000_000L) {
                 try { c.cancel(tag); } catch (MikrotikApiException ignored) {}
-                throw new ApiConnectionException("توقف الراوتر عن الرد");
+                throw new ApiConnectionException(t("توقف الراوتر عن الرد"));
             }
         }
         if (error[0] == null) return rows;
@@ -131,7 +133,7 @@ public final class RouterSockets extends SocketFactory {
             @Override public void completed() { end.countDown(); }
         });
         for (int s = 0; !end.await(1, TimeUnit.SECONDS); s++)
-            if (s >= 60 || !c.isConnected()) throw new ApiConnectionException("توقف الراوتر عن الرد");
+            if (s >= 60 || !c.isConnected()) throw new ApiConnectionException(t("توقف الراوتر عن الرد"));
         if (rows.size() >= max) try { c.cancel(tag); } catch (MikrotikApiException ignored) {}
         else if (error[0] != null && !String.valueOf(error[0].getMessage()).contains("no such item")) throw error[0];
         return new ArrayList<>(rows);
@@ -171,7 +173,7 @@ public final class RouterSockets extends SocketFactory {
             return got(n);
         }
         private int got(int n) throws IOException {
-            if (n < 0) { lost(); throw new IOException("انقطع الاتصال بالراوتر"); }
+            if (n < 0) { lost(); throw new IOException(t("انقطع الاتصال بالراوتر")); }
             asked = 0;
             return n;
         }
@@ -216,7 +218,7 @@ public final class RouterSockets extends SocketFactory {
                 h[i] = (byte) x;
                 n = n << 8 | x;
             }
-            if (n < 0) throw new IOException("كلمة أطول من الممكن");
+            if (n < 0) throw new IOException(t("كلمة أطول من الممكن"));
             word = java.util.Arrays.copyOf(h, head + n);
             for (int i = head; i < word.length; ) {
                 int k = in.read(word, i, word.length - i);
@@ -249,7 +251,7 @@ public final class RouterSockets extends SocketFactory {
         }
         private void send() throws IOException {
             long now = System.nanoTime(), since = asked;
-            if (since != 0 && now - since > SILENCE_NS) { lost(); throw new IOException("توقف الراوتر عن الرد"); }
+            if (since != 0 && now - since > SILENCE_NS) { lost(); throw new IOException(t("توقف الراوتر عن الرد")); }
             if (since == 0) asked = now;
             try { out.flush(); } catch (IOException e) { lost(); throw e; }
         }

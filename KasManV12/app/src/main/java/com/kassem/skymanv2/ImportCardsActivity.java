@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 
@@ -66,7 +69,7 @@ public class ImportCardsActivity extends Screen {
        btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
             if (tvHeaderTitle != null)
-        tvHeaderTitle.setText("استيراد كروت من ملفات");
+        tvHeaderTitle.setText(t("استيراد كروت من ملفات"));
         // زر الرجوع
         if (btnBack != null) 
             btnBack.setOnClickListener(v -> finish());
@@ -95,7 +98,7 @@ public class ImportCardsActivity extends Screen {
        btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
             if (tvHeaderTitle != null)
-        tvHeaderTitle.setText("استيراد كروت");
+        tvHeaderTitle.setText(t("استيراد كروت"));
         // زر الرجوع
         if (btnBack != null) 
             btnBack.setOnClickListener(v -> finish());
@@ -146,7 +149,7 @@ public class ImportCardsActivity extends Screen {
 
         btnUploadCards.setOnClickListener(v -> {
             if (previewCards.isEmpty()) {
-                Toast.makeText(this, "لا يوجد كروت للرفع", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("لا يوجد كروت للرفع"), Toast.LENGTH_SHORT).show();
             } else {
                 if (Session.on()) {
                     Billing.create(this, "hotspot", mikrotikIp, mikrotikPort, previewCards.size(), "",
@@ -205,7 +208,7 @@ public class ImportCardsActivity extends Screen {
         String script = scriptBuilder.toString();
 
         previewCards.addAll(parseScript(script));
-        if (previewCards.isEmpty()) throw new Exception("صيغة الملف غير صحيحة");
+        if (previewCards.isEmpty()) throw new Exception(t("صيغة الملف غير صحيحة"));
 
         reader.close();
         inputStream.close();
@@ -213,7 +216,7 @@ public class ImportCardsActivity extends Screen {
 
     } catch (Exception e) {
         e.printStackTrace();
-        runOnUiThread(() -> Toast.makeText(this, "فشل في قراءة Script: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        runOnUiThread(() -> Toast.makeText(this, t("فشل في قراءة Script: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
     }
 }
 
@@ -259,7 +262,7 @@ public class ImportCardsActivity extends Screen {
             } catch (Exception e) {
                 e.printStackTrace();
                 runOnUiThread(() ->
-                        Toast.makeText(this, "فشل في قراءة الملف: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, t("فشل في قراءة الملف: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             }
         }).start();
@@ -288,7 +291,7 @@ public class ImportCardsActivity extends Screen {
             } catch (Exception e) {
                 e.printStackTrace();
                 runOnUiThread(() ->
-                        Toast.makeText(this, "فشل في قراءة ملف Excel: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, t("فشل في قراءة ملف Excel: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             }
         }).start();
@@ -362,7 +365,7 @@ public class ImportCardsActivity extends Screen {
                     }
                 }
             }
-            if (sheetEntry == null) throw new Exception("لم يتم العثور على ورقة العمل الأولى");
+            if (sheetEntry == null) throw new Exception(t("لم يتم العثور على ورقة العمل الأولى"));
 
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(zip.getInputStream(sheetEntry), "UTF-8");
@@ -520,7 +523,7 @@ public class ImportCardsActivity extends Screen {
                     try {
                         long bytes = (long)(Double.parseDouble(card.getDataLimit()) * 1024 * 1024 * 1024);
                         command += " limit-bytes-total=" + bytes;
-                    } catch (NumberFormatException e) { refused = "حجم غير صالح: " + card.getDataLimit(); continue; } // لا نرفعه بلا حد
+                    } catch (NumberFormatException e) { refused = t("حجم غير صالح: {0}", card.getDataLimit()); continue; } // لا نرفعه بلا حد
                 }
                 if (!TextUtils.isEmpty(card.getProfile())) command += " profile=" + ArchiveRouter.quote(card.getProfile());
                 try {
@@ -534,17 +537,17 @@ public class ImportCardsActivity extends Screen {
             }
 
             RouterSockets.close(connection);
-            String done = uploaded == cards.size() ? "تم رفع الكروت بنجاح" : "رُفع " + uploaded + " من " + cards.size() + " كرت. لم يُقبل الباقي: " + refused;
+            String done = uploaded == cards.size() ? t("تم رفع الكروت بنجاح") : t("رُفع {0} من {1} كرت. لم يُقبل الباقي: {2}", uploaded, cards.size(), refused);
             runOnUiThread(() -> Toast.makeText(this, done, Toast.LENGTH_LONG).show());
 
         } catch (MikrotikApiException e) {
             e.printStackTrace();
-            runOnUiThread(() -> Toast.makeText(this, "فشل في رفع الكروت: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this, t("فشل في رفع الكروت: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         } catch (Exception e) {
             e.printStackTrace();
-            runOnUiThread(() -> Toast.makeText(this, "خطأ أثناء رفع الكروت: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this, t("خطأ أثناء رفع الكروت: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         } finally {
-            if (ticket != null) ticket.done(uploaded, uploaded < cards.size() ? "رُفع " + uploaded + " من " + cards.size() : "");
+            if (ticket != null) ticket.done(uploaded, uploaded < cards.size() ? t("رُفع {0} من {1}", uploaded, cards.size()) : "");
         }
     }
 }

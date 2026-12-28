@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.accounting.CardInfo;
 import com.kassem.skymanv2.accounting.RouterOps;
 
@@ -54,7 +56,7 @@ public final class ArchiveRouter {
             progress.accept(i + 1);
             if (id != null && !replace) { r.skipped++; continue; }
             try {
-                if (k.limit == CardModel.UNKNOWN) throw new IllegalArgumentException("رصيده غير معروف لأنه من مجلد قديم. جدده في الأرشيف أولاً");
+                if (k.limit == CardModel.UNKNOWN) throw new IllegalArgumentException(t("رصيده غير معروف لأنه من مجلد قديم. جدده في الأرشيف أولاً"));
                 if (id == null) {
                     c.execute("/ip/hotspot/user/add name=" + quote(k.name) + (k.server.isEmpty() || k.server.equals("all") ? "" : " server=" + quote(k.server)) + fields(k, false));
                     r.added++;
@@ -67,7 +69,7 @@ public final class ArchiveRouter {
                 }
             } catch (Exception e) {
                 if (!(e instanceof IllegalArgumentException) && !RouterOps.rejected(e))
-                    throw new Exception("انقطع الاتصال عند الكرت " + k.name + ". اكتمل قبله " + (r.added + r.updated) + " كرت", e);
+                    throw new Exception(t("انقطع الاتصال عند الكرت {0}. اكتمل قبله {1} كرت", k.name, (r.added + r.updated)), e);
                 r.failed++;
                 if (r.error.isEmpty()) r.error = k.name + ": " + e.getMessage();
             }
@@ -87,6 +89,6 @@ public final class ArchiveRouter {
         s = s.replace('\n', ' ').replace('\r', ' ');
         if (!s.contains("\"")) return '"' + s + '"';
         if (!s.contains("'")) return "'" + s + "'";
-        throw new IllegalArgumentException("نص يحتوي علامتي التنصيص معاً");
+        throw new IllegalArgumentException(t("نص يحتوي علامتي التنصيص معاً"));
     }
 }

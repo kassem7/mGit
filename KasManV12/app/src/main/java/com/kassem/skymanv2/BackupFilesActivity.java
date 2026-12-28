@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -45,7 +47,7 @@ public class BackupFilesActivity extends Screen {
 
         // إعداد الهيدر
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText("ملفات النسخ الاحتياطي");
+            tvHeaderTitle.setText(t("ملفات النسخ الاحتياطي"));
         }
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());
@@ -80,19 +82,19 @@ public class BackupFilesActivity extends Screen {
                 connection.login(username, password);
 
                 onScreen(() -> {
-                    Toast.makeText(BackupFilesActivity.this, "تم الاتصال بالميكروتك", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(BackupFilesActivity.this, t("تم الاتصال بالميكروتك"), Toast.LENGTH_SHORT).show();
                     getBackupFiles();
                 });
 
             } catch (MikrotikApiException e) {
                 e.printStackTrace();
                 runOnUiThread(() ->
-                        Toast.makeText(BackupFilesActivity.this, "فشل الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(BackupFilesActivity.this, t("فشل الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             } catch (Exception e) {
                 e.printStackTrace();
                 runOnUiThread(() ->
-                        Toast.makeText(BackupFilesActivity.this, "خطأ أثناء الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(BackupFilesActivity.this, t("خطأ أثناء الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             }
         }).start();
@@ -121,13 +123,13 @@ public class BackupFilesActivity extends Screen {
 
                 onScreen(() -> {
                     backupAdapter.updateData(tempList);
-                    Toast.makeText(BackupFilesActivity.this, "تم تحديث قائمة النسخ الاحتياطية", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(BackupFilesActivity.this, t("تم تحديث قائمة النسخ الاحتياطية"), Toast.LENGTH_SHORT).show();
                 });
 
             } catch (Exception e) {
                 e.printStackTrace();
                 runOnUiThread(() ->
-                        Toast.makeText(BackupFilesActivity.this, "فشل في جلب قائمة الملفات: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(BackupFilesActivity.this, t("فشل في جلب قائمة الملفات: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             }
         }).start();

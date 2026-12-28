@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.ArchiveRouter;
 import com.kassem.skymanv2.RouterSockets;
 
@@ -62,12 +64,12 @@ final class UmLink {
                 if (fit.size() > 1 && !alike(fit)) {
                     List<String> names = new ArrayList<>();
                     for (Prof p : fit) names.add(p.name);
-                    r.unclear.add(k.name + ": " + String.join("، ", names));
+                    r.unclear.add(Tr.show(k.name) + ": " + String.join(t("، "), names));
                     continue;
                 }
                 if (!fit.isEmpty()) {
                     r.profiles.put(k.id, fit.get(0).name);
-                    r.linked.add(k.name + " ← " + fit.get(0).name);
+                    r.linked.add(Tr.show(k.name) + " ← " + fit.get(0).name);
                     continue;
                 }
             }
@@ -78,7 +80,7 @@ final class UmLink {
             p.name = name; p.bytes = k.bytes; p.seconds = k.days * 86400; p.limits = 1;
             all.put(name, p);
             r.profiles.put(k.id, name);
-            r.created.add(k.name + " ← " + name);
+            r.created.add(Tr.show(k.name) + " ← " + name);
         }
         return r;
     }

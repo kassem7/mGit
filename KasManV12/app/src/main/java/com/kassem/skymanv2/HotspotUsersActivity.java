@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
 import android.text.TextUtils;
@@ -56,7 +59,7 @@ public class HotspotUsersActivity extends Screen {
         btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
         if (tvHeaderTitle != null) {
-            tvHeaderTitle.setText(" إدارة مستخدمي هوتسبوت");
+            tvHeaderTitle.setText(t(" إدارة مستخدمي هوتسبوت"));
         }
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());
@@ -76,7 +79,7 @@ public class HotspotUsersActivity extends Screen {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         adapter = new HotspotUsersAdapter(filteredList,
-                count -> tvSelectedCount.setText("عدد المحددة: " + count),
+                count -> tvSelectedCount.setText(t("عدد المحددة: {0}", count)),
                 user -> showItemPopupMenu(user)
         );
         recyclerView.setAdapter(adapter);
@@ -84,7 +87,7 @@ public class HotspotUsersActivity extends Screen {
         btnSelectAll.setOnClickListener(v -> {
             boolean selectAll = adapter.getSelectedCount() < filteredList.size();
             adapter.selectAll(selectAll);
-            btnSelectAll.setText(selectAll ? "إلغاء التحديد" : "تحديد الكل");
+            btnSelectAll.setText(selectAll ? t("إلغاء التحديد") : t("تحديد الكل"));
         });
 
         // الموزع يعبئ فقط؛ الحذف والتعديل للمدير
@@ -96,14 +99,14 @@ public class HotspotUsersActivity extends Screen {
         btnDelete.setOnClickListener(v -> {
             List<HotspotUser> toDelete = adapter.getSelectedUsers();
             if (toDelete.isEmpty()) {
-                Toast.makeText(this, "لم تحدد أي كرت للحذف", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("لم تحدد أي كرت للحذف"), Toast.LENGTH_SHORT).show();
                 return;
             }
             new AlertDialog.Builder(this)
-                    .setTitle("تأكيد حذف")
-                    .setMessage("هل تريد حذف " + toDelete.size() + " كرت/كروت من الهوتسبوت؟")
-                    .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("حذف", (dialog, which) -> performDeleteSelected(toDelete))
+                    .setTitle(t("تأكيد حذف"))
+                    .setMessage(t("هل تريد حذف {0} كرت/كروت من الهوتسبوت؟", toDelete.size()))
+                    .setNegativeButton(t("إلغاء"), null)
+                    .setPositiveButton(t("حذف"), (dialog, which) -> performDeleteSelected(toDelete))
                     .show();
         });
 
@@ -115,7 +118,7 @@ public class HotspotUsersActivity extends Screen {
         if (ip != null && username != null && password != null) {
             getHotspotUsers();
         } else {
-            Toast.makeText(this, "بيانات الاتصال غير متوفرة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("بيانات الاتصال غير متوفرة"), Toast.LENGTH_SHORT).show();
         }
 
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
@@ -145,11 +148,11 @@ public class HotspotUsersActivity extends Screen {
                 : recyclerView;
 
         PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
-        popup.getMenu().add(0, 1, 0, "تجديد الاشتراك");
+        popup.getMenu().add(0, 1, 0, t("تجديد الاشتراك"));
         if (!Session.isDistributor()) {
-        popup.getMenu().add(0, 2, 1, "تعديل الكرت");
-        popup.getMenu().add(0, 3, 2, "حذف");
-        popup.getMenu().add(0, 4, 3, ("active".equalsIgnoreCase(user.statusEnable) ? "تعطيل" : "تفعيل"));
+        popup.getMenu().add(0, 2, 1, t("تعديل الكرت"));
+        popup.getMenu().add(0, 3, 2, t("حذف"));
+        popup.getMenu().add(0, 4, 3, ("active".equalsIgnoreCase(user.statusEnable) ? t("تعطيل") : t("تفعيل")));
         }
 
         popup.setOnMenuItemClickListener((MenuItem item) -> {
@@ -165,10 +168,10 @@ public class HotspotUsersActivity extends Screen {
                     return true;
                 case 3: // حذف
                     new AlertDialog.Builder(this)
-                            .setTitle("تأكيد حذف")
-                            .setMessage("حذف الكرت " + safe(user.name) + " ؟")
-                            .setNegativeButton("إلغاء", null)
-                            .setPositiveButton("حذف", (d, w) -> performDeleteUser(user))
+                            .setTitle(t("تأكيد حذف"))
+                            .setMessage(t("حذف الكرت {0} ؟", safe(user.name)))
+                            .setNegativeButton(t("إلغاء"), null)
+                            .setPositiveButton(t("حذف"), (d, w) -> performDeleteUser(user))
                             .show();
                     return true;
                 case 4: // تعطيل/تفعيل
@@ -200,7 +203,7 @@ public class HotspotUsersActivity extends Screen {
     }
 
     private void showEditCardDialog(HotspotUser user, String[] names) {
-        View view = getLayoutInflater().inflate(R.layout.dialog_edit_card, null);
+        View view = com.kassem.skymanv2.accounting.Tr.view(getLayoutInflater().inflate(R.layout.dialog_edit_card, null));
 
         EditText etCardName = view.findViewById(R.id.etCardName);
         EditText etPassword = view.findViewById(R.id.etPassword);
@@ -221,9 +224,9 @@ public class HotspotUsersActivity extends Screen {
         if (profilePos >= 0) spProfile.setSelection(profilePos);
 
         new AlertDialog.Builder(this)
-                .setTitle("تعديل حساب هوتسبوت")
+                .setTitle(t("تعديل حساب هوتسبوت"))
                 .setView(view)
-                .setPositiveButton("موافق", (dialog, which) -> {
+                .setPositiveButton(t("موافق"), (dialog, which) -> {
                     String newName = etCardName.getText().toString().trim();
                     String newPass = etPassword.getText().toString().trim();
                     String newProfile = spProfile.getSelectedItem().toString();
@@ -231,7 +234,7 @@ public class HotspotUsersActivity extends Screen {
 
                     updateHotspotUser(user.id, newName, newPass, newProfile, newComment);
                 })
-                .setNegativeButton("إلغاء", null)
+                .setNegativeButton(t("إلغاء"), null)
                 .show();
     }
 
@@ -254,11 +257,11 @@ public class HotspotUsersActivity extends Screen {
                 connection.execute(cmd.toString());
 
                 onScreen(() -> {
-                    Toast.makeText(this, "تم تعديل الكرت بنجاح", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, t("تم تعديل الكرت بنجاح"), Toast.LENGTH_SHORT).show();
                     getHotspotUsers();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "خطأ: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, t("خطأ: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -267,9 +270,9 @@ public class HotspotUsersActivity extends Screen {
 
     // ------------------ حوار اختيار المدة السريعة (7/15/30/يدوي) -------------------
     private void showRenewChoiceDialog(HotspotUser user) {
-        final String[] options = new String[] {"7 أيام", "15 أيام", "30 أيام", "يدوي"};
+        final String[] options = new String[] {t("7 أيام"), t("15 أيام"), t("30 أيام"), t("يدوي")};
         new AlertDialog.Builder(this)
-                .setTitle("اختر مدة التجديد")
+                .setTitle(t("اختر مدة التجديد"))
                 .setItems(options, (dialog, which) -> {
                     if (which == 3) {
                         // يدوي -> نعرض نافذة التجديد الفعلية بدون تعبئة مسبقة
@@ -280,7 +283,7 @@ public class HotspotUsersActivity extends Screen {
                         showRenewDialog(user, days);
                     }
                 })
-                .setNegativeButton("إلغاء", null)
+                .setNegativeButton(t("إلغاء"), null)
                 .show();
     }
 
@@ -293,7 +296,7 @@ public class HotspotUsersActivity extends Screen {
         root.setPadding(pad, pad, pad, pad);
 
         TextView tvCard = new TextView(this);
-        tvCard.setText("الكرت: " + safe(user.name));
+        tvCard.setText(t("الكرت: {0}", safe(user.name)));
         tvCard.setTextSize(16);
         tvCard.setPadding(0,0,0,8);
         root.addView(tvCard);
@@ -319,7 +322,7 @@ public class HotspotUsersActivity extends Screen {
 
         // حقل الأيام اليدوي
         EditText etDays = new EditText(this);
-        etDays.setHint("المدة (ايام) — اختر او اكتب المدة ");
+        etDays.setHint(t("المدة (ايام) — اختر او اكتب المدة "));
         etDays.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
         root.addView(etDays);
 
@@ -333,7 +336,7 @@ public class HotspotUsersActivity extends Screen {
 
         // حقل الحجم (كما في السابق: مقدار + وحدة GB/MB)
         EditText etAmount = new EditText(this);
-        etAmount.setHint("حجم التجديد (مثال: 4 أو 0.5)");
+        etAmount.setHint(t("حجم التجديد (مثال: 4 أو 0.5)"));
         etAmount.setInputType(InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_CLASS_NUMBER);
         root.addView(etAmount);
 
@@ -352,10 +355,10 @@ public class HotspotUsersActivity extends Screen {
         if (prefillDays > 0) etDays.setText(String.valueOf(prefillDays));
 
         AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("تجديد الاشتراك")
+                .setTitle(t("تجديد الاشتراك"))
                 .setView(root)
-                .setPositiveButton("تجديد", null) // نتحكم في الضغط لاحقاً حتى لا يغلق الديالوج تلقائياً على الخطأ
-                .setNegativeButton("إلغاء", (d, w) -> {})
+                .setPositiveButton(t("تجديد"), null) // نتحكم في الضغط لاحقاً حتى لا يغلق الديالوج تلقائياً على الخطأ
+                .setNegativeButton(t("إلغاء"), (d, w) -> {})
                 .create();
 
         dlg.setOnShowListener(dialog -> {
@@ -367,7 +370,7 @@ public class HotspotUsersActivity extends Screen {
                 try {
                     if (!daysStr.isEmpty()) days = Integer.parseInt(daysStr);
                 } catch (NumberFormatException ex) {
-                    Toast.makeText(this, "قيمة الأيام غير صحيحة", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, t("قيمة الأيام غير صحيحة"), Toast.LENGTH_SHORT).show();
                     return;
                 }
 
@@ -380,7 +383,7 @@ public class HotspotUsersActivity extends Screen {
                 try {
                     if (!amountStr.isEmpty()) amount = Double.parseDouble(amountStr.replace(",", "."));
                 } catch (NumberFormatException ex) {
-                    Toast.makeText(this, "قيمة الحجم غير صحيحة", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, t("قيمة الحجم غير صحيحة"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 String unit = (String) spUnit.getSelectedItem();
@@ -455,13 +458,13 @@ public class HotspotUsersActivity extends Screen {
                     user.usageStatus = "unused";
                     user.uptime = "0s"; // نصيّاً نعيّن صفر
                     adapter.notifyDataSetChanged();
-                    Toast.makeText(HotspotUsersActivity.this, "تم تجديد الكرت بنجاح", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(HotspotUsersActivity.this, t("تم تجديد الكرت بنجاح"), Toast.LENGTH_SHORT).show();
                 });
 
             } catch (Exception e) {
                 e.printStackTrace();
                 runOnUiThread(() ->
-                        Toast.makeText(HotspotUsersActivity.this, "خطأ في التجديد: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                        Toast.makeText(HotspotUsersActivity.this, t("خطأ في التجديد: {0}", e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             }
         }).start();
@@ -480,12 +483,12 @@ public class HotspotUsersActivity extends Screen {
                     connection.execute("/ip/hotspot/user/remove .id=" + user.id);
                 }
                 onScreen(() -> {
-                    Toast.makeText(HotspotUsersActivity.this, "تم حذف الكرت", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(HotspotUsersActivity.this, t("تم حذف الكرت"), Toast.LENGTH_SHORT).show();
                     getHotspotUsers();
                 });
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(HotspotUsersActivity.this, "خطأ أثناء الحذف: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(HotspotUsersActivity.this, t("خطأ أثناء الحذف: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -496,7 +499,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
     // إنشاء حوار "جاري الحذف..."
     onScreen(() -> {
         AlertDialog progressDialog = new AlertDialog.Builder(HotspotUsersActivity.this)
-                .setView(getLayoutInflater().inflate(R.layout.dialog_progress, null))
+                .setView(com.kassem.skymanv2.accounting.Tr.view(getLayoutInflater().inflate(R.layout.dialog_progress, null)))
                 .setCancelable(false)
                 .create();
         progressDialog.show();
@@ -517,7 +520,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
 
                 onScreen(() -> {
                     progressDialog.dismiss();
-                    Toast.makeText(HotspotUsersActivity.this, "تم الحذف بنجاح", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(HotspotUsersActivity.this, t("تم الحذف بنجاح"), Toast.LENGTH_SHORT).show();
                     adapter.clearSelection();
                     getHotspotUsers();
                 });
@@ -526,7 +529,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                 e.printStackTrace();
                 onScreen(() -> {
                     progressDialog.dismiss();
-                    Toast.makeText(HotspotUsersActivity.this, "خطأ أثناء الحذف: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(HotspotUsersActivity.this, t("خطأ أثناء الحذف: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -542,7 +545,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                     connection = RouterSockets.connect(ip, portNumber);
                     connection.login(username, password);
                 }
-                if (user.id == null || user.id.isEmpty()) throw new Exception(".id غير متوفر");
+                if (user.id == null || user.id.isEmpty()) throw new Exception(t(".id غير متوفر"));
 
                 if ("active".equalsIgnoreCase(user.statusEnable)) {
                     // تعطيل
@@ -556,12 +559,12 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                     // عكس الحالة محلياً ثم تحديث الواجهة
                     user.statusEnable = "active".equalsIgnoreCase(user.statusEnable) ? "inactive" : "active";
                     adapter.notifyDataSetChanged();
-                    Toast.makeText(HotspotUsersActivity.this, "تم تحديث حالة الكرت", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(HotspotUsersActivity.this, t("تم تحديث حالة الكرت"), Toast.LENGTH_SHORT).show();
                 });
 
             } catch (Exception e) {
                 e.printStackTrace();
-                runOnUiThread(() -> Toast.makeText(HotspotUsersActivity.this, "خطأ أثناء التحديث: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(HotspotUsersActivity.this, t("خطأ أثناء التحديث: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -612,7 +615,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
 
     // ------------------ الحصول على المستخدمين من الراوتر -------------------
     private void getHotspotUsers() {
-        if (tvHeaderTitle != null) tvHeaderTitle.setText("جاري تحميل الكروت...");
+        if (tvHeaderTitle != null) tvHeaderTitle.setText(t("جاري تحميل الكروت..."));
         new Thread(() -> {
             try {
                 if (connection == null || !connection.isConnected()) {
@@ -636,15 +639,15 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
                 onScreen(() -> {
                     userList.clear();
                     userList.addAll(tempList);
-                    if (tvHeaderTitle != null) tvHeaderTitle.setText("كروت الهوتسبوت (" + tempList.size() + ")");
+                    if (tvHeaderTitle != null) tvHeaderTitle.setText(t("كروت الهوتسبوت ({0})", tempList.size()));
                     applyFilters();
                 });
 
             } catch (Exception e) {
                 e.printStackTrace();
                 onScreen(() -> {
-                    if (tvHeaderTitle != null) tvHeaderTitle.setText("تعذر تحميل الكروت");
-                    Toast.makeText(HotspotUsersActivity.this, "خطأ في الاتصال: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    if (tvHeaderTitle != null) tvHeaderTitle.setText(t("تعذر تحميل الكروت"));
+                    Toast.makeText(HotspotUsersActivity.this, t("خطأ في الاتصال: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -667,7 +670,7 @@ private void performDeleteSelected(List<HotspotUser> toDelete) {
         }
 
         adapter.notifyDataSetChanged();
-        tvSelectedCount.setText("عدد المحددة: " + adapter.getSelectedCount());
+        tvSelectedCount.setText(t("عدد المحددة: {0}", adapter.getSelectedCount()));
     }
 
     // ------------------ مساعدة التحويلات -------------------

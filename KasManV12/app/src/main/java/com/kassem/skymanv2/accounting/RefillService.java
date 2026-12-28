@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -60,8 +62,8 @@ public class RefillService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "تنفيذ تعبئة العملاء", NotificationManager.IMPORTANCE_LOW));
-        startForeground(7, note("بانتظار طلبات العملاء"));
+                new NotificationChannel(CHANNEL, t("تنفيذ تعبئة العملاء"), NotificationManager.IMPORTANCE_LOW));
+        startForeground(7, note(t("بانتظار طلبات العملاء")));
         if (!Session.signedIn()) { stopSelf(); return; }
         if (Session.on()) listen(); else Session.load(err -> { if (err == null) listen(); else notifyText(err); });
     }
@@ -71,7 +73,7 @@ public class RefillService extends Service {
     private Notification note(String s) {
         PendingIntent p = PendingIntent.getActivity(this, 0, new Intent(this, com.kassem.skymanv2.LoginActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("تعبئة العملاء").setContentText(s).setContentIntent(p).setOngoing(true).build();
+                .setContentTitle(t("تعبئة العملاء")).setContentText(s).setContentIntent(p).setOngoing(true).build();
     }
 
     private void notifyText(String s) { getSystemService(NotificationManager.class).notify(7, note(s)); }
@@ -110,7 +112,7 @@ public class RefillService extends Service {
                             () -> RefillLog.times(this, on, n.optString("ip"), n.optString("port"))),
                     "at", com.google.firebase.firestore.FieldValue.serverTimestamp()), 30, TimeUnit.SECONDS);
         } catch (Exception e) {
-            later("إعادة المحاولة بعد دقيقة: " + e.getMessage());
+            later(t("إعادة المحاولة بعد دقيقة: {0}", e.getMessage()));
         } finally {
             queued.remove("ask:" + d.getId());
             if (c != null) try { c.close(); } catch (Exception ignored) {}
@@ -140,13 +142,13 @@ public class RefillService extends Service {
             RouterOps.refill(c, o.svc, o.card, o.bytes, o.days, o.umProfile,
                     () -> RefillLog.times(this, on, n.optString("ip"), n.optString("port")));
             Books.settle(o, 1, "");
-            notifyText("تمت تعبئة " + o.card + " — " + o.packageName);
+            notifyText(t("تمت تعبئة {0} — {1}", o.card, Tr.show(o.packageName)));
         } catch (RouterOps.NoCard e) {
             Books.settle(o, 0, e.getMessage());
         } catch (Exception e) {
             // بعد الحجز لا نعرف هل وصلت التعبئة؛ نتركها للمدير بدل تعبئة مكررة
             if (claimed) Books.status(o, Ledger.ERROR, e.getMessage());
-            else later("إعادة المحاولة بعد دقيقة: " + e.getMessage());
+            else later(t("إعادة المحاولة بعد دقيقة: {0}", e.getMessage()));
         } finally {
             queued.remove(id);
             if (c != null) try { c.close(); } catch (Exception ignored) {}

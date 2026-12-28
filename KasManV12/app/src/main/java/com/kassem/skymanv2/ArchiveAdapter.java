@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
@@ -32,7 +34,7 @@ public class ArchiveAdapter extends RecyclerView.Adapter<ArchiveAdapter.ViewHold
     private final boolean um;
     private final String label;
 
-    public ArchiveAdapter(Listener listener, boolean um) { this.listener = listener; this.um = um; label = um ? "الباقة" : "البروفايل"; }
+    public ArchiveAdapter(Listener listener, boolean um) { this.listener = listener; this.um = um; label = um ? t("الباقة") : t("البروفايل"); }
 
     public void setCards(List<CardModel> cards) { all.clear(); all.addAll(cards); refresh(); }
     public void setQuery(String q) { query = q.trim().toLowerCase(); refresh(); }
@@ -83,30 +85,29 @@ public class ArchiveAdapter extends RecyclerView.Adapter<ArchiveAdapter.ViewHold
     @Override public int getItemCount() { return shown.size(); }
 
     @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_card_archive, parent, false));
+        return new ViewHolder(com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_card_archive, parent, false)));
     }
 
     /** يثبت ترتيب "1.52 GB" وسط النص العربي. */
     private static String ltr(String s) { return "\u2066" + s + "\u2069"; }
 
     private static String size(long b, String zero) {
-        return b == CardModel.UNKNOWN ? "غير معروف" : b == 0 && zero != null ? zero : ltr(CardInfo.size(b));
+        return b == CardModel.UNKNOWN ? t("غير معروف") : b == 0 && zero != null ? zero : ltr(CardInfo.size(b));
     }
 
     @Override public void onBindViewHolder(@NonNull ViewHolder h, int position) {
         CardModel c = shown.get(position);
         CardModel.State s = c.state();
         h.name.setText(ltr(c.name));
-        h.remain.setText(s == CardModel.State.DONE ? "انتهى الرصيد" : c.limit == CardModel.UNKNOWN || (um && s == CardModel.State.OLD) ? "المتبقي غير معروف"
-                : c.limit == 0 ? "حجم بلا حد" : "المتبقي " + ltr(CardInfo.size(c.left())));
+        h.remain.setText(s == CardModel.State.DONE ? t("انتهى الرصيد") : c.limit == CardModel.UNKNOWN || (um && s == CardModel.State.OLD) ? t("المتبقي غير معروف")
+                : c.limit == 0 ? t("حجم بلا حد") : t("المتبقي {0}", ltr(CardInfo.size(c.left()))));
         h.remain.setTextColor(s.color);
         // كرت منتهٍ أعيد من الأرشيف حده بايت واحد، ولا معنى لعرضه
-        h.limit.setText(c.limit == 1 ? label + ": " + pack(c) : label + ": " + pack(c) + "، استهلك " + size(c.used, null)
-                + (c.limit > 0 ? " من " + ltr(CardInfo.size(c.limit)) : ""));
-        h.uptime.setText("مدة التشغيل: " + (s == CardModel.State.OLD ? "غير معروفة" : ltr(CardInfo.time(c.seconds)) + (c.maxSeconds > 0 ? " من " + ltr(CardInfo.time(c.maxSeconds)) : "")));
+        h.limit.setText(c.limit == 1 ? label + ": " + pack(c) : t("{0}: {1}، استهلك {2}{3}", label, pack(c), size(c.used, null), (c.limit > 0 ? t(" من {0}", ltr(CardInfo.size(c.limit))) : "")));
+        h.uptime.setText(t("مدة التشغيل: {0}", (s == CardModel.State.OLD ? t("غير معروفة") : ltr(CardInfo.time(c.seconds)) + (c.maxSeconds > 0 ? t(" من {0}", ltr(CardInfo.time(c.maxSeconds))) : ""))));
         h.comment.setVisibility(c.comment.isEmpty() ? View.GONE : View.VISIBLE);
-        h.comment.setText("ملاحظة: " + ltr(c.comment));
-        h.badge.setText(s.label);
+        h.comment.setText(t("ملاحظة: {0}", ltr(c.comment)));
+        h.badge.setText(s.label());
         h.badge.setTextColor(s.color);
         h.badge.setBackgroundTintList(ColorStateList.valueOf(CardModel.tint(s.color)));
         h.off.setVisibility(c.disabled ? View.VISIBLE : View.GONE);
@@ -120,11 +121,11 @@ public class ArchiveAdapter extends RecyclerView.Adapter<ArchiveAdapter.ViewHold
         h.itemView.setOnLongClickListener(v -> { listener.onMenu(h.menu, c); return true; });
     }
 
-    private static String pack(CardModel c) { return c.profile.isEmpty() ? "بلا باقة" : ltr(c.profile); }
+    private static String pack(CardModel c) { return c.profile.isEmpty() ? t("بلا باقة") : ltr(c.profile); }
 
     private static void paint(ViewHolder h, CardModel c) {
         int p = c.percentLeft();
-        h.gauge.show(p, p >= 0 ? p + "%" : c.state() == CardModel.State.OLD ? "؟" : "بلا حد", c.disabled ? 0xFF5F6B7A : c.state().color, c.selected);
+        h.gauge.show(p, p >= 0 ? p + "%" : c.state() == CardModel.State.OLD ? t("؟") : t("بلا حد"), c.disabled ? 0xFF5F6B7A : c.state().color, c.selected);
         float d = h.itemView.getResources().getDisplayMetrics().density;
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(14 * d);

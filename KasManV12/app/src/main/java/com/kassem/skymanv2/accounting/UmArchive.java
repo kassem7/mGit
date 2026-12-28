@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 
 import com.kassem.skymanv2.ArchiveRouter;
@@ -83,10 +85,10 @@ public final class UmArchive {
         void ensure(ApiConnection c, String name) throws Exception {
             if (profiles.containsKey(name) && (!isLeftover(name) || links.containsKey(name))) return;
             Matcher m = LEFT.matcher(name);
-            if (!m.matches()) throw new IllegalArgumentException("الباقة " + name + " غير موجودة على الراوتر");
+            if (!m.matches()) throw new IllegalArgumentException(t("الباقة {0} غير موجودة على الراوتر", name));
             String from = m.group(1), q = ArchiveRouter.quote(name);
             Map<String, String> p = profiles.get(from), l = links.get(from), k = l == null ? null : limitations.get(l.get("limitation"));
-            if (p == null) throw new IllegalArgumentException("الباقة " + from + " غير موجودة على الراوتر");
+            if (p == null) throw new IllegalArgumentException(t("الباقة {0} غير موجودة على الراوتر", from));
             String owner = v7 ? "" : " owner=" + ArchiveRouter.quote(owner(c));
             if (!limitations.containsKey(name))
                 c.execute(limitation + "/add name=" + q + (k == null ? owner : " copy-from=" + k.get(".id"))
@@ -260,8 +262,8 @@ public final class UmArchive {
             progress.accept(i + 1);
             if (id != null && !replace) { r.skipped++; continue; }
             try {
-                if (k.state() == CardModel.State.OLD) throw new IllegalArgumentException("رصيده غير معروف. جدده في الأرشيف أولاً");
-                if (k.profile.isEmpty() && k.state() != CardModel.State.DONE) throw new IllegalArgumentException("بلا باقة. اختر له باقة في الأرشيف أولاً");
+                if (k.state() == CardModel.State.OLD) throw new IllegalArgumentException(t("رصيده غير معروف. جدده في الأرشيف أولاً"));
+                if (k.profile.isEmpty() && k.state() != CardModel.State.DONE) throw new IllegalArgumentException(t("بلا باقة. اختر له باقة في الأرشيف أولاً"));
                 String profile = target(k, packs.size(k.profile));
                 if (profile != null) packs.ensure(c, profile);
                 if (id == null) add(c, v7, k, profile);
@@ -270,7 +272,7 @@ public final class UmArchive {
                 if (id == null) r.added++; else r.updated++;
             } catch (Exception e) {
                 if (!(e instanceof IllegalArgumentException) && !RouterOps.rejected(e))
-                    throw new Exception("انقطع الاتصال عند الكرت " + k.name + ". اكتمل قبله " + (r.added + r.updated) + " كرت", e);
+                    throw new Exception(t("انقطع الاتصال عند الكرت {0}. اكتمل قبله {1} كرت", k.name, (r.added + r.updated)), e);
                 r.failed++;
                 if (r.error.isEmpty()) r.error = k.name + ": " + e.getMessage();
             }

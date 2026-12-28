@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.R;
 import android.graphics.Color; // مضاف لتغيير ألوان النصوص
 import android.view.LayoutInflater;
@@ -39,8 +41,8 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_usermanager_user, parent, false);
+        View view = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_usermanager_user, parent, false));
         return new ViewHolder(view);
     }
 
@@ -49,18 +51,18 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
         UserManagerUser user = userList.get(position);
 
         /* ====== عرض البيانات الأساسية ====== */
-        holder.name.setText("الاسم: " + safe(user.name));
-        holder.profile.setText("البروفايل: " + safe(user.profile));
-        holder.uptime.setText("الوقت: " + safe(user.uptime));
-        holder.limit.setText("حجم الباقة: " + safe(user.limit));
-        holder.used.setText("المستهلك: " + safe(user.used));
-        holder.remaining.setText("المتبقي: " + safe(user.remaining));
+        holder.name.setText(t("الاسم: {0}", safe(user.name)));
+        holder.profile.setText(t("البروفايل: {0}", safe(user.profile)));
+        holder.uptime.setText(t("الوقت: {0}", safe(user.uptime)));
+        holder.limit.setText(t("حجم الباقة: {0}", safe(user.limit)));
+        holder.used.setText(t("المستهلك: {0}", safe(user.used)));
+        holder.remaining.setText(t("المتبقي: {0}", safe(user.remaining)));
         
         // عرض الملاحظة بشكل منسق
         holder.comment.setText(
                 (user.comment == null || user.comment.isEmpty())
-                        ? "ملاحظة: -"
-                        : "ملاحظة: " + com.kassem.skymanv2.accounting.Um7.shown(user.comment)
+                        ? t("ملاحظة: -")
+                        : t("ملاحظة: {0}", com.kassem.skymanv2.accounting.Um7.shown(user.comment))
         );
 
         /* ====== معالجة الـ Checkbox لضمان دقة التحديد الجماعي ====== */
@@ -79,9 +81,9 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
 
         /* ====== أيقونة حالة التفعيل (نشط / معطل) ====== */
         if ("active".equalsIgnoreCase(user.statusEnable)) {
-            holder.imgStatus.setImageResource(R.drawable.enable);
+            holder.imgStatus.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.enable : R.drawable.state_on);
         } else {
-            holder.imgStatus.setImageResource(R.drawable.disable);
+            holder.imgStatus.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.disable : R.drawable.state_off);
         }
 
         /* ====== أيقونة حالة الاستخدام وتلوين النصوص بناءً على الحالة ====== */
@@ -89,28 +91,28 @@ public class UserManagerAdapter extends RecyclerView.Adapter<UserManagerAdapter.
 
         switch (usage) {
             case "unused": // كرت جديد لم يستخدم
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_unused);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_unused : R.drawable.state_unused);
                 holder.tvHint.setVisibility(View.VISIBLE);
-                holder.tvHint.setText("تجديد الاشتراك");
+                holder.tvHint.setText(t("تجديد الاشتراك"));
                 holder.name.setTextColor(Color.parseColor("#2E7D32")); // أخضر غامق
                 break;
 
             case "expired": // كرت منتهي الصلاحية
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_expired);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_expired : R.drawable.state_expired);
                 holder.tvHint.setVisibility(View.VISIBLE);
-                holder.tvHint.setText("انتهى الرصيد");
+                holder.tvHint.setText(t("انتهى الرصيد"));
                 holder.name.setTextColor(0xFFC62828);
                 break;
 
             case "loading": // الاستهلاك لم يُحسب بعد
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_used);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_used : R.drawable.state_used);
                 holder.tvHint.setVisibility(View.GONE);
                 holder.name.setTextColor(0xFF5F6B7A);
                 break;
 
             case "used": // كرت قيد الاستخدام حالياً
             default:
-                holder.imgUsage.setImageResource(R.drawable.ic_usage_used);
+                holder.imgUsage.setImageResource(com.kassem.skymanv2.accounting.Tr.arabic() ? R.drawable.ic_usage_used : R.drawable.state_used);
                 holder.tvHint.setVisibility(View.GONE);
                 holder.name.setTextColor(0xFF17324D);
                 break;

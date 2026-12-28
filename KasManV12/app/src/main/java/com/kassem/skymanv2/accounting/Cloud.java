@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -19,7 +21,7 @@ import java.util.function.IntConsumer;
  * الإذن يبقى في الذاكرة أثناء الربط فقط، ولا يُحفظ ولا يُرسل إلا إلى جوجل.
  */
 final class Cloud {
-    static final String[] STEPS = {"إنشاء مشروع في حسابك", "تشغيل Firebase", "تسجيل التطبيق", "تفعيل الدخول", "إنشاء قاعدة البيانات", "نشر قواعد الحماية", "انتظار بدء الحماية"};
+    static final String[] STEPS = {Tr.key("إنشاء مشروع في حسابك"), Tr.key("تشغيل Firebase"), Tr.key("تسجيل التطبيق"), Tr.key("تفعيل الدخول"), Tr.key("إنشاء قاعدة البيانات"), Tr.key("نشر قواعد الحماية"), Tr.key("انتظار بدء الحماية")};
     static final String TERMS = "https://console.firebase.google.com/?forceCheckTos=true", CLOUD_TERMS = "https://console.cloud.google.com/";
     static String prefix = "kasman-net-";
     static String store = "https://firestore.googleapis.com/v1/";
@@ -67,7 +69,7 @@ final class Cloud {
             done(FIREBASE, call("POST", FIREBASE + p + "/androidApps", new JSONObject().put("packageName", "com.kassem.kasmanpro").put("displayName", "KasMan Pro")));
             app = firstApp(p);
         }
-        if (app == null) throw new IOException("لم يُسجل التطبيق");
+        if (app == null) throw new IOException(t("لم يُسجل التطبيق"));
         r.app = app;
 
         progress.accept(3);
@@ -126,7 +128,7 @@ final class Cloud {
         catch (IOException e) {
             String m = String.valueOf(e.getMessage());
             if (m.contains("Terms of Service")) throw new Terms(CLOUD_TERMS);
-            if (m.toLowerCase(java.util.Locale.US).contains("quota")) throw new IOException("وصل حسابك إلى الحد المسموح من مشاريع جوجل. احذف مشروعاً قديماً أو استعمل حساب جوجل آخر.");
+            if (m.toLowerCase(java.util.Locale.US).contains("quota")) throw new IOException(t("وصل حسابك إلى الحد المسموح من مشاريع جوجل. احذف مشروعاً قديماً أو استعمل حساب جوجل آخر."));
             throw e;
         }
         return made = id.toString();
@@ -147,7 +149,7 @@ final class Cloud {
             catch (IOException e) { code = 0; }
             good = code == 404 ? good + 1 : 0;
             if (good < 4) {
-                if (System.currentTimeMillis() > end) throw new IOException("تأخر بدء قواعد الحماية. أعد المحاولة بعد دقائق، وسيكمل التطبيق من هنا.");
+                if (System.currentTimeMillis() > end) throw new IOException(t("تأخر بدء قواعد الحماية. أعد المحاولة بعد دقائق، وسيكمل التطبيق من هنا."));
                 Thread.sleep(pause);
             }
         }
@@ -165,7 +167,7 @@ final class Cloud {
     /** ينتظر عملية جوجل الطويلة حتى تنتهي. */
     private void done(String api, JSONObject op) throws Exception {
         for (int i = 0; !op.optBoolean("done"); i++) {
-            if (i > 100) throw new IOException("استغرقت العملية وقتاً طويلاً. أعد المحاولة، وسيكمل التطبيق من هنا.");
+            if (i > 100) throw new IOException(t("استغرقت العملية وقتاً طويلاً. أعد المحاولة، وسيكمل التطبيق من هنا."));
             Thread.sleep(pause / 2);
             op = call("GET", api + op.getString("name"), null);
         }

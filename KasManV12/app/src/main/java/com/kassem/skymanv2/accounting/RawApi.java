@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.RouterSockets;
 
 import java.io.ByteArrayOutputStream;
@@ -55,8 +57,8 @@ final class RawApi implements Closeable {
                 if (w.startsWith("=") && i > 0) m.put(w.substring(1, i), w.substring(i + 1));
             }
             if (type.equals("!re")) rows.add(m);
-            else if (type.equals("!trap")) error = m.getOrDefault("message", "خطأ من الراوتر");
-            else if (type.equals("!fatal")) throw new IOException("أغلق الراوتر الاتصال");
+            else if (type.equals("!trap")) error = m.getOrDefault("message", t("خطأ من الراوتر"));
+            else if (type.equals("!fatal")) throw new IOException(t("أغلق الراوتر الاتصال"));
             else if (type.equals("!done")) {
                 if (error != null) throw new Trap(error);
                 return rows;

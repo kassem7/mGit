@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 
 import com.google.firebase.FirebaseApp;
@@ -44,7 +46,7 @@ public final class Fire {
             options = null;
         } catch (Exception e) {
             options = null;
-            android.util.Log.e("KasMan", "ملف google-services.json غير صالح", e);
+            android.util.Log.e("KasMan", t("ملف google-services.json غير صالح"), e);
         }
     }
 

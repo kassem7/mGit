@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 
 import com.google.firebase.auth.FirebaseUser;
@@ -38,20 +40,20 @@ public final class Session {
 
     static void load(Done done) {
         FirebaseUser u = Fire.auth().getCurrentUser();
-        if (u == null) { done.run("سجّل الدخول أولاً"); return; }
+        if (u == null) { done.run(t("سجّل الدخول أولاً")); return; }
         Fire.db().document("logins/" + u.getUid()).get().addOnCompleteListener(t -> {
-            if (!t.isSuccessful()) { done.run("تعذر الوصول إلى الحساب. تأكد من الإنترنت عند أول دخول."); return; }
+            if (!t.isSuccessful()) { done.run(t("تعذر الوصول إلى الحساب. تأكد من الإنترنت عند أول دخول.")); return; }
             DocumentSnapshot d = t.getResult();
             String id = d.getString("account");
-            if (!d.exists() || id == null) { done.run("هذا الدخول غير مرتبط بحساب. راجع المدير."); return; }
+            if (!d.exists() || id == null) { done.run(t("هذا الدخول غير مرتبط بحساب. راجع المدير.")); return; }
             String tenant = d.getString("tenant");
             Fire.tenant = tenant == null ? "" : tenant;
             Fire.at("accounts/" + id).get().addOnCompleteListener(t2 -> {
-                if (!t2.isSuccessful() || !t2.getResult().exists()) { done.run("تعذر قراءة الحساب"); return; }
+                if (!t2.isSuccessful() || !t2.getResult().exists()) { done.run(t("تعذر قراءة الحساب")); return; }
                 Acc a = Acc.from(id, t2.getResult().getData());
-                if (!a.active) { done.run("هذا الحساب موقوف. راجع المدير."); return; }
-                if (a.role.equals(Ledger.ROUTER)) { done.run("هذا حساب مخصص للراوتر فقط"); return; }
-                if (!a.role.equals(appRole)) { done.run("هذا حساب " + a.roleText() + ". استعمل تطبيق ال" + a.roleText() + "."); return; }
+                if (!a.active) { done.run(t("هذا الحساب موقوف. راجع المدير.")); return; }
+                if (a.role.equals(Ledger.ROUTER)) { done.run(t("هذا حساب مخصص للراوتر فقط")); return; }
+                if (!a.role.equals(appRole)) { done.run(t("هذا حساب {0}. استعمل تطبيق ال{1}.", a.roleText(), a.roleText())); return; }
                 me = a;
                 listen();
                 done.run(null);

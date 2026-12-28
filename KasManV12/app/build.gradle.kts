@@ -32,8 +32,8 @@ android {
         applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
         targetSdk = 33  
-        versionCode = 9
-        versionName = "3.2"  
+        versionCode = 10
+        versionName = "3.3"  
 
         vectorDrawables {  
             useSupportLibrary = true  
@@ -66,19 +66,19 @@ android {
         create("manager") {
             dimension = "role"
             buildConfigField("String", "ROLE", "\"manager\"")
-            manifestPlaceholders["appLabel"] = "KasMan Pro المدير"
+            manifestPlaceholders["appLabel"] = "@string/app_label"
         }
         create("distributor") {
             dimension = "role"
             applicationIdSuffix = ".distributor"
             buildConfigField("String", "ROLE", "\"distributor\"")
-            manifestPlaceholders["appLabel"] = "KasMan Pro الموزع"
+            manifestPlaceholders["appLabel"] = "@string/app_label"
         }
         create("client") {
             dimension = "role"
             applicationIdSuffix = ".client"
             buildConfigField("String", "ROLE", "\"client\"")
-            manifestPlaceholders["appLabel"] = "KasMan Pro العميل"
+            manifestPlaceholders["appLabel"] = "@string/app_label"
         }
     }
 

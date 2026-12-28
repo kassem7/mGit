@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -28,10 +30,11 @@ public class MainActivity extends Activity {
         click(R.id.btnTools, v -> startActivity(new Intent(this, ToolsActivity.class)));
         click(R.id.btnSettings, v -> startActivity(new Intent(this, SettingsActivity.class)));
         click(R.id.licenceCard, v -> ActivationManager.showActivationDialog(this));
+        click(R.id.btnLanguage, v -> com.kassem.skymanv2.accounting.Tr.choose(this));
         click(R.id.btnAccounting, v -> accounting());
         if (Session.isDistributor()) {
-            ((TextView) findViewById(R.id.accountingTitle)).setText("حسابي");
-            ((TextView) findViewById(R.id.accountingInfo)).setText("رصيدك وكشف عملياتك");
+            ((TextView) findViewById(R.id.accountingTitle)).setText(t("حسابي"));
+            ((TextView) findViewById(R.id.accountingInfo)).setText(t("رصيدك وكشف عملياتك"));
             findViewById(R.id.btnTools).setVisibility(View.GONE);
         }
         ActivationManager.watch(licence);
@@ -42,7 +45,7 @@ public class MainActivity extends Activity {
     private void accounting() {
         if (Session.on()) startActivity(new Intent(this, Session.isManager() ? AccountingActivity.class : StatementActivity.class));
         else if (Fire.configured()) startActivity(new Intent(this, AccountLoginActivity.class));
-        else new AlertDialog.Builder(this).setTitle("المحاسبة").setMessage("هذه النسخة بُنيت بدون إعداد المحاسبة.").setPositiveButton("حسناً", null).show();
+        else new AlertDialog.Builder(this).setTitle(t("المحاسبة")).setMessage(t("هذه النسخة بُنيت بدون إعداد المحاسبة.")).setPositiveButton(t("حسناً"), null).show();
     }
 
     @Override protected void onResume() {
@@ -67,19 +70,19 @@ public class MainActivity extends Activity {
         int turn = ++asked;
         big.setVisibility(View.GONE);
         if (j == null) {
-            name.setText("ابدأ بإضافة شبكتك");
-            info.setText("أدخل عنوان الراوتر مرة واحدة، وستظهر حالته هنا كلما فتحت التطبيق.");
+            name.setText(t("ابدأ بإضافة شبكتك"));
+            info.setText(t("أدخل عنوان الراوتر مرة واحدة، وستظهر حالته هنا كلما فتحت التطبيق."));
             click(R.id.routerCard, v -> startActivity(new Intent(this, MikrotikLoginActivity.class)));
             return;
         }
         name.setText(n);
-        info.setText("جاري قراءة حالة الراوتر");
+        info.setText(t("جاري قراءة حالة الراوتر"));
         click(R.id.routerCard, v -> startActivity(Routers.open(this, n, DashboardActivity.class)));
         Routers.pulse(this, j.optString("ip"), j.optString("port"), j.optString("username"), j.optString("password"), p -> {
             if (turn != asked) return;
             info.setText(p.error != null ? p.error : p.line());
             big.setVisibility(p.error != null ? View.GONE : View.VISIBLE);
-            big.setText("المتصلون الآن: " + p.online);
+            big.setText(t("المتصلون الآن: {0}", p.online));
         });
     }
 

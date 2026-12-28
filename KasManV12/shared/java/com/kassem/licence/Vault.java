@@ -1,5 +1,7 @@
 package com.kassem.licence;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
@@ -61,7 +63,7 @@ public final class Vault implements SharedPreferences {
             return MARK + Base64.encodeToString(out, Base64.NO_WRAP);
         } catch (Exception e) {
             // جهاز مخزن مفاتيحه معطّل: يبقى التخزين الخاص بالتطبيق بدل توقف التطبيق
-            Log.w("Vault", "التشفير غير متاح", e);
+            Log.w("Vault", t("التشفير غير متاح"), e);
             return v;
         }
     }
@@ -74,7 +76,7 @@ public final class Vault implements SharedPreferences {
             c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, b, 0, 12));
             c.updateAAD(bind(field));
             return new String(c.doFinal(b, 12, b.length - 12), StandardCharsets.UTF_8);
-        } catch (Exception e) { Log.w("Vault", "قيمة لا تُفتح", e); return null; }
+        } catch (Exception e) { Log.w("Vault", t("قيمة لا تُفتح"), e); return null; }
     }
 
     @Override public Map<String, ?> getAll() {

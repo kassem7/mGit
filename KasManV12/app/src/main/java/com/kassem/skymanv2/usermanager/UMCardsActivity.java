@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.R;
 import android.content.Intent;
@@ -33,7 +35,7 @@ public class UMCardsActivity extends AppCompatActivity {
         btnImportFromFile = findViewById(R.id.btnImportFromFile);
 
         // إعداد الهيدر
-        tvHeaderTitle.setText("إضافة كروت - User Manager");
+        tvHeaderTitle.setText(t("إضافة كروت - User Manager"));
         btnBack.setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
 

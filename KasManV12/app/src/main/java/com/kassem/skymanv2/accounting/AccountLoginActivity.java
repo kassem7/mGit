@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -22,9 +24,9 @@ public class AccountLoginActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (Session.on()) { open(); return; }
-        LinearLayout body = Ui.screen(this, Session.appRole.equals(Ledger.MANAGER) ? "دخول المحاسبة" : "دخول " + title());
+        LinearLayout body = Ui.screen(this, Session.appRole.equals(Ledger.MANAGER) ? t("دخول المحاسبة") : t("دخول {0}", title()));
         if (Session.signedIn()) {
-            body.addView(Ui.text(this, "جاري الدخول...", 16, Ui.GREY, false));
+            body.addView(Ui.text(this, t("جاري الدخول..."), 16, Ui.GREY, false));
             Session.load(err -> { if (err == null) open(); else form(body, err); });
         } else form(body, null);
     }
@@ -36,21 +38,22 @@ public class AccountLoginActivity extends AppCompatActivity {
         boolean manager = Session.appRole.equals(Ledger.MANAGER);
         EditText code = null;
         if (Fire.linked()) {
-            c.addView(Ui.text(this, "الشبكة: " + Net.label(this), 14, Ui.GREY, false));
-            c.addView(Ui.soft(this, "تغيير الشبكة", v -> Ui.confirm(this, "تغيير الشبكة", "ستحتاج إلى رمز الشبكة للدخول إليها مرة أخرى.", "تغيير", () -> { Net.leave(this); form(body, null); })));
-        } else code = Ui.field(c, manager ? "رمز الشبكة" : "رمز الشبكة (يعطيك إياه المدير، ويُكتب أول مرة فقط)", "", Ui.TEXT);
+            c.addView(Ui.text(this, t("الشبكة: {0}", Net.label(this)), 14, Ui.GREY, false));
+            c.addView(Ui.soft(this, t("تغيير الشبكة"), v -> Ui.confirm(this, t("تغيير الشبكة"), t("ستحتاج إلى رمز الشبكة للدخول إليها مرة أخرى."), t("تغيير"), () -> { Net.leave(this); form(body, null); })));
+        } else code = Ui.field(c, manager ? t("رمز الشبكة") : t("رمز الشبكة (يعطيك إياه المدير، ويُكتب أول مرة فقط)"), "", Ui.TEXT);
         EditText net = code;
-        EditText user = Ui.field(c, manager ? "اسم المستخدم أو البريد" : "اسم المستخدم", "", Ui.TEXT);
-        EditText pass = Ui.field(c, "كلمة المرور", "", Ui.PASSWORD);
-        login = Ui.button(this, "دخول", Ui.GREEN, v -> join(net == null ? "" : Ui.val(net), () -> signIn(Ui.val(user), pass.getText().toString())));
+        EditText user = Ui.field(c, manager ? t("اسم المستخدم أو البريد") : t("اسم المستخدم"), "", Ui.TEXT);
+        EditText pass = Ui.field(c, t("كلمة المرور"), "", Ui.PASSWORD);
+        login = Ui.button(this, t("دخول"), Ui.GREEN, v -> join(net == null ? "" : Ui.val(net), () -> signIn(Ui.val(user), pass.getText().toString())));
         c.addView(login);
         body.addView(c);
+        body.addView(Ui.soft(this, "🌐 " + Tr.name(), v -> Tr.choose(this)));
         if (manager) {
-            if (Net.waiting(this)) body.addView(Ui.button(this, "إنشاء حساب المدير", Ui.BLUE, v -> setup()));
-            body.addView(Ui.soft(this, "نسيت كلمة المرور", v -> Recovery.forgot(this)));
+            if (Net.waiting(this)) body.addView(Ui.button(this, t("إنشاء حساب المدير"), Ui.BLUE, v -> setup()));
+            body.addView(Ui.soft(this, t("نسيت كلمة المرور"), v -> Recovery.forgot(this)));
             // دخول ناقص يترك العمليات بلا تسجيل دون أن ينتبه المدير، فنخرجه بوضوح
-            body.addView(Ui.soft(this, "متابعة بدون محاسبة", v -> { Fire.auth().signOut(); open(); }));
-            body.addView(Ui.soft(this, "إنشاء شبكة أو استعادتها بحساب جوجل", v -> startActivity(new Intent(this, NetworkSetupActivity.class))));
+            body.addView(Ui.soft(this, t("متابعة بدون محاسبة"), v -> { Fire.auth().signOut(); open(); }));
+            body.addView(Ui.soft(this, t("إنشاء شبكة أو استعادتها بحساب جوجل"), v -> startActivity(new Intent(this, NetworkSetupActivity.class))));
         }
     }
 
@@ -67,13 +70,13 @@ public class AccountLoginActivity extends AppCompatActivity {
     private static String title() {
         Acc a = new Acc();
         a.role = Session.appRole;
-        return "ال" + a.roleText();
+        return t("ال{0}", a.roleText());
     }
 
     private void signIn(String user, String pass) {
-        if (user.isEmpty() || pass.isEmpty()) { Ui.toast(this, "أدخل اسم المستخدم وكلمة المرور"); return; }
+        if (user.isEmpty() || pass.isEmpty()) { Ui.toast(this, t("أدخل اسم المستخدم وكلمة المرور")); return; }
         if (Session.appRole.equals(Ledger.MANAGER) && Recovery.valid(user)) { login.setEnabled(false); signInMail(user, pass, true); return; }
-        if (!Fire.validUsername(user)) { Ui.toast(this, "اسم المستخدم أو كلمة المرور غير صحيحة"); return; }
+        if (!Fire.validUsername(user)) { Ui.toast(this, t("اسم المستخدم أو كلمة المرور غير صحيحة")); return; }
         login.setEnabled(false);
         Fire.name(user).get(Source.SERVER).addOnCompleteListener(n -> {
             String mail = n.isSuccessful() ? n.getResult().getString("mail") : null;
@@ -86,7 +89,7 @@ public class AccountLoginActivity extends AppCompatActivity {
             if (!t.isSuccessful()) {
                 login.setEnabled(true);
                 boolean net = t.getException() instanceof com.google.firebase.FirebaseNetworkException;
-                Ui.toast(this, net ? "أول دخول يحتاج إنترنت" : "اسم المستخدم أو كلمة المرور غير صحيحة" + (Fire.linked() ? "" : ". إن كانت أول مرة فاكتب رمز الشبكة"));
+                Ui.toast(this, net ? t("أول دخول يحتاج إنترنت") : t("اسم المستخدم أو كلمة المرور غير صحيحة{0}", (Fire.linked() ? "" : t(". إن كانت أول مرة فاكتب رمز الشبكة"))));
                 return;
             }
             Session.load(err -> {
@@ -101,14 +104,14 @@ public class AccountLoginActivity extends AppCompatActivity {
     /** أول مدير في قاعدته الجديدة. القواعد تقبل واحداً فقط ثم تغلق. */
     private void setup() {
         LinearLayout c = Ui.column(this);
-        c.addView(Ui.text(this, "قاعدتك جاهزة. اختر اسماً وكلمة مرور لحساب المدير، وبهما تدخل المحاسبة من أي هاتف.", 13, Ui.GREY, false));
-        EditText name = Ui.field(c, "الاسم", "", Ui.TEXT);
-        EditText user = Ui.field(c, "اسم المستخدم (أحرف إنجليزية وأرقام)", "", Ui.TEXT);
-        EditText pass = Ui.field(c, "كلمة المرور (8 أحرف على الأقل)", "", Ui.PASSWORD);
-        Ui.form(this, "حساب المدير", c, "إنشاء", () -> {
+        c.addView(Ui.text(this, t("قاعدتك جاهزة. اختر اسماً وكلمة مرور لحساب المدير، وبهما تدخل المحاسبة من أي هاتف."), 13, Ui.GREY, false));
+        EditText name = Ui.field(c, t("الاسم"), "", Ui.TEXT);
+        EditText user = Ui.field(c, t("اسم المستخدم (أحرف إنجليزية وأرقام)"), "", Ui.TEXT);
+        EditText pass = Ui.field(c, t("كلمة المرور (8 أحرف على الأقل)"), "", Ui.PASSWORD);
+        Ui.form(this, t("حساب المدير"), c, t("إنشاء"), () -> {
             String n = Ui.val(name), u = Ui.val(user), p = pass.getText().toString();
-            if (n.isEmpty() || !Fire.validUsername(u) || p.length() < 8) { Ui.toast(this, "أكمل البيانات بشكل صحيح"); return false; }
-            Ui.toast(this, "جاري إنشاء الحساب...");
+            if (n.isEmpty() || !Fire.validUsername(u) || p.length() < 8) { Ui.toast(this, t("أكمل البيانات بشكل صحيح")); return false; }
+            Ui.toast(this, t("جاري إنشاء الحساب..."));
             create(n, u, p, Fire.mail(u));
             return true;
         });
@@ -122,15 +125,15 @@ public class AccountLoginActivity extends AppCompatActivity {
                 Fire.auth().signInWithEmailAndPassword(mail, pass).addOnCompleteListener(s -> {
                     if (s.isSuccessful()) bootstrap(name, user, mail); else create(name, user, pass, Fire.freshMail(user));
                 });
-            } else fail(t.getException() instanceof com.google.firebase.FirebaseNetworkException ? "إنشاء الحساب يحتاج إنترنت. تأكد من الاتصال وأعد المحاولة."
-                    : "تعذر الإنشاء: " + t.getException().getMessage());
+            } else fail(t.getException() instanceof com.google.firebase.FirebaseNetworkException ? t("إنشاء الحساب يحتاج إنترنت. تأكد من الاتصال وأعد المحاولة.")
+                    : t("تعذر الإنشاء: {0}", t.getException().getMessage()));
         });
     }
 
     private void bootstrap(String name, String username, String mail) {
         String uid = Fire.auth().getCurrentUser().getUid();
         Fire.db().document("logins/" + uid).get(Source.SERVER).addOnCompleteListener(t -> {
-            if (!t.isSuccessful()) { fail("تعذر الاتصال بقاعدتك: " + t.getException().getMessage() + "\n\nإذا ربطتها قبل قليل فانتظر دقيقتين ثم أعد المحاولة."); return; }
+            if (!t.isSuccessful()) { fail(t("تعذر الاتصال بقاعدتك: {0}\n\nإذا ربطتها قبل قليل فانتظر دقيقتين ثم أعد المحاولة.", t.getException().getMessage())); return; }
             if (t.getResult().exists()) { Net.founded(this); enter(); return; }
             Net.publish(this, (code, err) -> {
                 if (err != null) { fail(err); return; }
@@ -149,8 +152,7 @@ public class AccountLoginActivity extends AppCompatActivity {
                 b.commit().addOnCompleteListener(x -> Fire.db().document("logins/" + uid).get(Source.SERVER).addOnCompleteListener(y -> {
                     // قد يُنفذ الحفظ ثم ينقطع الرد، فالحكم لما في الخادم
                     if (!y.isSuccessful() || !y.getResult().exists()) {
-                        fail("تعذر إنشاء المدير. إذا كان لهذه القاعدة مدير من قبل فادخل بحسابه، وإلا فانتظر دقيقتين ثم أعد المحاولة."
-                                + (x.isSuccessful() ? "" : "\n\n" + x.getException().getMessage()));
+                        fail(t("تعذر إنشاء المدير. إذا كان لهذه القاعدة مدير من قبل فادخل بحسابه، وإلا فانتظر دقيقتين ثم أعد المحاولة.{0}", (x.isSuccessful() ? "" : "\n\n" + x.getException().getMessage())));
                         return;
                     }
                     WriteBatch p = Fire.db().batch();
@@ -168,7 +170,7 @@ public class AccountLoginActivity extends AppCompatActivity {
     private void fail(String m) {
         Fire.auth().signOut();
         if (isFinishing() || isDestroyed()) return;
-        new AlertDialog.Builder(this).setMessage(m).setPositiveButton("حسناً", null).show();
+        new AlertDialog.Builder(this).setMessage(m).setPositiveButton(t("حسناً"), null).show();
     }
 
     private void open() {

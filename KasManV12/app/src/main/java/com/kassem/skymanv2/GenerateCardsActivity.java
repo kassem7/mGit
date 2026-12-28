@@ -1,4 +1,7 @@
 package com.kassem.skymanv2;
+
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.RouterOps;
 import com.kassem.skymanv2.accounting.Session;
@@ -106,7 +109,7 @@ public class GenerateCardsActivity extends Screen {
     private void initViews() {
         btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
-        if (tvHeaderTitle != null) tvHeaderTitle.setText("إضافة كروت هوتسبوت");
+        if (tvHeaderTitle != null) tvHeaderTitle.setText(t("إضافة كروت هوتسبوت"));
         if (btnBack != null) btnBack.setOnClickListener(v -> finish());
 
         etPages = findViewById(R.id.etNumberOfPages);
@@ -159,9 +162,9 @@ public class GenerateCardsActivity extends Screen {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int row = sbCardsPerRow.getProgress() <= 0 ? 1 : sbCardsPerRow.getProgress();
                 int col = sbCardsPerColumn.getProgress() <= 0 ? 1 : sbCardsPerColumn.getProgress();
-                tvPerRowStatus.setText("عدد الكروت بالعرض: " + row);
-                tvPerColumnStatus.setText("عدد الكروت بالطول: " + col);
-                tvTotalCardsStatus.setText("إجمالي الكروت في الصفحة: " + (row * col));
+                tvPerRowStatus.setText(t("عدد الكروت بالعرض: {0}", row));
+                tvPerColumnStatus.setText(t("عدد الكروت بالطول: {0}", col));
+                tvTotalCardsStatus.setText(t("إجمالي الكروت في الصفحة: {0}", (row * col)));
                 saveSettings();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
@@ -211,7 +214,7 @@ public class GenerateCardsActivity extends Screen {
     String sPages = etPages.getText().toString().trim();
     int pages = count(sPages, 500);
     if (pages == 0) {
-        Toast.makeText(this, "الرجاء إدخال عدد الصفحات (من 1 إلى 500)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("الرجاء إدخال عدد الصفحات (من 1 إلى 500)"), Toast.LENGTH_SHORT).show();
         return;
     }
 
@@ -221,7 +224,7 @@ public class GenerateCardsActivity extends Screen {
 
     if (!isTest && Session.on()) {
         if (spinnerProfiles.getSelectedItem() == null) {
-            Toast.makeText(this, "لم تُحمّل بروفايلات الراوتر بعد. تأكد من الاتصال ثم أعد المحاولة.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("لم تُحمّل بروفايلات الراوتر بعد. تأكد من الاتصال ثم أعد المحاولة."), Toast.LENGTH_LONG).show();
             return;
         }
         Billing.create(this, "hotspot", mikrotikIp, mikrotikPort, totalCards, "", t -> {
@@ -237,7 +240,7 @@ public class GenerateCardsActivity extends Screen {
     String profile = ticket != null && !ticket.hotspotProfile().isEmpty() ? ticket.hotspotProfile() : (String) spinnerProfiles.getSelectedItem();
     List<CardData> prepared = prepareCardsData(totalCards, profile);
 
-    showLoadingDialog("جاري العمل", "برجاء الانتظار...");
+    showLoadingDialog(t("جاري العمل"), t("برجاء الانتظار..."));
     
     new Thread(() -> {
         try {
@@ -247,12 +250,12 @@ public class GenerateCardsActivity extends Screen {
                 List<CardData> uploaded = uploadCardsToMikrotik(prepared);
                 if (ticket != null) {
                     // تُحسب وتُطبع الكروت التي قبلها الراوتر فقط
-                    ticket.done(uploaded.size(), uploaded.size() < prepared.size() ? "فشل رفع " + (prepared.size() - uploaded.size()) + " كرت" : "");
+                    ticket.done(uploaded.size(), uploaded.size() < prepared.size() ? t("فشل رفع {0} كرت", (prepared.size() - uploaded.size())) : "");
                     cards = uploaded;
                     if (uploaded.isEmpty()) {
                         onScreen(() -> {
                             dismissLoadingDialog();
-                            Toast.makeText(this, "لم يُرفع أي كرت ولم يُحسب أي مبلغ", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, t("لم يُرفع أي كرت ولم يُحسب أي مبلغ"), Toast.LENGTH_LONG).show();
                         });
                         return;
                     }
@@ -272,14 +275,14 @@ public class GenerateCardsActivity extends Screen {
                     // 5. حفظ الملفين ومشاركتهم معاً
                     saveAndShareBoth(pdfDoc, scriptText);
                 } else {
-                    Toast.makeText(this, "فشل إنشاء ملف PDF", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, t("فشل إنشاء ملف PDF"), Toast.LENGTH_SHORT).show();
                 }
             });
 
         } catch (Exception e) {
             onScreen(() -> {
                 dismissLoadingDialog();
-                Toast.makeText(this, "حدث خطأ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("حدث خطأ: {0}", e.getMessage()), Toast.LENGTH_SHORT).show();
             });
         }
     }).start();
@@ -400,7 +403,7 @@ public class GenerateCardsActivity extends Screen {
                     paint.setTextSize(8f);
                     paint.setFakeBoldText(false);
                     paint.setTextAlign(Paint.Align.RIGHT);
-                    canvas.drawText("الرمز 👈", x + cardWidth - 5, y + (cardHeight / 2f), paint);
+                    canvas.drawText(t("الرمز 👈"), x + cardWidth - 5, y + (cardHeight / 2f), paint);
 
                     // رقم الكرت (الرمز)
                     paint.setColor(0xFF0033CC);
@@ -413,12 +416,12 @@ public class GenerateCardsActivity extends Screen {
                     paint.setColor(0xFF000000);
                     paint.setTextSize(8f);
                     paint.setTextAlign(Paint.Align.LEFT);
-                    canvas.drawText(card.getValidityDays() + " يوم", x + 5, y + (cardHeight / 2f), paint);
+                    canvas.drawText(t("{0} يوم", card.getValidityDays()), x + 5, y + (cardHeight / 2f), paint);
 
                     // السطر السفلي
                     paint.setTextAlign(Paint.Align.CENTER);
                     paint.setTextSize(8f);
-                    String info = card.getComment() + " - " + card.getDataLimit() + "جيجا";
+                    String info = t("{0} - {1}جيجا", card.getComment(), card.getDataLimit());
                     canvas.drawText(info, x + cardWidth / 2f, y + cardHeight - 5, paint);
                 }
             }
@@ -447,13 +450,13 @@ public class GenerateCardsActivity extends Screen {
     private void showSavePdfDialog(PdfDocument pdfDocument) {
         File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         EditText input = new EditText(this);
-        input.setHint("أدخل اسم الملف...");
+        input.setHint(t("أدخل اسم الملف..."));
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("حفظ PDF")
+                .setTitle(t("حفظ PDF"))
                 .setView(input)
                 .setCancelable(false)
-                .setPositiveButton("حفظ ومشاركة", (dialog, which) -> {
+                .setPositiveButton(t("حفظ ومشاركة"), (dialog, which) -> {
                     String fileName = input.getText().toString().trim();
                     if (fileName.isEmpty()) fileName = "hotspot_cards_" + System.currentTimeMillis();
                     File finalFile = new File(downloads, fileName + ".pdf");
@@ -461,17 +464,17 @@ public class GenerateCardsActivity extends Screen {
                     try (FileOutputStream fos = new FileOutputStream(finalFile)) {
                         pdfDocument.writeTo(fos);
                         pdfDocument.close();
-                        Toast.makeText(this, "تم الحفظ في التنزيلات", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, t("تم الحفظ في التنزيلات"), Toast.LENGTH_SHORT).show();
 
                         Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", finalFile);
                         Intent intentShare = new Intent(Intent.ACTION_SEND);
                         intentShare.setType("application/pdf");
                         intentShare.putExtra(Intent.EXTRA_STREAM, uri);
                         intentShare.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(Intent.createChooser(intentShare, "شارك الملف"));
+                        startActivity(Intent.createChooser(intentShare, t("شارك الملف")));
                     } catch (IOException e) { e.printStackTrace(); }
                 })
-                .setNegativeButton("إلغاء", (dialog, which) -> pdfDocument.close())
+                .setNegativeButton(t("إلغاء"), (dialog, which) -> pdfDocument.close())
                 .show();
     }
 
@@ -485,7 +488,7 @@ public class GenerateCardsActivity extends Screen {
         // --- التعديل الجوهري هنا ---
         // 1. تحقق أولاً إذا كان المتغير customTemplateBitmap يحتوي على صورة (تم جلبها في الـ Listener)
         // أو إذا كان النص المختار يشير إلى قالب محفوظ
-        if (customTemplateBitmap != null && (selectedBg.contains("قالب محفوظ") || selectedBg.startsWith("template_"))) {
+        if (customTemplateBitmap != null && (selectedBg.contains(t("قالب محفوظ")) || selectedBg.startsWith("template_"))) {
             baseBitmap = customTemplateBitmap.copy(Bitmap.Config.ARGB_8888, true);
         } else {
             // 2. إذا لم يكن قالباً محفوظاً، ابحث عنه في الـ Drawable
@@ -534,7 +537,7 @@ public class GenerateCardsActivity extends Screen {
                 paint.setTextSize(10f * s); 
                 paint.setFakeBoldText(false);
                 paint.setTextAlign(Paint.Align.RIGHT);
-                canvas.drawText("الرمز 👈", w - (10f * s), h / 2f + (4f * s), paint);
+                canvas.drawText(t("الرمز 👈"), w - (10f * s), h / 2f + (4f * s), paint);
 
                 // 3. رقم الكرت (الرمز المتغير - يتبع الـ SeekBar)
                 paint.setColor(0xFF0033CC);
@@ -548,14 +551,13 @@ public class GenerateCardsActivity extends Screen {
                 paint.setTextSize(10f * s);
                 paint.setFakeBoldText(false);
                 paint.setTextAlign(Paint.Align.LEFT);
-                String days = (etValidityDays.getText().toString().isEmpty() ? "0" : etValidityDays.getText().toString()) + " يوم";
+                String days = t("{0} يوم", (etValidityDays.getText().toString().isEmpty() ? "0" : etValidityDays.getText().toString()));
                 canvas.drawText(days, 5f * s, h / 2f + (4f * s), paint);
 
                 // 5. السطر السفلي (ثابت الحجم والمكان)
                 paint.setTextAlign(Paint.Align.CENTER);
                 paint.setTextSize(10f * s);
-                String infoText = etComment.getText().toString() + " -- الحجم  " + 
-                                 (etDataLimit.getText().toString().isEmpty() ? "0" : etDataLimit.getText().toString()) + " جيجا  ";
+                String infoText = t("{0} -- الحجم  {1} جيجا  ", etComment.getText().toString(), (etDataLimit.getText().toString().isEmpty() ? "0" : etDataLimit.getText().toString()));
                 canvas.drawText(infoText, w / 2f, h - (5f * s), paint);
             }
 
@@ -594,7 +596,7 @@ public class GenerateCardsActivity extends Screen {
             }
             RouterSockets.close(conn);
         } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(this, "خطأ بالرفع: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            runOnUiThread(() -> Toast.makeText(this, t("خطأ بالرفع: {0}", e.getMessage()), Toast.LENGTH_SHORT).show());
         }
         return uploaded;
     }
@@ -629,9 +631,9 @@ int col = sharedPreferences.getInt("cardsPerColumn", 14);
 sbCardsPerRow.setProgress(row);
 sbCardsPerColumn.setProgress(col);
 // تحديث النصوص عند الفتح
-tvPerRowStatus.setText("عدد الكروت بالعرض: " + row);
-tvPerColumnStatus.setText("عدد الكروت بالطول: " + col);
-tvTotalCardsStatus.setText("إجمالي الكروت في الصفحة: " + (row * col));
+tvPerRowStatus.setText(t("عدد الكروت بالعرض: {0}", row));
+tvPerColumnStatus.setText(t("عدد الكروت بالطول: {0}", col));
+tvTotalCardsStatus.setText(t("إجمالي الكروت في الصفحة: {0}", (row * col)));
 
     
    //  تطبيق القيم على العناصر في الواجهة
@@ -648,7 +650,7 @@ tvTotalCardsStatus.setText("إجمالي الكروت في الصفحة: " + (ro
     private void openGallery() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("image/*");
-        startActivityForResult(Intent.createChooser(intent, "اختر القالب"), PICK_IMAGE_REQUEST);
+        startActivityForResult(Intent.createChooser(intent, t("اختر القالب")), PICK_IMAGE_REQUEST);
     }
 
   @Override
@@ -669,7 +671,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
             // 2. إعادة تشغيل الـ Setup لتظهر الصورة الجديدة في القائمة
             setupBackgroundSpinner();
             
-            Toast.makeText(this, "تم حفظ القالب بنجاح", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("تم حفظ القالب بنجاح"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -749,7 +751,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         customTemplateBitmap = null;
         setupBackgroundSpinner(); // لتحديث القائمة المنسدلة فوراً
         updateLivePreview();
-        Toast.makeText(this, "تم حذف القوالب بنجاح", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("تم حذف القوالب بنجاح"), Toast.LENGTH_SHORT).show();
     }
 }
 
@@ -849,10 +851,10 @@ private String saveImageToInternalStorage(Bitmap bitmap) {
         intent.setType("*/*");
         intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(intent, "مشاركة الملفات"));
+        startActivity(Intent.createChooser(intent, t("مشاركة الملفات")));
 
     } catch (IOException e) {
-        Toast.makeText(this, "خطأ في الحفظ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t("خطأ في الحفظ: {0}", e.getMessage()), Toast.LENGTH_SHORT).show();
     }
 }
 

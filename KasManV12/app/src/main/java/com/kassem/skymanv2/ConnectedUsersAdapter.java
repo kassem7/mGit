@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,7 +41,7 @@ public class ConnectedUsersAdapter extends RecyclerView.Adapter<ConnectedUsersAd
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_connected_user, parent, false);
+        View view = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_connected_user, parent, false));
         return new ViewHolder(view);
     }
 
@@ -49,14 +51,14 @@ public class ConnectedUsersAdapter extends RecyclerView.Adapter<ConnectedUsersAd
         
         holder.tvConnectedUserName.setText(safe(user.name));
         holder.tvConnectedUserIp.setText("IP: " + safe(user.profile));
-        holder.tvConnectedUserUptime.setText("مدة الاتصال: " + safe(user.uptime));
+        holder.tvConnectedUserUptime.setText(t("مدة الاتصال: {0}", safe(user.uptime)));
         
         // عرض الماك أدريس
         holder.tvMacAddress.setText("MAC: " + safe(user.macAddress));
         
         // منطق عرض المسار
         if (user.starlinkPath != null && !user.starlinkPath.isEmpty()) {
-            holder.tvStarlinkPath.setText("مسار: " + user.starlinkPath);
+            holder.tvStarlinkPath.setText(t("مسار: {0}", user.starlinkPath));
             holder.tvStarlinkPath.setVisibility(View.VISIBLE);
         } else {
             holder.tvStarlinkPath.setVisibility(View.GONE);

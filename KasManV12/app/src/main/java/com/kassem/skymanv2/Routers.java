@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -51,7 +53,7 @@ public final class Routers {
         String[] n = names(a);
         if (n.length == 0) a.startActivity(new Intent(a, MikrotikLoginActivity.class));
         else if (n.length == 1) a.startActivity(open(a, n[0], screen));
-        else new AlertDialog.Builder(a).setTitle("اختر الشبكة").setItems(n, (d, i) -> a.startActivity(open(a, n[i], screen))).show();
+        else new AlertDialog.Builder(a).setTitle(t("اختر الشبكة")).setItems(n, (d, i) -> a.startActivity(open(a, n[i], screen))).show();
     }
 
     static ApiConnection connect(String ip, String port, String user, String pass) throws Exception {
@@ -63,7 +65,7 @@ public final class Routers {
     static final class Pulse {
         String error, version, uptime, board;
         int cpu, online, freeMemory;
-        String line() { return "المعالج " + cpu + "٪   الذاكرة الحرة " + freeMemory + "٪   يعمل منذ " + uptime; }
+        String line() { return t("المعالج {0}٪   الذاكرة الحرة {1}٪   يعمل منذ {2}", cpu, freeMemory, uptime); }
     }
 
     /** حالة الراوتر الآن. تعود النتيجة على خيط الواجهة. */
@@ -89,11 +91,11 @@ public final class Routers {
 
     public static String why(Exception e) {
         String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
-        if (m.contains("invalid user") || m.contains("cannot log in")) return "اسم المستخدم أو كلمة المرور غير صحيحة";
-        if (m.contains("refused")) return "الراوتر يرفض الاتصال. فعّل خدمة api فيه وتأكد من المنفذ.";
-        if (m.contains("timed out") || m.contains("timeout") || m.contains("unreachable") || m.contains("failed to connect")) return "لا يمكن الوصول إلى الراوتر. تأكد أنك على شبكته.";
-        if (m.contains("resolve") || m.contains("unknown host")) return "عنوان الراوتر غير صحيح";
-        return "تعذر الاتصال: " + e.getMessage();
+        if (m.contains("invalid user") || m.contains("cannot log in")) return t("اسم المستخدم أو كلمة المرور غير صحيحة");
+        if (m.contains("refused")) return t("الراوتر يرفض الاتصال. فعّل خدمة api فيه وتأكد من المنفذ.");
+        if (m.contains("timed out") || m.contains("timeout") || m.contains("unreachable") || m.contains("failed to connect")) return t("لا يمكن الوصول إلى الراوتر. تأكد أنك على شبكته.");
+        if (m.contains("resolve") || m.contains("unknown host")) return t("عنوان الراوتر غير صحيح");
+        return t("تعذر الاتصال: {0}", e.getMessage());
     }
 
     private static String text(Map<String, String> r, String k) { String v = r.get(k); return v == null ? "" : v; }
@@ -105,7 +107,7 @@ public final class Routers {
         StringBuilder b = new StringBuilder();
         for (int n = 0; n < 2 && m.find(); n++) {
             String u = m.group(2);
-            b.append(n == 0 ? "" : " و").append(m.group(1)).append(u.equals("w") ? " أسبوع" : u.equals("d") ? " يوم" : u.equals("h") ? " ساعة" : u.equals("m") ? " دقيقة" : " ثانية");
+            b.append(n == 0 ? "" : t(" و")).append(m.group(1)).append(u.equals("w") ? t(" أسبوع") : u.equals("d") ? t(" يوم") : u.equals("h") ? t(" ساعة") : u.equals("m") ? t(" دقيقة") : t(" ثانية"));
         }
         return b.toString();
     }

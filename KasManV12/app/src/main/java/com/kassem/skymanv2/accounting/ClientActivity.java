@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -33,8 +35,8 @@ public class ClientActivity extends AppCompatActivity {
     private static final long WAIT_MS = 90_000;
     /** حجم الباقة ← وصفها ولونها. */
     private static final Object[][] TAGS = {
-            {2, "سريعة", 0xFF0EA5E9}, {4, "اقتصادية", 0xFF0D9488}, {8, "شائعة", 0xFF2563EB}, {12, "أسبوعية", 0xFF4F46E5},
-            {24, "وفيرة", 0xFF7C3AED}, {36, "عائلية", 0xFF9333EA}, {40, "ممتازة", 0xFFD97706}, {48, "أكبر باقة", 0xFF059669}};
+            {2, t("سريعة"), 0xFF0EA5E9}, {4, t("اقتصادية"), 0xFF0D9488}, {8, t("شائعة"), 0xFF2563EB}, {12, t("أسبوعية"), 0xFF4F46E5},
+            {24, t("وفيرة"), 0xFF7C3AED}, {36, t("عائلية"), 0xFF9333EA}, {40, t("ممتازة"), 0xFFD97706}, {48, t("أكبر باقة"), 0xFF059669}};
 
     private LinearLayout details, packs, account, history, chips;
     private EditText number;
@@ -51,15 +53,15 @@ public class ClientActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (!Session.on()) return;
-        LinearLayout body = Ui.screen(this, "تعبئة كرتي");
+        LinearLayout body = Ui.screen(this, t("تعبئة كرتي"));
 
         LinearLayout s = panel(PANEL, 0xFFE2E8F0);
-        s.addView(Ui.text(this, "أدخل رقم كرتك للاستعلام والتعبئة", 16, INK, true));
+        s.addView(Ui.text(this, t("أدخل رقم كرتك للاستعلام والتعبئة"), 16, INK, true));
         number = new EditText(this);
         number.setInputType(Ui.TEXT);
         number.setSingleLine(true);
         number.setText(Session.me.card);
-        number.setContentDescription("رقم الكرت");
+        number.setContentDescription(t("رقم الكرت"));
         number.setTextSize(18);
         number.setTypeface(null, android.graphics.Typeface.BOLD);
         number.setTextColor(INK);
@@ -72,8 +74,8 @@ public class ClientActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence c, int x, int y, int z) {}
             @Override public void afterTextChanged(android.text.Editable e) { render(); }
         });
-        Button go = Ui.button(this, "استعلام", INDIGO, v -> {
-            if (mine()) ask(); else Ui.toast(this, "هذا الكرت غير مرتبط بحسابك. تأكد من الرقم أو راجع المدير.");
+        Button go = Ui.button(this, t("استعلام"), INDIGO, v -> {
+            if (mine()) ask(); else Ui.toast(this, t("هذا الكرت غير مرتبط بحسابك. تأكد من الرقم أو راجع المدير."));
         });
         go.setBackground(box(INDIGO, 0, 16));
         go.setTextSize(16);
@@ -94,13 +96,14 @@ public class ClientActivity extends AppCompatActivity {
         body.addView(packs = Ui.column(this));
         body.addView(account = Ui.column(this));
         body.addView(history = Ui.column(this));
-        body.addView(Ui.button(this, "تسجيل الخروج", Ui.GREY, v -> Ui.confirm(this, "تسجيل الخروج",
-                "الدخول مرة أخرى يحتاج إنترنت.", "خروج", () -> {
+        body.addView(Ui.soft(this, "🌐 " + Tr.name(), v -> Tr.choose(this)));
+        body.addView(Ui.button(this, t("تسجيل الخروج"), Ui.GREY, v -> Ui.confirm(this, t("تسجيل الخروج"),
+                t("الدخول مرة أخرى يحتاج إنترنت."), t("خروج"), () -> {
                     Session.signOut(this);
                     startActivity(new Intent(this, AccountLoginActivity.class));
                     finish();
                 })));
-        TextView version = Ui.text(this, "الإصدار " + com.kassem.skymanv2.BuildConfig.VERSION_NAME, 12, SLATE, false);
+        TextView version = Ui.text(this, t("الإصدار {0}", com.kassem.skymanv2.BuildConfig.VERSION_NAME), 12, SLATE, false);
         version.setGravity(Gravity.CENTER);
         body.addView(version);
         Session.watch(refresh);
@@ -144,7 +147,7 @@ public class ClientActivity extends AppCompatActivity {
         m.put("status", "ask"); m.put("askedAt", FieldValue.serverTimestamp());
         askedAt = System.currentTimeMillis();
         failed = "";
-        card().set(m, SetOptions.merge()).addOnFailureListener(e -> { failed = "تعذر إرسال الاستعلام: " + e.getMessage(); askedAt = 0; render(); });
+        card().set(m, SetOptions.merge()).addOnFailureListener(e -> { failed = t("تعذر إرسال الاستعلام: {0}", e.getMessage()); askedAt = 0; render(); });
         main.removeCallbacks(late);
         main.postDelayed(late, WAIT_MS + 500);
         render();
@@ -154,7 +157,7 @@ public class ClientActivity extends AppCompatActivity {
         if (!Session.on()) return;
         Acc me = Session.me;
         chips.removeAllViews();
-        for (String[] c : new String[][]{{"", "تلقائي"}, {"hotspot", "هوتسبوت"}, {"um", "يوزر منجر"}}) {
+        for (String[] c : new String[][]{{"", t("تلقائي")}, {"hotspot", t("هوتسبوت")}, {"um", t("يوزر منجر")}}) {
             boolean on = svc.equals(c[0]);
             TextView t = Ui.text(this, on ? "✓  " + c[1] : c[1], 13, INK, on);
             t.setGravity(Gravity.CENTER);
@@ -179,9 +182,9 @@ public class ClientActivity extends AppCompatActivity {
         CardInfo i = CardInfo.parse(data);
         if (i != null && !(i.card.equals(me.card) && i.svc.equals(service()))) i = null;
         String msg = !failed.isEmpty() ? failed
-                : noReply ? "لم يصل رد من الراوتر. حاول بعد قليل أو راجع المدير."
-                : waiting ? "⏳ جاري جلب بيانات الكرت من الراوتر... قد يستغرق ثواني"
-                : i == null && CardInfo.NONE.equals(data) && askedAt > 0 ? "لم نجد هذا الكرت على الراوتر. جرّب نوعاً آخر أو راجع المدير." : "";
+                : noReply ? t("لم يصل رد من الراوتر. حاول بعد قليل أو راجع المدير.")
+                : waiting ? t("⏳ جاري جلب بيانات الكرت من الراوتر... قد يستغرق ثواني")
+                : i == null && CardInfo.NONE.equals(data) && askedAt > 0 ? t("لم نجد هذا الكرت على الراوتر. جرّب نوعاً آخر أو راجع المدير.") : "";
         if (!msg.isEmpty()) {
             LinearLayout n = panel(Color.WHITE, 0xFFE2E8F0);
             n.addView(Ui.text(this, msg, 14, noReply || !waiting ? Ui.ORANGE : INDIGO, true));
@@ -197,10 +200,10 @@ public class ClientActivity extends AppCompatActivity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout title = Ui.column(this);
-        title.addView(Ui.text(this, "كرت رقم: \u2066" + i.card + "\u2069", 19, Color.WHITE, true));
+        title.addView(Ui.text(this, t("كرت رقم: \u2066{0}\u2069", i.card), 19, Color.WHITE, true));
         title.addView(pill(i.state(), i.disabled || i.finished() ? 0xFFDC2626 : 0xFF0284C7, Color.WHITE, 13));
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView again = Ui.text(this, "تحديث ↻", 14, Color.WHITE, false);
+        TextView again = Ui.text(this, t("تحديث ↻"), 14, Color.WHITE, false);
         again.setGravity(Gravity.CENTER);
         again.setBackground(box(0x33FFFFFF, 0, 14));
         again.setPadding(dp(18), dp(12), dp(18), dp(12));
@@ -210,13 +213,13 @@ public class ClientActivity extends AppCompatActivity {
         head.addView(again);
         c.addView(head);
 
-        TextView l = Ui.text(this, "الرصيد المتبقي من البيانات", 13, 0xFFCBD5E1, false);
+        TextView l = Ui.text(this, t("الرصيد المتبقي من البيانات"), 13, 0xFFCBD5E1, false);
         l.setPadding(0, dp(16), 0, 0);
         c.addView(l);
         LinearLayout big = new LinearLayout(this);
         big.setGravity(Gravity.BOTTOM);
-        big.addView(ltr(i.none() ? "0 B" : i.limit > 0 ? CardInfo.size(i.left()) : "غير محدود", 32, 0xFF6EE7B7), new LinearLayout.LayoutParams(0, -2, 1));
-        if (i.limit > 0) big.addView(Ui.text(this, "المستهلك " + i.percent() + "%", 14, 0xFFFDE68A, true));
+        big.addView(ltr(i.none() ? "0 B" : i.limit > 0 ? CardInfo.size(i.left()) : t("غير محدود"), 32, 0xFF6EE7B7), new LinearLayout.LayoutParams(0, -2, 1));
+        if (i.limit > 0) big.addView(Ui.text(this, t("المستهلك {0}%", i.percent()), 14, 0xFFFDE68A, true));
         c.addView(big);
         if (i.limit > 0) {
             LinearLayout bar = new LinearLayout(this);
@@ -230,15 +233,15 @@ public class ClientActivity extends AppCompatActivity {
             c.addView(bar, p);
         }
         c.addView(divider(0x33FFFFFF));
-        c.addView(pair("إجمالي الباقة (الكلي)", i.none() ? "0 B" : i.limit > 0 ? CardInfo.size(i.limit) : "غير محدود", Color.WHITE,
-                "إجمالي الاستهلاك", CardInfo.size(i.used()), 0xFFFDE68A));
-        TextView io = Ui.text(this, "التحميل: \u2066" + CardInfo.size(i.download) + "\u2069   •   الرفع: \u2066" + CardInfo.size(i.upload) + "\u2069", 13, 0xFFD1FAE5, false);
+        c.addView(pair(t("إجمالي الباقة (الكلي)"), i.none() ? "0 B" : i.limit > 0 ? CardInfo.size(i.limit) : t("غير محدود"), Color.WHITE,
+                t("إجمالي الاستهلاك"), CardInfo.size(i.used()), 0xFFFDE68A));
+        TextView io = Ui.text(this, t("التحميل: \u2066{0}\u2069   •   الرفع: \u2066{1}\u2069", CardInfo.size(i.download), CardInfo.size(i.upload)), 13, 0xFFD1FAE5, false);
         io.setPadding(0, dp(8), 0, dp(12));
         c.addView(io);
-        c.addView(pair("الوقت المستهلك / الحد", CardInfo.time(i.seconds) + (i.maxSeconds > 0 ? " / " + CardInfo.time(i.maxSeconds) : ""), Color.WHITE,
-                "البروفايل / النظام", ("um".equals(i.svc) ? "يوزر منجر" : "هوتسبوت") + (i.profile.isEmpty() ? "" : " • " + i.profile), Color.WHITE));
+        c.addView(pair(t("الوقت المستهلك / الحد"), CardInfo.time(i.seconds) + (i.maxSeconds > 0 ? " / " + CardInfo.time(i.maxSeconds) : ""), Color.WHITE,
+                t("البروفايل / النظام"), ("um".equals(i.svc) ? t("يوزر منجر") : t("هوتسبوت")) + (i.profile.isEmpty() ? "" : " • " + i.profile), Color.WHITE));
         java.util.Date at = answer.getDate("at");
-        String foot = (at == null ? "" : "آخر تحديث: \u2066" + Ui.date(at.getTime()) + "\u2069") + (i.all ? "\nالاستهلاك قد يشمل باقات سابقة لهذا الكرت." : "");
+        String foot = (at == null ? "" : t("آخر تحديث: \u2066{0}\u2069", Ui.date(at.getTime()))) + (i.all ? t("\nالاستهلاك قد يشمل باقات سابقة لهذا الكرت.") : "");
         TextView f = Ui.text(this, foot, 12, 0xFFCBD5E1, false);
         f.setPadding(0, dp(12), 0, 0);
         c.addView(f);
@@ -247,8 +250,8 @@ public class ClientActivity extends AppCompatActivity {
 
     private void showPackages(Acc me) {
         long left = Math.max(0, Ledger.available(me.balance, me.creditLimit));
-        String stop = !me.active ? "حسابك موقوف. راجع المدير." : !open.isEmpty() ? "لديك تعبئة قيد التنفيذ. انتظر حتى تكتمل." : "";
-        packs.addView(Ui.text(this, stop.isEmpty() ? "اختر الباقة  •  المتاح للتعبئة: " + Ledger.money(left) : stop, 14, stop.isEmpty() ? SLATE : Ui.ORANGE, !stop.isEmpty()));
+        String stop = !me.active ? t("حسابك موقوف. راجع المدير.") : !open.isEmpty() ? t("لديك تعبئة قيد التنفيذ. انتظر حتى تكتمل.") : "";
+        packs.addView(Ui.text(this, stop.isEmpty() ? t("اختر الباقة  •  المتاح للتعبئة: {0}", Ledger.money(left)) : stop, 14, stop.isEmpty() ? SLATE : Ui.ORANGE, !stop.isEmpty()));
         List<View> cells = new ArrayList<>();
         for (Pkg p : Session.activePackages()) {
             if ("um".equals(me.svc) && p.umProfile.isEmpty()) continue;
@@ -271,14 +274,14 @@ public class ClientActivity extends AppCompatActivity {
         int color = 0xFF2563EB;
         for (Object[] t : TAGS) if (p.bytes == (int) t[0] * Pkg.GB) { tag = (String) t[1]; color = (int) t[2]; }
         LinearLayout c = panel(PANEL, color);
-        c.setContentDescription("تعبئة " + p.label());
+        c.setContentDescription(t("تعبئة {0}", p.label()));
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         if (!tag.isEmpty()) head.addView(pill(tag, color, Color.WHITE, 12), new LinearLayout.LayoutParams(-2, -2));
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        head.addView(Ui.text(this, "⚡ تعبئة", 12, SLATE, false));
+        head.addView(Ui.text(this, t("⚡ تعبئة"), 12, SLATE, false));
         c.addView(head);
-        TextView n = Ui.text(this, p.name, 24, INK, true);
+        TextView n = Ui.text(this, Tr.show(p.name), 24, INK, true);
         n.setPadding(0, dp(12), 0, dp(10));
         c.addView(n);
         c.addView(pill(Ledger.money(p.price), 0xFFEEF2FF, PRICE, 16));
@@ -296,30 +299,30 @@ public class ClientActivity extends AppCompatActivity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout t = Ui.column(this);
-        t.addView(Ui.text(this, "رصيد حسابك المالي مع المدير", 13, SLATE, false));
+        t.addView(Ui.text(this, t("رصيد حسابك المالي مع المدير"), 13, SLATE, false));
         t.addView(Ui.text(this, Ledger.money(Math.abs(me.balance)), 24, INK, true));
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView share = Ui.text(this, "مشاركة", 14, INK, false);
+        TextView share = Ui.text(this, t("مشاركة"), 14, INK, false);
         share.setGravity(Gravity.CENTER);
         share.setBackground(box(0xFFE8DEF8, 0, 14));
         share.setPadding(dp(22), dp(12), dp(22), dp(12));
-        String state = me.balance == 0 ? "✓ حسابك خالص — لا توجد مبالغ مستحقة" : me.balance < 0 ? "عليك للمدير " + Ledger.money(-me.balance) : "لك رصيد " + Ledger.money(me.balance);
-        String totals = "إجمالي التعبئة: " + Ledger.money(sales) + "\nسندات القبض: " + Ledger.money(paid);
-        share.setOnClickListener(v -> Ui.share(this, me.name + "\nالكرت: " + me.card + "\n" + state + "\n" + totals));
+        String state = me.balance == 0 ? t("✓ حسابك خالص — لا توجد مبالغ مستحقة") : me.balance < 0 ? t("عليك للمدير {0}", Ledger.money(-me.balance)) : t("لك رصيد {0}", Ledger.money(me.balance));
+        String totals = t("إجمالي التعبئة: {0}\nسندات القبض: {1}", Ledger.money(sales), Ledger.money(paid));
+        share.setOnClickListener(v -> Ui.share(this, t("{0}\nالكرت: {1}\n{2}\n{3}", me.name, me.card, state, totals)));
         head.addView(share);
         c.addView(head);
         c.addView(pill(state, me.balance < 0 ? 0xFFFEE2E2 : 0xFFE0F2FE, me.balance < 0 ? Ui.RED : 0xFF0369A1, 13));
         c.addView(divider(0xFFDDE3EE));
         LinearLayout sums = new LinearLayout(this);
-        sums.addView(Ui.text(this, "إجمالي التعبئة: " + Ledger.money(sales), 13, Ui.ORANGE, true), new LinearLayout.LayoutParams(0, -2, 1));
-        sums.addView(Ui.text(this, "سندات القبض: " + Ledger.money(paid), 13, 0xFF047857, true));
+        sums.addView(Ui.text(this, t("إجمالي التعبئة: {0}", Ledger.money(sales)), 13, Ui.ORANGE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        sums.addView(Ui.text(this, t("سندات القبض: {0}", Ledger.money(paid)), 13, 0xFF047857, true));
         c.addView(sums);
         account.addView(c);
     }
 
     private void showHistory() {
         history.removeAllViews();
-        if (!ops.isEmpty()) history.addView(Ui.text(this, "آخر العمليات", 16, Ui.BLUE, true));
+        if (!ops.isEmpty()) history.addView(Ui.text(this, t("آخر العمليات"), 16, Ui.BLUE, true));
         for (Op o : ops.subList(0, Math.min(30, ops.size()))) {
             LinearLayout c = Ui.card(this);
             c.addView(Ui.text(this, o.title(), 15, 0xFF222222, true));
@@ -373,9 +376,9 @@ public class ClientActivity extends AppCompatActivity {
         x.addView(Ui.text(this, a, 12, 0xFFCBD5E1, false));
         x.addView(ltr(av, 16, ac));
         y.addView(Ui.text(this, b, 12, 0xFFCBD5E1, false));
-        y.addView(bv.startsWith("يوزر") || bv.startsWith("هوت") ? Ui.text(this, bv, 16, bc, true) : ltr(bv, 16, bc));
+        y.addView(bv.equals(t("يوزر منجر")) || bv.equals(t("هوتسبوت")) ? Ui.text(this, bv, 16, bc, true) : ltr(bv, 16, bc));
         // العمود الثاني يلتصق بالحافة اليسرى
-        for (int k = 0; k < y.getChildCount(); k++) ((TextView) y.getChildAt(k)).setGravity(Gravity.LEFT);
+        for (int k = 0; k < y.getChildCount(); k++) ((TextView) y.getChildAt(k)).setGravity(Gravity.END);
         r.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(y, new LinearLayout.LayoutParams(0, -2, 1));
         return r;
@@ -383,8 +386,7 @@ public class ClientActivity extends AppCompatActivity {
 
     private void buy(Pkg p) {
         Acc me = Session.me;
-        Ui.confirm(this, "تأكيد التعبئة", "الكرت: " + me.card + "\nالباقة: " + p.name + "\nيُحسب عليك: " + Ledger.money(p.price)
-                + "\nتصل الباقة خلال دقائق عند توفر الإنترنت.", "تعبئة", () -> {
+        Ui.confirm(this, t("تأكيد التعبئة"), t("الكرت: {0}\nالباقة: {1}\nيُحسب عليك: {2}\nتصل الباقة خلال دقائق عند توفر الإنترنت.", me.card, Tr.show(p.name), Ledger.money(p.price)), t("تعبئة"), () -> {
             Op o = new Op();
             o.account = me.id; o.accountName = me.name; o.kind = Ledger.REFILL; o.svc = me.svc; o.network = me.network; o.card = me.card;
             o.packageId = p.id; o.packageName = p.name; o.umProfile = p.umProfile; o.bytes = p.bytes; o.days = p.days;

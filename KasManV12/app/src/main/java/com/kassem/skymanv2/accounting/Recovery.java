@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -33,29 +35,29 @@ final class Recovery {
     private static FirebaseAuth auth(FirebaseAuth a) { a.setLanguageCode("ar"); return a; }
 
     private static String why(Exception e) {
-        if (e instanceof FirebaseNetworkException) return "تأكد من الإنترنت وأعد المحاولة.";
-        if (e instanceof FirebaseTooManyRequestsException) return "محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.";
-        return "لم يكتمل الأمر: " + (e == null ? "" : e.getMessage());
+        if (e instanceof FirebaseNetworkException) return t("تأكد من الإنترنت وأعد المحاولة.");
+        if (e instanceof FirebaseTooManyRequestsException) return t("محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.");
+        return t("لم يكتمل الأمر: {0}", (e == null ? "" : e.getMessage()));
     }
 
     private static void say(Activity a, String m) {
         if (a.isFinishing() || a.isDestroyed()) Ui.toast(a.getApplicationContext(), m);
-        else new AlertDialog.Builder(a).setMessage(m).setPositiveButton("حسناً", null).show();
+        else new AlertDialog.Builder(a).setMessage(m).setPositiveButton(t("حسناً"), null).show();
     }
 
     // ---------------- نسيت كلمة المرور ----------------
 
     static void forgot(Activity a) {
         LinearLayout c = Ui.column(a);
-        c.addView(Ui.text(a, "اكتب البريد الذي ربطته بحسابك من شاشة المحاسبة.", 14, Ui.GREY, false));
-        EditText mail = Ui.field(c, "البريد الإلكتروني", "", Ui.TEXT);
-        Ui.form(a, "نسيت كلمة المرور", c, "إرسال", () -> {
+        c.addView(Ui.text(a, t("اكتب البريد الذي ربطته بحسابك من شاشة المحاسبة."), 14, Ui.GREY, false));
+        EditText mail = Ui.field(c, t("البريد الإلكتروني"), "", Ui.TEXT);
+        Ui.form(a, t("نسيت كلمة المرور"), c, t("إرسال"), () -> {
             String m = Ui.val(mail);
-            if (!valid(m)) { Ui.toast(a, "اكتب بريداً صحيحاً"); return false; }
+            if (!valid(m)) { Ui.toast(a, t("اكتب بريداً صحيحاً")); return false; }
             auth(Fire.auth()).sendPasswordResetEmail(m).addOnCompleteListener(t -> {
                 // لا نكشف هل البريد مسجل أم لا
                 if (t.isSuccessful() || t.getException() instanceof FirebaseAuthInvalidUserException)
-                    say(a, "إن كان البريد مربوطاً بحساب فستصلك رسالة خلال دقائق. ابحث عنها في الرسائل غير المرغوبة أيضاً.\n\nافتح الرابط وعيّن كلمة مرور جديدة (8 أحرف على الأقل)، ثم ادخل هنا ببريدك وكلمة المرور الجديدة.");
+                    say(a, t("إن كان البريد مربوطاً بحساب فستصلك رسالة خلال دقائق. ابحث عنها في الرسائل غير المرغوبة أيضاً.\n\nافتح الرابط وعيّن كلمة مرور جديدة (8 أحرف على الأقل)، ثم ادخل هنا ببريدك وكلمة المرور الجديدة."));
                 else say(a, why(t.getException()));
             });
             return true;
@@ -85,7 +87,7 @@ final class Recovery {
                         b.set(Fire.db().document("logins/" + uid), Fire.link("account", me.id));
                         b.set(Fire.name(me.username), Fire.link("mail", fresh));
                         for (DocumentSnapshot d : q.getDocuments()) if (!d.getId().equals(now)) b.delete(d.getReference());
-                        b.commit().addOnSuccessListener(x -> Ui.toast(c, "كلمة المرور الجديدة تعمل الآن مع اسم المستخدم " + me.username + " أيضاً"));
+                        b.commit().addOnSuccessListener(x -> Ui.toast(c, t("كلمة المرور الجديدة تعمل الآن مع اسم المستخدم {0} أيضاً", me.username)));
                     });
                 });
             });
@@ -96,18 +98,18 @@ final class Recovery {
 
     static void link(Activity a) {
         LinearLayout c = Ui.column(a);
-        c.addView(Ui.text(a, "إذا نسيت كلمة المرور تصلك رسالة على هذا البريد لتعيين كلمة جديدة.", 14, Ui.GREY, false));
-        EditText mail = Ui.field(c, "البريد الإلكتروني", Session.me.recovery, Ui.TEXT);
-        EditText pass = Ui.field(c, "كلمة المرور الحالية", "", Ui.PASSWORD);
-        Ui.form(a, "بريد الاسترجاع", c, "إرسال رابط التأكيد", () -> {
+        c.addView(Ui.text(a, t("إذا نسيت كلمة المرور تصلك رسالة على هذا البريد لتعيين كلمة جديدة."), 14, Ui.GREY, false));
+        EditText mail = Ui.field(c, t("البريد الإلكتروني"), Session.me.recovery, Ui.TEXT);
+        EditText pass = Ui.field(c, t("كلمة المرور الحالية"), "", Ui.PASSWORD);
+        Ui.form(a, t("بريد الاسترجاع"), c, t("إرسال رابط التأكيد"), () -> {
             String m = Ui.val(mail).toLowerCase(java.util.Locale.US), p = pass.getText().toString();
-            if (!valid(m)) { Ui.toast(a, "اكتب بريداً صحيحاً"); return false; }
-            if (m.equals(Session.me.recovery)) { Ui.toast(a, "هذا البريد مربوط بالفعل"); return false; }
-            if (p.isEmpty()) { Ui.toast(a, "أدخل كلمة المرور الحالية"); return false; }
+            if (!valid(m)) { Ui.toast(a, t("اكتب بريداً صحيحاً")); return false; }
+            if (m.equals(Session.me.recovery)) { Ui.toast(a, t("هذا البريد مربوط بالفعل")); return false; }
+            if (p.isEmpty()) { Ui.toast(a, t("أدخل كلمة المرور الحالية")); return false; }
             FirebaseUser u = Fire.auth().getCurrentUser();
             u.reauthenticate(EmailAuthProvider.getCredential(u.getEmail(), p)).addOnCompleteListener(t -> {
                 if (t.isSuccessful()) register(a, m, p);
-                else say(a, t.getException() instanceof FirebaseAuthInvalidCredentialsException ? "كلمة المرور الحالية غير صحيحة." : why(t.getException()));
+                else say(a, t.getException() instanceof FirebaseAuthInvalidCredentialsException ? t("كلمة المرور الحالية غير صحيحة.") : why(t.getException()));
             });
             return true;
         });
@@ -122,7 +124,7 @@ final class Recovery {
             other.signInWithEmailAndPassword(mail, pass).addOnCompleteListener(s -> {
                 if (s.isSuccessful()) { if (s.getResult().getUser().isEmailVerified()) attach(a, s.getResult().getUser(), mail, pass); else send(a, s.getResult().getUser(), mail, pass); }
                 else say(a, s.getException() instanceof FirebaseAuthInvalidCredentialsException
-                        ? "هذا البريد مسجل بكلمة مرور أخرى. استعمل بريداً آخر، أو غيّر كلمة مروره من «نسيت كلمة المرور» لتطابق كلمتك الحالية ثم أعد الربط." : why(s.getException()));
+                        ? t("هذا البريد مسجل بكلمة مرور أخرى. استعمل بريداً آخر، أو غيّر كلمة مروره من «نسيت كلمة المرور» لتطابق كلمتك الحالية ثم أعد الربط.") : why(s.getException()));
             });
         });
     }
@@ -132,12 +134,12 @@ final class Recovery {
             if (!t.isSuccessful()) { say(a, why(t.getException())); return; }
             if (a.isFinishing() || a.isDestroyed()) return;
             LinearLayout c = Ui.column(a);
-            c.addView(Ui.text(a, "أرسلنا رابطاً إلى\n" + mail + "\n\nافتح الرسالة واضغط الرابط، ثم ارجع واضغط «فتحت الرابط». ابحث عنها في الرسائل غير المرغوبة أيضاً.", 15, Ui.INK, false));
+            c.addView(Ui.text(a, t("أرسلنا رابطاً إلى\n{0}\n\nافتح الرسالة واضغط الرابط، ثم ارجع واضغط «فتحت الرابط». ابحث عنها في الرسائل غير المرغوبة أيضاً.", mail), 15, Ui.INK, false));
             AlertDialog[] d = new AlertDialog[1];
-            d[0] = Ui.form(a, "تأكيد البريد", c, "فتحت الرابط", () -> {
+            d[0] = Ui.form(a, t("تأكيد البريد"), c, t("فتحت الرابط"), () -> {
                 u.reload().addOnCompleteListener(r -> {
                     if (!r.isSuccessful()) Ui.toast(a, why(r.getException()));
-                    else if (!u.isEmailVerified()) Ui.toast(a, "لم يصل التأكيد بعد. افتح الرابط الذي في الرسالة أولاً.");
+                    else if (!u.isEmailVerified()) Ui.toast(a, t("لم يصل التأكيد بعد. افتح الرابط الذي في الرسالة أولاً."));
                     else { if (d[0].isShowing()) d[0].dismiss(); attach(a, u, mail, pass); }
                 });
                 return false;
@@ -154,8 +156,8 @@ final class Recovery {
         b.set(Fire.db().document("logins/" + u.getUid()), Fire.link("account", me.id));
         b.update(Fire.at("accounts/" + me.id), "recovery", mail, "recoveryUid", u.getUid());
         b.commit().addOnCompleteListener(t -> {
-            if (!t.isSuccessful()) { say(a, "تعذر ربط البريد. قد يكون مربوطاً بشبكة أخرى. استعمل بريداً آخر."); return; }
-            say(a, "تم ربط البريد " + mail + ".\nيمكنك الدخول به أو باسم المستخدم.");
+            if (!t.isSuccessful()) { say(a, t("تعذر ربط البريد. قد يكون مربوطاً بشبكة أخرى. استعمل بريداً آخر.")); return; }
+            say(a, t("تم ربط البريد {0}.\nيمكنك الدخول به أو باسم المستخدم.", mail));
             if (old.isEmpty() || old.equals(u.getUid())) return;
             // البريد السابق لم يعد يفتح الحساب. إن كان هو الدخول الحالي ننتقل إلى الجديد أولاً
             Task<?> ready = old.equals(now) ? Fire.auth().signInWithEmailAndPassword(mail, pass) : Tasks.forResult(null);

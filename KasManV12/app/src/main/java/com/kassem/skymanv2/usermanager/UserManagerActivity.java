@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
@@ -73,7 +75,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
       //اظهار حالة التفعيل 
           //ActivationManager.setupHeaderStatus(this);
 
-        if (tvHeaderTitle != null) tvHeaderTitle.setText("إدارة مستخدمي يوزر منجر");
+        if (tvHeaderTitle != null) tvHeaderTitle.setText(t("إدارة مستخدمي يوزر منجر"));
         if (btnBack != null) btnBack.setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
 
@@ -90,7 +92,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new UserManagerAdapter(filteredList,
-                count -> tvSelectedCount.setText("عدد المحددة: " + count),
+                count -> tvSelectedCount.setText(t("عدد المحددة: {0}", count)),
                 user -> showItemPopupMenu(user)
         );
         recyclerView.setAdapter(adapter);
@@ -98,7 +100,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
         btnSelectAll.setOnClickListener(v -> {
             boolean selectAll = adapter.getSelectedCount() < filteredList.size();
             adapter.selectAll(selectAll);
-            btnSelectAll.setText(selectAll ? "إلغاء التحديد" : "تحديد الكل");
+            btnSelectAll.setText(selectAll ? t("إلغاء التحديد") : t("تحديد الكل"));
         });
 
         // الموزع يعبئ فقط؛ الحذف والتعديل للمدير
@@ -110,14 +112,14 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
         btnDelete.setOnClickListener(v -> {
             List<UserManagerUser> toDelete = adapter.getSelectedUsers();
             if (toDelete.isEmpty()) {
-                Toast.makeText(this, "لم تحدد أي كرت للحذف", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("لم تحدد أي كرت للحذف"), Toast.LENGTH_SHORT).show();
                 return;
             }
             new AlertDialog.Builder(this)
-                    .setTitle("تأكيد حذف")
-                    .setMessage("هل تريد حذف " + toDelete.size() + " كرت/كروت من اليوزر منجر؟")
-                    .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("حذف", (dialog, which) -> performDeleteSelected(toDelete))
+                    .setTitle(t("تأكيد حذف"))
+                    .setMessage(t("هل تريد حذف {0} كرت/كروت من اليوزر منجر؟", toDelete.size()))
+                    .setNegativeButton(t("إلغاء"), null)
+                    .setPositiveButton(t("حذف"), (dialog, which) -> performDeleteSelected(toDelete))
                     .show();
         });
 
@@ -129,7 +131,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
         if (ip != null && username != null && password != null) {
             getUserManagerUsers();
         } else {
-            Toast.makeText(this, "بيانات الاتصال غير متوفرة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("بيانات الاتصال غير متوفرة"), Toast.LENGTH_SHORT).show();
         }
 
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
@@ -162,7 +164,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
     private void getUserManagerUsers() {
         int seq = ++loadSeq;
         if (progressDialog == null) progressDialog = new ProgressDialog(this);
-        progressDialog.setMessage("جاري تحميل الكروت...");
+        progressDialog.setMessage(t("جاري تحميل الكروت..."));
         progressDialog.show();
 
         new Thread(() -> {
@@ -227,12 +229,12 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                         }
                         if (pack != null) r.meter = pack.meter;
                         r.none = pack != null ? pack.profile.isEmpty() : profile == null || profile.isEmpty();
-                        r.user = new UserManagerUser(name, r.none ? "بلا باقة" : profile != null ? profile : "Default", "", r.none ? "0 B" : r.limit > 0 ? formatBytes(r.limit) : "غير محدود", "", "",
+                        r.user = new UserManagerUser(name, r.none ? t("بلا باقة") : profile != null ? profile : "Default", "", r.none ? "0 B" : r.limit > 0 ? formatBytes(r.limit) : t("غير محدود"), "", "",
                                 m.get("comment"), "true".equals(m.get("disabled")) ? "inactive" : "active", "", m.get(".id"));
                         if (isVersion7) {
                             // لا نعرض صفراً مؤقتاً حتى لا يُحذف كرت مستعمل على أنه غير مستعمل
                             r.user.usageStatus = "loading";
-                            r.user.used = r.user.remaining = r.user.uptime = "جاري الحساب...";
+                            r.user.used = r.user.remaining = r.user.uptime = t("جاري الحساب...");
                         } else r.show();
                         list.add(r);
                     }
@@ -246,7 +248,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                         if (seq != loadSeq) return;
                         userList.clear();
                         for (Row r : some) userList.add(r.user);
-                        title("جاري تحميل بقية الكروت...");
+                        title(t("جاري تحميل بقية الكروت..."));
                         applyFilters();
                         hideProgress();
                     });
@@ -255,7 +257,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                     if (seq != loadSeq) return;
                     userList.clear();
                     for (Row r : list) userList.add(r.user);
-                    title(isVersion7 ? "الكروت (" + list.size() + ") — جاري حساب الاستهلاك" : "كروت اليوزر منجر (" + list.size() + ")");
+                    title(isVersion7 ? t("الكروت ({0}) — جاري حساب الاستهلاك", list.size()) : t("كروت اليوزر منجر ({0})", list.size()));
                     applyFilters();
                     hideProgress();
                 });
@@ -264,8 +266,8 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                 onScreen(() -> {
                     if (seq != loadSeq) return;
                     hideProgress();
-                    title("تعذر تحميل الكروت");
-                    Toast.makeText(this, "خطأ في التحميل: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    title(t("تعذر تحميل الكروت"));
+                    Toast.makeText(this, t("خطأ في التحميل: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -325,9 +327,9 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                 for (Row r : list) {
                     long[] b = exact.get(r);
                     if (b != null) { r.used = r.total[0] - b[0]; r.seconds = r.total[1] - b[1]; r.show(); }
-                    else if (r.total != null) r.unsure("جاري التدقيق");
+                    else if (r.total != null) r.unsure(t("جاري التدقيق"));
                 }
-                title(left == 0 ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + left + " كرت");
+                title(left == 0 ? t("كروت اليوزر منجر ({0})", list.size()) : t("الكروت ({0}) — تدقيق {1} كرت", list.size(), left));
                 applyFilters();
             });
             save(saved, prefix, list, before);
@@ -355,7 +357,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                         r.used = r.total[0] - k.getValue()[0]; r.seconds = r.total[1] - k.getValue()[1];
                         show7(r);
                     }
-                    if (end) title("كروت اليوزر منجر (" + list.size() + ")");
+                    if (end) title(t("كروت اليوزر منجر ({0})", list.size()));
                     applyFilters();
                 });
                 if (end) return;
@@ -369,7 +371,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                     for (int i = 0; i < rows.size(); i++) {
                         Map<String, String> s = rows.get(i);
                         long at = com.kassem.skymanv2.accounting.RouterOps.epoch(s.get("started")), since = started.getOrDefault(s.get("user"), 0L);
-                        if (at == 0) throw new IllegalStateException("تاريخ غير معروف");
+                        if (at == 0) throw new IllegalStateException(t("تاريخ غير معروف"));
                         // آخر الدفعة كلها أقدم، لا جلسة واحدة بساعة خاطئة
                         if (i >= rows.size() - 5) oldest = oldest == Long.MAX_VALUE ? at : Math.max(oldest, at);
                         if (at < since) continue;
@@ -414,7 +416,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
             onScreen(() -> {
                 if (seq != loadSeq) return;
                 for (Row r : check) { r.used = r.checked[0]; r.seconds = r.checked[1]; show7(r); }
-                title("كروت اليوزر منجر (" + list.size() + ")");
+                title(t("كروت اليوزر منجر ({0})", list.size()));
                 applyFilters();
             });
         } catch (Exception e) {
@@ -422,11 +424,11 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
                 if (seq != loadSeq) return;
                 for (Row r : list) {
                     if (!r.user.usageStatus.equals("loading")) continue;
-                    if (r.total != null) r.unsure("قد يشمل باقة سابقة");
-                    else r.user.used = r.user.remaining = r.user.uptime = "غير متاح";
+                    if (r.total != null) r.unsure(t("قد يشمل باقة سابقة"));
+                    else r.user.used = r.user.remaining = r.user.uptime = t("غير متاح");
                 }
-                title("كروت اليوزر منجر (" + list.size() + ")");
-                Toast.makeText(this, "تعذر تدقيق الاستهلاك: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                title(t("كروت اليوزر منجر ({0})", list.size()));
+                Toast.makeText(this, t("تعذر تدقيق الاستهلاك: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
                 applyFilters();
             });
         }
@@ -450,7 +452,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
         onScreen(() -> {
             if (seq != loadSeq) return;
             for (Row r : ready) { r.used = r.checked[0]; r.seconds = r.checked[1]; show7(r); }
-            title(left == 0 ? "كروت اليوزر منجر (" + list.size() + ")" : "الكروت (" + list.size() + ") — تدقيق " + left + " كرت");
+            title(left == 0 ? t("كروت اليوزر منجر ({0})", list.size()) : t("الكروت ({0}) — تدقيق {1} كرت", list.size(), left));
             applyFilters();
         });
     }
@@ -460,8 +462,8 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
         r.show();
         if (r.lookup && r.user.usageStatus.equals("expired") && live.contains(r.user.name)) {
             r.user.usageStatus = "loading";
-            r.user.used += " (يشمل باقات سابقة)";
-            r.user.remaining = "معبأ، المتبقي غير معروف";
+            r.user.used += t(" (يشمل باقات سابقة)");
+            r.user.remaining = t("معبأ، المتبقي غير معروف");
         }
     }
 
@@ -513,7 +515,7 @@ public class UserManagerActivity extends com.kassem.skymanv2.Screen {
             boolean timed = uptimeLimit != null && !uptimeLimit.equals("unlimited") && !uptimeLimit.equals("0s");
             user.uptime = formatSecondsToReadable(seconds) + (timed ? " / " + uptimeLimit : "");
             user.used = formatBytes(used);
-            user.remaining = none ? "0 B" : limit > 0 ? formatBytes(Math.max(0, limit - used)) : "غير محدود";
+            user.remaining = none ? "0 B" : limit > 0 ? formatBytes(Math.max(0, limit - used)) : t("غير محدود");
         }
     }
 
@@ -588,7 +590,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
 
     private void showEditCardDialog(UserManagerUser user) {
         ProgressDialog loading = new ProgressDialog(this);
-        loading.setMessage("جاري جلب البروفايلات...");
+        loading.setMessage(t("جاري جلب البروفايلات..."));
         loading.show();
 
         new Thread(() -> {
@@ -601,7 +603,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
 
                 onScreen(() -> {
                     loading.dismiss();
-                    View view = getLayoutInflater().inflate(R.layout.dialog_edit_card, null);
+                    View view = com.kassem.skymanv2.accounting.Tr.view(getLayoutInflater().inflate(R.layout.dialog_edit_card, null));
                     EditText etCardName = view.findViewById(R.id.etCardName);
                     EditText etPassword = view.findViewById(R.id.etPassword);
                     Spinner spProfile = view.findViewById(R.id.spProfile);
@@ -616,11 +618,11 @@ private static String formatSecondsToReadable(long totalSeconds) {
                     int pPos = pAdapter.getPosition(user.profile);
                     if (pPos >= 0) spProfile.setSelection(pPos);
 
-                    new AlertDialog.Builder(this).setTitle("تعديل حساب").setView(view)
-                            .setPositiveButton("موافق", (d, w) -> {
+                    new AlertDialog.Builder(this).setTitle(t("تعديل حساب")).setView(view)
+                            .setPositiveButton(t("موافق"), (d, w) -> {
                                 updateUserManagerUser(user, etCardName.getText().toString(), etPassword.getText().toString(), 
                                                       spProfile.getSelectedItem() == null ? safe(user.profile) : spProfile.getSelectedItem().toString(), etComment.getText().toString());
-                            }).setNegativeButton("إلغاء", null).show();
+                            }).setNegativeButton(t("إلغاء"), null).show();
                 });
             } catch (Exception e) { onScreen(() -> { loading.dismiss(); failed(e); }); }
         }).start();
@@ -628,7 +630,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
 
     private void renewUM7Accumulative(UserManagerUser user, String selectedProfile, String packageSize) {
     ProgressDialog pd = new ProgressDialog(this);
-    pd.setMessage("جاري التجديد وتحديث الملاحظة...");
+    pd.setMessage(t("جاري التجديد وتحديث الملاحظة..."));
     pd.show();
 
     new Thread(() -> {
@@ -637,13 +639,13 @@ private static String formatSecondsToReadable(long totalSeconds) {
 
             onScreen(() -> {
                 pd.dismiss();
-                Toast.makeText(this, "تم تجديد الكرت بنجاح بباقة: " + selectedProfile, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("تم تجديد الكرت بنجاح بباقة: {0}", selectedProfile), Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // تحديث القائمة الرئيسية
             });
         } catch (Exception e) {
             onScreen(() -> {
                 pd.dismiss();
-                Toast.makeText(this, "فشل التجديد: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, t("فشل التجديد: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
             });
         }
     }).start();
@@ -652,7 +654,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
 
        private void performDeleteSelected(List<UserManagerUser> toDelete) {
         ProgressDialog pd = new ProgressDialog(this);
-        pd.setMessage("جاري الحذف...");
+        pd.setMessage(t("جاري الحذف..."));
         pd.show();
 
         new Thread(() -> {
@@ -775,11 +777,11 @@ private static String formatSecondsToReadable(long totalSeconds) {
         }
         onScreen(() -> {
             adapter.notifyDataSetChanged();
-            if (tvSelectedCount != null) tvSelectedCount.setText("عدد المحددة: " + adapter.getSelectedCount());
+            if (tvSelectedCount != null) tvSelectedCount.setText(t("عدد المحددة: {0}", adapter.getSelectedCount()));
         });
     }
 
-    private void failed(Exception e) { Toast.makeText(this, "لم تكتمل العملية: " + com.kassem.skymanv2.Routers.why(e), Toast.LENGTH_LONG).show(); }
+    private void failed(Exception e) { Toast.makeText(this, t("لم تكتمل العملية: {0}", com.kassem.skymanv2.Routers.why(e)), Toast.LENGTH_LONG).show(); }
 
     private String safe(String s) { return s == null ? "" : s; }
 
@@ -802,11 +804,11 @@ private void updateUserManagerUser(UserManagerUser user, String newName, String 
             if (!newProfile.equals(user.profile)) com.kassem.skymanv2.accounting.RouterOps.assignUm(connection, isVersion7, null, newName, newProfile);
 
             onScreen(() -> {
-                Toast.makeText(this, "تم تحديث البيانات بنجاح", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("تم تحديث البيانات بنجاح"), Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // إعادة جلب البيانات لتحديث الشاشة
             });
         } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(this, "خطأ في التحديث: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this, t("خطأ في التحديث: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         }
     }).start();
 }
@@ -817,12 +819,12 @@ private void showItemPopupMenu(UserManagerUser user) {
             : recyclerView;
 
     PopupMenu popup = new PopupMenu(this, anchor, Gravity.END);
-    popup.getMenu().add(0, 1, 0, "تجديد الاشتراك");
+    popup.getMenu().add(0, 1, 0, t("تجديد الاشتراك"));
     if (!Session.isDistributor()) {
-    popup.getMenu().add(0, 2, 1, "تعديل الكرت");
-    popup.getMenu().add(0, 3, 2, "حذف");
+    popup.getMenu().add(0, 2, 1, t("تعديل الكرت"));
+    popup.getMenu().add(0, 3, 2, t("حذف"));
     
-    String toggleText = ("active".equalsIgnoreCase(user.statusEnable) ? "تعطيل" : "تفعيل");
+    String toggleText = ("active".equalsIgnoreCase(user.statusEnable) ? t("تعطيل") : t("تفعيل"));
     popup.getMenu().add(0, 4, 3, toggleText);
     }
 
@@ -837,10 +839,10 @@ private void showItemPopupMenu(UserManagerUser user) {
             case 2: showEditCardDialog(user); return true;
             case 3:
                 new AlertDialog.Builder(this)
-                        .setTitle("تأكيد الحذف")
-                        .setMessage("هل أنت متأكد من حذف الكرت: " + user.name + "؟")
-                        .setNegativeButton("إلغاء", null)
-                        .setPositiveButton("حذف الآن", (d, w) -> performDeleteUser(user))
+                        .setTitle(t("تأكيد الحذف"))
+                        .setMessage(t("هل أنت متأكد من حذف الكرت: {0}؟", user.name))
+                        .setNegativeButton(t("إلغاء"), null)
+                        .setPositiveButton(t("حذف الآن"), (d, w) -> performDeleteUser(user))
                         .show();
                 return true;
             case 4: toggleUserEnable(user); return true;
@@ -872,7 +874,7 @@ private long getLimitForProfile(String profile) {
     
         private void showRenewDialog(UserManagerUser user, int type) {
     if (progressDialog == null) progressDialog = new ProgressDialog(this);
-    progressDialog.setMessage("جاري جلب الباقات...");
+    progressDialog.setMessage(t("جاري جلب الباقات..."));
     onScreen(() -> progressDialog.show());
 
     new Thread(() -> {
@@ -890,18 +892,18 @@ private long getLimitForProfile(String profile) {
                 if (progressDialog != null) progressDialog.dismiss();
                 String[] items = profileNames.toArray(new String[0]);
                 new AlertDialog.Builder(this)
-                        .setTitle("اختر بروفايل للتجديد")
+                        .setTitle(t("اختر بروفايل للتجديد"))
                         .setItems(items, (dialog, which) -> {
                             // تنفيذ التجديد الذكي
                             performFinalRenew(user, items[which]); 
                         })
-                        .setNegativeButton("إلغاء", null)
+                        .setNegativeButton(t("إلغاء"), null)
                         .show();
             });
         } catch (Exception e) {
             onScreen(() -> {
                 if (progressDialog != null) progressDialog.dismiss();
-                Toast.makeText(this, "خطأ في الاتصال: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("خطأ في الاتصال: {0}", e.getMessage()), Toast.LENGTH_SHORT).show();
             });
         }
     }).start();
@@ -915,7 +917,7 @@ private long getLimitForProfile(String profile) {
                     () -> com.kassem.skymanv2.accounting.RefillLog.times(this, connection, ip, port));
 
             onScreen(() -> {
-                Toast.makeText(this, "تم التجديد بنجاح: " + profileName, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("تم التجديد بنجاح: {0}", profileName), Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // تحديث القائمة فوراً
             });
         } catch (Exception e) {
@@ -953,12 +955,12 @@ private void performDeleteUser(UserManagerUser user) {
             }
 
             onScreen(() -> {
-                Toast.makeText(UserManagerActivity.this, "تم حذف الكرت بنجاح", Toast.LENGTH_SHORT).show();
+                Toast.makeText(UserManagerActivity.this, t("تم حذف الكرت بنجاح"), Toast.LENGTH_SHORT).show();
                 getUserManagerUsers(); // تحديث القائمة
             });
 
         } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(UserManagerActivity.this, "خطأ أثناء الحذف: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(UserManagerActivity.this, t("خطأ أثناء الحذف: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         }
     }).start();
 }

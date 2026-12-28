@@ -1,5 +1,7 @@
 package com.kassem.skymanv2;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
@@ -21,7 +23,7 @@ public class MikrotikLoginActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); // كلمة مرور الراوتر لا تظهر في لقطات الشاشة
         setContentView(R.layout.activity_mikrotik_login);
         editing = getIntent().getStringExtra("editNetwork");
-        ((TextView) findViewById(R.id.tvHeaderTitle)).setText(editing == null ? "إضافة شبكة" : "تعديل الشبكة");
+        ((TextView) findViewById(R.id.tvHeaderTitle)).setText(editing == null ? t("إضافة شبكة") : t("تعديل الشبكة"));
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         ActivationManager.setupHeaderStatus(this);
         JSONObject j = editing == null ? null : Routers.get(this, editing);
@@ -44,20 +46,20 @@ public class MikrotikLoginActivity extends Activity {
         String name = editing != null ? editing : val(R.id.etNetworkName), ip = val(R.id.etIp), user = val(R.id.etUsername), pass = field(R.id.etPassword).getText().toString();
         String port = val(R.id.etPort).isEmpty() ? "8728" : val(R.id.etPort);
         int required = name.isEmpty() ? R.id.etNetworkName : ip.isEmpty() ? R.id.etIp : user.isEmpty() ? R.id.etUsername : pass.isEmpty() ? R.id.etPassword : 0;
-        if (required != 0) { field(required).setError("مطلوب"); field(required).requestFocus(); return; }
+        if (required != 0) { field(required).setError(t("مطلوب")); field(required).requestFocus(); return; }
         int n = port.length() > 5 ? 0 : Integer.parseInt(port);
-        if (n < 1 || n > 65535) { field(R.id.etPort).setError("بين 1 و65535"); return; }
-        if (editing == null && Routers.prefs(this).contains(name)) { field(R.id.etNetworkName).setError("لديك شبكة بهذا الاسم"); return; }
+        if (n < 1 || n > 65535) { field(R.id.etPort).setError(t("بين 1 و65535")); return; }
+        if (editing == null && Routers.prefs(this).contains(name)) { field(R.id.etNetworkName).setError(t("لديك شبكة بهذا الاسم")); return; }
         Button go = findViewById(R.id.btnSave);
         go.setEnabled(false);
-        go.setText("جاري تجربة الاتصال");
+        go.setText(t("جاري تجربة الاتصال"));
         Routers.pulse(this, ip, port, user, pass, p -> {
             go.setEnabled(true);
-            go.setText("حفظ");
-            if (p.error == null) { store(name, ip, port, user, pass, "تم الحفظ. الراوتر متصل، الإصدار " + p.version); return; }
-            new AlertDialog.Builder(this).setTitle("لم ينجح الاتصال").setMessage(p.error)
-                    .setPositiveButton("مراجعة البيانات", null)
-                    .setNegativeButton("حفظ على أي حال", (d, w) -> store(name, ip, port, user, pass, "تم الحفظ")).show();
+            go.setText(t("حفظ"));
+            if (p.error == null) { store(name, ip, port, user, pass, t("تم الحفظ. الراوتر متصل، الإصدار {0}", p.version)); return; }
+            new AlertDialog.Builder(this).setTitle(t("لم ينجح الاتصال")).setMessage(p.error)
+                    .setPositiveButton(t("مراجعة البيانات"), null)
+                    .setNegativeButton(t("حفظ على أي حال"), (d, w) -> store(name, ip, port, user, pass, t("تم الحفظ"))).show();
         });
     }
 

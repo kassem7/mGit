@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentReference;
@@ -36,7 +38,7 @@ final class Books {
     }
 
     private static void commit(WriteBatch b, String what) {
-        b.commit().addOnFailureListener(e -> onError.run("رُفض تسجيل: " + what + ". أبلغ المدير. (" + e.getMessage() + ")"));
+        b.commit().addOnFailureListener(e -> onError.run(t("رُفض تسجيل: {0}. أبلغ المدير. ({1})", what, e.getMessage())));
     }
 
     static Op add(Op o) {
@@ -67,14 +69,14 @@ final class Books {
         WriteBatch b = Fire.db().batch();
         b.update(op(o.id), m);
         move(b, o.account, o.delta - before, o.id);
-        commit(b, "نتيجة " + o.title());
+        commit(b, t("نتيجة {0}", o.title()));
     }
 
     static void status(Op o, String status, String error) {
         Map<String, Object> m = new HashMap<>();
         m.put("status", status);
         m.put("error", error == null ? "" : error);
-        op(o.id).update(m).addOnFailureListener(e -> onError.run("تعذر تحديث الحالة: " + e.getMessage()));
+        op(o.id).update(m).addOnFailureListener(e -> onError.run(t("تعذر تحديث الحالة: {0}", e.getMessage())));
     }
 
     // ---------------- صلاحيات المدير ----------------
@@ -88,14 +90,14 @@ final class Books {
         b.update(op(o.id), m);
         move(b, o.account, delta - o.delta, o.id);
         audit(b, "edit", o.id, before);
-        commit(b, "تعديل " + o.title());
+        commit(b, t("تعديل {0}", o.title()));
     }
 
     static void delete(Op o) {
         WriteBatch b = Fire.db().batch();
         b.delete(op(o.id));
         move(b, o.account, -o.delta, o.id);
-        commit(b, "حذف " + o.title());
+        commit(b, t("حذف {0}", o.title()));
         // وسجل تعديلاتها السابقة إن وُجد
         Fire.col("audit").whereEqualTo("op", o.id).get(Source.SERVER).addOnSuccessListener(q -> {
             for (DocumentSnapshot d : q.getDocuments()) d.getReference().delete();

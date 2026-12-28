@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.accounting;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,10 +35,10 @@ public class Acc {
 
     public String roleText() {
         switch (role) {
-            case Ledger.MANAGER: return "مدير";
-            case Ledger.DISTRIBUTOR: return "موزع";
-            case Ledger.ROUTER: return "راوتر";
-            default: return "عميل";
+            case Ledger.MANAGER: return t("مدير");
+            case Ledger.DISTRIBUTOR: return t("موزع");
+            case Ledger.ROUTER: return t("راوتر");
+            default: return t("عميل");
         }
     }
 }

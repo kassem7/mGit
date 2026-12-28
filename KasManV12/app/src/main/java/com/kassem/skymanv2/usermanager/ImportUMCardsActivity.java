@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.ActivationManager;
 import com.kassem.skymanv2.accounting.Billing;
 import com.kassem.skymanv2.accounting.Session;
@@ -64,7 +66,7 @@ public class ImportUMCardsActivity extends com.kassem.skymanv2.Screen {
 btnBack = findViewById(R.id.btnBack);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
             if (tvHeaderTitle != null)
-        tvHeaderTitle.setText("استيراد كروت");
+        tvHeaderTitle.setText(t("استيراد كروت"));
         // زر الرجوع
         if (btnBack != null) 
             btnBack.setOnClickListener(v -> finish());
@@ -85,7 +87,7 @@ btnBack = findViewById(R.id.btnBack);
         
         btnUploadCards.setOnClickListener(v -> {
             if (importedCards.isEmpty()) {
-                Toast.makeText(this, "⚠️ لا توجد كروت للاستيراد، اختر ملفاً أولاً", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("⚠️ لا توجد كروت للاستيراد، اختر ملفاً أولاً"), Toast.LENGTH_SHORT).show();
                 return;
             }
             if (Session.on()) {
@@ -98,7 +100,7 @@ btnBack = findViewById(R.id.btnBack);
     private void openFilePicker() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("*/*"); // يدعم اختيار أي ملف ليتم فلترته لاحقاً
-        startActivityForResult(Intent.createChooser(intent, "اختر ملف الكروت (CSV)"), PICK_FILE_REQUEST);
+        startActivityForResult(Intent.createChooser(intent, t("اختر ملف الكروت (CSV)")), PICK_FILE_REQUEST);
     }
 
     @Override
@@ -137,10 +139,10 @@ btnBack = findViewById(R.id.btnBack);
             reader.close();
             onScreen(() -> {
                 adapter.notifyDataSetChanged();
-                Toast.makeText(this, "✅ تم تحميل " + importedCards.size() + " كرت للمعاينة", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("✅ تم تحميل {0} كرت للمعاينة", importedCards.size()), Toast.LENGTH_SHORT).show();
             });
         } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(this, "❌ خطأ أثناء قراءة الملف: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this, t("❌ خطأ أثناء قراءة الملف: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         }
     }
 
@@ -177,14 +179,14 @@ try {
             RouterSockets.close(connection);
             int finalSuccessCount = successCount;
             onScreen(() -> {
-                Toast.makeText(this, "تم الانتهاء. رُفع " + finalSuccessCount + " من " + importedCards.size() + " كرت", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, t("تم الانتهاء. رُفع {0} من {1} كرت", finalSuccessCount, importedCards.size()), Toast.LENGTH_LONG).show();
                 finish();
             });
 
         } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(this, "❌ فشل الاتصال بالسيرفر: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(this, t("❌ فشل الاتصال بالسيرفر: {0}", e.getMessage()), Toast.LENGTH_LONG).show());
         } finally {
-            if (ticket != null) ticket.done(successCount, successCount < importedCards.size() ? "رُفع " + successCount + " من " + importedCards.size() : "");
+            if (ticket != null) ticket.done(successCount, successCount < importedCards.size() ? t("رُفع {0} من {1}", successCount, importedCards.size()) : "");
         }
     }
 

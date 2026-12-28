@@ -1,5 +1,7 @@
 package com.kassem.skymanv2.usermanager;
 
+import static com.kassem.skymanv2.accounting.Tr.t;
+
 import com.kassem.skymanv2.R;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -24,8 +26,8 @@ public class CardPreviewUmAdapter extends RecyclerView.Adapter<CardPreviewUmAdap
     @NonNull
     @Override
     public CardViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_card_preview, parent, false);
+        View view = com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_card_preview, parent, false));
         return new CardViewHolder(view);
     }
 
@@ -33,13 +35,13 @@ public class CardPreviewUmAdapter extends RecyclerView.Adapter<CardPreviewUmAdap
     public void onBindViewHolder(@NonNull CardViewHolder holder, int position) {
         CardDataUm card = cards.get(position);
 
-        holder.tvUsername.setText(formatField("اسم المستخدم", card.getUsername(), null));
-        holder.tvPassword.setText(formatField("كلمة السر", card.getPassword(), null));
-        holder.tvValidity.setText(formatField("مدة الصلاحية", card.getValidity(), "يوم"));
-        holder.tvDataLimit.setText(formatField("حجم البيانات", card.getDataLimit(), "جيجا"));
-        holder.tvProfile.setText(formatField("البروفايل", card.getProfile(), null));
-        holder.tvComment.setText(formatField("التعليق", card.getComment(), null));
-        holder.tvMikroComment.setText(formatField("ملاحظة الميكروتك", card.getMikroComment(), null));
+        holder.tvUsername.setText(formatField(t("اسم المستخدم"), card.getUsername(), null));
+        holder.tvPassword.setText(formatField(t("كلمة السر"), card.getPassword(), null));
+        holder.tvValidity.setText(formatField(t("مدة الصلاحية"), card.getValidity(), t("يوم")));
+        holder.tvDataLimit.setText(formatField(t("حجم البيانات"), card.getDataLimit(), t("جيجا")));
+        holder.tvProfile.setText(formatField(t("البروفايل"), card.getProfile(), null));
+        holder.tvComment.setText(formatField(t("التعليق"), card.getComment(), null));
+        holder.tvMikroComment.setText(formatField(t("ملاحظة الميكروتك"), card.getMikroComment(), null));
     }
 
     @Override

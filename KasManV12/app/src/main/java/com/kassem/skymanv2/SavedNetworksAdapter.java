@@ -23,7 +23,7 @@ public class SavedNetworksAdapter extends RecyclerView.Adapter<SavedNetworksAdap
     SavedNetworksAdapter(Activity a, List<String> names, Consumer<String> delete) { this.a = a; this.names = names; this.delete = delete; }
 
     @NonNull @Override public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-        return new ViewHolder(LayoutInflater.from(a).inflate(R.layout.item_saved_network, parent, false));
+        return new ViewHolder(com.kassem.skymanv2.accounting.Tr.view(LayoutInflater.from(a).inflate(R.layout.item_saved_network, parent, false)));
     }
 
     @Override public void onBindViewHolder(@NonNull ViewHolder h, int position) {

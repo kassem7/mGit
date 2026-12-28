@@ -1,0 +1,75 @@
+1
+00:00:00,000 --> 00:00:03,500
+KasMan Pro home screen. The interface is in Arabic.
+
+2
+00:00:03,500 --> 00:00:06,000
+The manager taps "Accounting".
+
+3
+00:00:06,000 --> 00:00:09,000
+Accounting sign-in. The manager taps "Create or restore a network with a Google account".
+
+4
+00:00:09,000 --> 00:00:12,000
+The screen explains that the app creates a free database inside the manager's own Google account. The manager taps "Link with a Google account".
+
+5
+00:00:12,000 --> 00:00:15,000
+The manager chooses their Google account.
+
+6
+00:00:15,000 --> 00:00:21,000
+Opening the Google permission screen.
+
+7
+00:00:21,000 --> 00:00:24,000
+Expected unverified app screen for a test account. The manager continues.
+
+8
+00:00:24,000 --> 00:00:30,000
+Google consent screen for KasMan Pro. The only scope requested is Google Cloud (cloud-platform). The manager taps Continue.
+
+9
+00:00:30,000 --> 00:00:33,000
+The app uses the scope: it creates a project in the manager's account, adds Firebase and registers the app.
+
+10
+00:00:33,000 --> 00:00:45,000
+Then it enables sign-in, creates the Firestore database, publishes the security rules and waits for them to take effect.
+
+11
+00:00:45,000 --> 00:00:54,000
+"Your database is ready. Create the manager account." The manager taps "Create manager account".
+
+12
+00:00:54,000 --> 00:01:21,000
+The manager enters a name, a user name and a password for the new account.
+
+13
+00:01:21,000 --> 00:01:42,000
+The password is hidden in this recording.
+
+14
+00:01:42,000 --> 00:01:48,000
+The account is being created. Google's autofill prompts are not part of the app.
+
+15
+00:01:48,000 --> 00:01:51,000
+Back to the home screen, now signed in.
+
+16
+00:01:51,000 --> 00:02:09,000
+The accounting screen: sales, cash, expenses and the network code. The data is in the manager's own project.
+
+17
+00:02:09,000 --> 00:02:21,000
+Firebase console, same Google account: the project created by the app.
+
+18
+00:02:21,000 --> 00:02:27,000
+The Firestore database created by the app.
+
+19
+00:02:27,000 --> 00:02:35,500
+The manager account created in the app is stored in this Google account's Firestore.

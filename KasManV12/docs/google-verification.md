@@ -33,3 +33,29 @@
 7. أظهر صفحة Clients في Google Cloud وفيها رقم عميل أندرويد (Client ID).
 
 لا تُظهر كلمات المرور ولا بيانات عملاء حقيقيين.
+
+## رسالة جوجل 29 ديسمبر 2026
+قائمة آلية تطلب رداً على البريد نفسه. البند الذي لا نحققه: **نطاق خاص بنا**. جوجل ترفض صراحة روابط Firebase Hosting الافتراضية (`web.app`) وتطلب إثبات النطاق بسجل DNS TXT (نوع Domain) من حساب مالك المشروع.
+
+1. شراء نطاق، بلا اسم أي منتج من جوجل فيه.
+2. ربطه بـ Firebase Hosting في المشروع المركزي، ونشر `docs/site`.
+3. Search Console ← Domain property ← سجل TXT، بحساب مالك المشروع.
+4. Branding: الصفحة الرئيسية والخصوصية وAuthorized domains بالنطاق الجديد، ثم Verify branding وPublish branding.
+5. إضافة ملف الترجمة الإنجليزية للفيديو في YouTube.
+6. الرد على البريد بالنص التالي بعد وضع النطاق بدل DOMAIN.
+
+> Hello,
+>
+> We completed the self-audit for project kasman-st7-accounting (224953971972) and made these updates:
+>
+> 1. Domain: the homepage and privacy policy moved from the Firebase default URL to our own domain: https://DOMAIN/ and https://DOMAIN/privacy.html. DOMAIN is verified in Search Console as a Domain property (DNS TXT) by the project owner account and is listed under Authorized domains.
+> 2. Privacy policy: added data protection, retention and third-party sharing details. It includes the Limited Use statement.
+> 3. Demo video: added English subtitles. The consent screen is shown in English with the requested scope.
+>
+> Scope: we request only https://www.googleapis.com/auth/cloud-platform. The app uses it once, when a network owner links their Google account, to create a Firebase project in the owner's own account, enable sign-in and Firestore, publish security rules and read the project's configuration. Narrower scopes do not cover creating a project and enabling services. The token is kept in memory only.
+>
+> Testing: no login or payment is needed to reach the Google consent screen. Open the KasMan Pro manager app, tap Accounting, then "Create or restore a network with a Google account", then "Link with a Google account". The language can be changed to English with the globe button on the home screen. We can send the APK on request.
+>
+> The app does not use AI/ML with Google user data.
+>
+> Thank you.

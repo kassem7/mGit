@@ -9,7 +9,7 @@
 <body>
 <main>
 <h1>سياسة الخصوصية لتطبيق KasMan Pro</h1>
-<p>آخر تحديث: 25 ديسمبر 2026. للتواصل: <a href="mailto:kassemsaleh7@gmail.com">kassemsaleh7@gmail.com</a></p>
+<p>آخر تحديث: 29 ديسمبر 2026. للتواصل: <a href="mailto:kassemsaleh7@gmail.com">kassemsaleh7@gmail.com</a></p>
 <h2>بيانات الشبكة</h2>
 <p>أسماء حسابات الموزعين والعملاء وأرقام كروتهم وعملياتهم وأرصدتهم تُحفظ في مشروع Firebase داخل حساب جوجل الخاص بمدير الشبكة. المدير هو المتحكم بها، ولا يصل إليها مطور التطبيق.</p>
 <h2>استخدام حساب جوجل</h2>
@@ -28,18 +28,29 @@
 </ul>
 <h2>ما يبقى على الهاتف</h2>
 <p>عنوان الراوتر واسم دخوله وكلمة مروره وأرشيف الكروت تُحفظ على الهاتف. كلمات المرور محفوظة مشفرة. إذا ثبّت المدير سكربت التعبئة، يُحفظ في راوتره دخول خاص بقاعدة شبكته.</p>
+<h2>حماية البيانات</h2>
+<ul>
+<li>كل اتصال بجوجل وبقاعدة الشبكة مشفر عبر HTTPS/TLS، وتخزّن جوجل بيانات Firestore مشفرة.</li>
+<li>قواعد الحماية في قاعدة الشبكة تعطي كل مستخدم ما يخص دوره فقط: العميل حسابه، والموزع ما يخصه، والمدير شبكته.</li>
+</ul>
+<h2>مدة الحفظ</h2>
+<ul>
+<li>رمز الدخول من جوجل: أثناء الربط فقط، ثم يزول من الذاكرة.</li>
+<li>بيانات الشبكة: تبقى في مشروع المدير حتى يحذفها هو.</li>
+<li>عنوان مشروع الشبكة وبيانات التفعيل عند المطور: تبقى ما دامت الشبكة أو التفعيل مستعملاً، وتُحذف عند طلبك بالبريد.</li>
+</ul>
 <h2>الحذف</h2>
 <ul>
 <li>يحذف المدير أي حساب أو عملية من داخل التطبيق، فتُحذف من قاعدة البيانات أيضاً.</li>
 <li>لحذف كل شيء يحذف المدير المشروع الذي يبدأ اسمه بـ <span dir="ltr">kasman-net-</span> من لوحة Firebase.</li>
 <li>لإلغاء إذن جوجل: <a href="https://myaccount.google.com/permissions">صفحة الأذونات في حسابك</a>.</li>
-<li>لحذف بيانات التفعيل راسلنا على البريد أعلاه.</li>
+<li>لحذف بيانات التفعيل أو عنوان مشروع الشبكة راسلنا على البريد أعلاه.</li>
 </ul>
 <h2>الأطراف الأخرى</h2>
-<p>يستعمل التطبيق خدمات Firebase وGoogle Cloud. لا يحتوي إعلانات ولا أدوات تتبع. التطبيق موجه لأصحاب الشبكات وعملائهم وليس للأطفال دون 13 سنة.</p>
+<p>تستضيف Google Cloud وFirebase البيانات، وهما مزوّد الخدمة الوحيد الذي تصل إليه. لا تُشارك بيانات جوجل مع أي طرف آخر ولا تُباع ولا تُنقل إليه. يستعمل التطبيق خدمات Firebase وGoogle Cloud. لا يحتوي إعلانات ولا أدوات تتبع. التطبيق موجه لأصحاب الشبكات وعملائهم وليس للأطفال دون 13 سنة.</p>
 <section lang="en">
 <h1>KasMan Pro privacy policy</h1>
-<p>Last updated: 25 December 2026. Contact: <a href="mailto:kassemsaleh7@gmail.com">kassemsaleh7@gmail.com</a></p>
+<p>Last updated: 29 December 2026. Contact: <a href="mailto:kassemsaleh7@gmail.com">kassemsaleh7@gmail.com</a></p>
 <h2>Network data</h2>
 <p>Distributor and customer account names, card numbers, operations and balances are stored in a Firebase project inside the network manager's own Google account. The manager controls this data. The developer has no access to it.</p>
 <h2>Use of Google user data</h2>
@@ -58,15 +69,26 @@
 </ul>
 <h2>What stays on the phone</h2>
 <p>The router's address, user name and password, and the card archive. Passwords are stored encrypted. If the manager installs the refill script, a dedicated login to the network's database is stored on the manager's router.</p>
+<h2>How data is protected</h2>
+<ul>
+<li>All connections to Google and to the network's database are encrypted in transit with HTTPS/TLS. Google encrypts Firestore data at rest.</li>
+<li>Security rules in the network's database limit each user to their role: customers to their own account, distributors to what concerns them, and the manager to their own network.</li>
+</ul>
+<h2>How long data is kept</h2>
+<ul>
+<li>Google access token: only during linking, then it is gone from memory.</li>
+<li>Network data: stays in the manager's own project until the manager deletes it.</li>
+<li>The network project's address and activation data held by the developer: kept while the network or activation is in use, and deleted when you ask by email.</li>
+</ul>
 <h2>Deletion</h2>
 <ul>
 <li>The manager can delete any account or operation in the app, which also deletes it from the database.</li>
 <li>To delete everything, the manager deletes the project whose name starts with kasman-net- in the Firebase console.</li>
 <li>Google permission can be revoked on the <a href="https://myaccount.google.com/permissions">account permissions page</a>.</li>
-<li>To delete activation data, write to the address above.</li>
+<li>To delete activation data or the network project's address, write to the address above.</li>
 </ul>
 <h2>Third parties</h2>
-<p>The app uses Firebase and Google Cloud. It contains no ads or tracking tools. It is intended for network owners and their customers, not for children under 13.</p>
+<p>Google Cloud and Firebase host the data and are the only service providers that receive it. Google user data is not shared with, sold or transferred to anyone else. The app uses Firebase and Google Cloud. It contains no ads or tracking tools. It is intended for network owners and their customers, not for children under 13.</p>
 </section>
 </main>
 </body>

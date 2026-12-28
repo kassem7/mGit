@@ -35,8 +35,8 @@ public class ClientActivity extends AppCompatActivity {
     private static final long WAIT_MS = 90_000;
     /** حجم الباقة ← وصفها ولونها. */
     private static final Object[][] TAGS = {
-            {2, t("سريعة"), 0xFF0EA5E9}, {4, t("اقتصادية"), 0xFF0D9488}, {8, t("شائعة"), 0xFF2563EB}, {12, t("أسبوعية"), 0xFF4F46E5},
-            {24, t("وفيرة"), 0xFF7C3AED}, {36, t("عائلية"), 0xFF9333EA}, {40, t("ممتازة"), 0xFFD97706}, {48, t("أكبر باقة"), 0xFF059669}};
+            {2, Tr.key("سريعة"), 0xFF0EA5E9}, {4, Tr.key("اقتصادية"), 0xFF0D9488}, {8, Tr.key("شائعة"), 0xFF2563EB}, {12, Tr.key("أسبوعية"), 0xFF4F46E5},
+            {24, Tr.key("وفيرة"), 0xFF7C3AED}, {36, Tr.key("عائلية"), 0xFF9333EA}, {40, Tr.key("ممتازة"), 0xFFD97706}, {48, Tr.key("أكبر باقة"), 0xFF059669}};
 
     private LinearLayout details, packs, account, history, chips;
     private EditText number;
@@ -272,7 +272,7 @@ public class ClientActivity extends AppCompatActivity {
     private View tile(Pkg p) {
         String tag = "";
         int color = 0xFF2563EB;
-        for (Object[] t : TAGS) if (p.bytes == (int) t[0] * Pkg.GB) { tag = (String) t[1]; color = (int) t[2]; }
+        for (Object[] t : TAGS) if (p.bytes == (int) t[0] * Pkg.GB) { tag = t((String) t[1]); color = (int) t[2]; }
         LinearLayout c = panel(PANEL, color);
         c.setContentDescription(t("تعبئة {0}", p.label()));
         LinearLayout head = new LinearLayout(this);

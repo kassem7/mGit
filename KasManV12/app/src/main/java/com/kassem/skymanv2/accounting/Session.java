@@ -38,6 +38,12 @@ public final class Session {
 
     public static boolean needsLogin() { return Fire.configured() && !on() && (signedIn() || !appRole.equals(Ledger.MANAGER)); }
 
+    /** أول شاشة لهذا المستخدم. تطبيق العميل لا يحوي شاشة المدير الرئيسية، وفتحها فيه يوقفه. */
+    public static Class<?> home() {
+        if (appRole.equals(Ledger.CLIENT)) return on() ? ClientActivity.class : AccountLoginActivity.class;
+        return needsLogin() ? AccountLoginActivity.class : com.kassem.skymanv2.MainActivity.class;
+    }
+
     static void load(Done done) {
         FirebaseUser u = Fire.auth().getCurrentUser();
         if (u == null) { done.run(t("سجّل الدخول أولاً")); return; }

@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.WriteBatch;
-import com.kassem.skymanv2.MainActivity;
 
 import java.util.Map;
 
@@ -174,7 +173,7 @@ public class AccountLoginActivity extends AppCompatActivity {
     }
 
     private void open() {
-        startActivity(new Intent(this, Session.isClient() ? ClientActivity.class : MainActivity.class)
+        startActivity(new Intent(this, Session.home())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }

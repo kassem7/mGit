@@ -225,7 +225,7 @@ public class HotspotUsersActivity extends Screen {
 
         new AlertDialog.Builder(this)
                 .setTitle(t("تعديل حساب هوتسبوت"))
-                .setView(view)
+                .setView(com.kassem.skymanv2.accounting.Press.watch(view))
                 .setPositiveButton(t("موافق"), (dialog, which) -> {
                     String newName = etCardName.getText().toString().trim();
                     String newPass = etPassword.getText().toString().trim();
@@ -356,7 +356,7 @@ public class HotspotUsersActivity extends Screen {
 
         AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(t("تجديد الاشتراك"))
-                .setView(root)
+                .setView(com.kassem.skymanv2.accounting.Press.watch(root))
                 .setPositiveButton(t("تجديد"), null) // نتحكم في الضغط لاحقاً حتى لا يغلق الديالوج تلقائياً على الخطأ
                 .setNegativeButton(t("إلغاء"), (d, w) -> {})
                 .create();

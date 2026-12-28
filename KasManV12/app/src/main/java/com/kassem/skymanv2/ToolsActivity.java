@@ -170,7 +170,7 @@ public class ToolsActivity extends AppCompatActivity {
         box.addView(form);
         ScrollView s = new ScrollView(this);
         s.addView(box);
-        d.setContentView(s);
+        d.setContentView(com.kassem.skymanv2.accounting.Press.watch(s));
         d.show();
     }
 

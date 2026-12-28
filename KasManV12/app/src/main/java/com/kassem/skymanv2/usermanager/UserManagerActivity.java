@@ -618,7 +618,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
                     int pPos = pAdapter.getPosition(user.profile);
                     if (pPos >= 0) spProfile.setSelection(pPos);
 
-                    new AlertDialog.Builder(this).setTitle(t("تعديل حساب")).setView(view)
+                    new AlertDialog.Builder(this).setTitle(t("تعديل حساب")).setView(com.kassem.skymanv2.accounting.Press.watch(view))
                             .setPositiveButton(t("موافق"), (d, w) -> {
                                 updateUserManagerUser(user, etCardName.getText().toString(), etPassword.getText().toString(), 
                                                       spProfile.getSelectedItem() == null ? safe(user.profile) : spProfile.getSelectedItem().toString(), etComment.getText().toString());

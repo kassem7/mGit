@@ -66,6 +66,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override public void onActivityStarted(Activity a) {
         if (!ours(a)) return;
         Tr.view(a.getWindow().getDecorView());
+        Press.watch(a.getWindow().getDecorView());
         LockActivity.started(a);
     }
     @Override public void onActivityResumed(Activity a) {}

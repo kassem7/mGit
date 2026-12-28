@@ -157,7 +157,7 @@ public final class Ui {
         content.setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 8));
         content.setLayoutDirection(Tr.direction());
         ScrollView s = new ScrollView(a);
-        s.addView(content);
+        s.addView(Press.watch(content));
         AlertDialog d = new AlertDialog.Builder(a).setTitle(title).setView(s)
                 .setPositiveButton(ok, null).setNegativeButton(t("إلغاء"), null).create();
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { if (save.run()) d.dismiss(); }));

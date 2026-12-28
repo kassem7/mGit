@@ -235,7 +235,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
         }));
         d.setOnDismissListener(x -> cursor.close());
         if (cursor.getCount() == 0) { cursor.close(); toast(t("لا توجد مجلدات بعد. اسحب الكروت أولاً")); return; }
-        d.setContentView(view);
+        d.setContentView(com.kassem.skymanv2.accounting.Press.watch(view));
         d.show();
     }
 
@@ -386,7 +386,7 @@ public class ArchiveHotspotActivity extends AppCompatActivity implements Archive
     /** يبقى الحوار مفتوحاً إن كان الإدخال خاطئاً. */
     private void form(String title, View body, String action, Check save) {
         android.widget.ScrollView s = new android.widget.ScrollView(this);
-        s.addView(body);
+        s.addView(com.kassem.skymanv2.accounting.Press.watch(body));
         AlertDialog d = new AlertDialog.Builder(this).setTitle(title).setView(s).setPositiveButton(action, null).setNegativeButton(t("إلغاء"), null).create();
         d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { if (save.ok()) d.dismiss(); }));
         d.show();

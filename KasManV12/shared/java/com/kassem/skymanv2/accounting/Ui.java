@@ -174,6 +174,18 @@ public final class Ui {
                 .setPositiveButton(ok, (d, w) -> r.run()).setNegativeButton(t("إلغاء"), null).show();
     }
 
+    private static final String SITE = "https://kasman-st7-accounting.web.app/";
+
+    /** سياسة الخصوصية وطريقة حذف الحساب، داخل التطبيق كما تشترط المتاجر. */
+    public static LinearLayout legal(Activity a) {
+        return row(a, soft(a, t("سياسة الخصوصية"), v -> browse(a, SITE + "privacy.html")), soft(a, t("حذف الحساب"), v -> browse(a, SITE + "delete.html")));
+    }
+
+    private static void browse(Activity a, String url) {
+        try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+        catch (android.content.ActivityNotFoundException e) { toast(a, url); }
+    }
+
     public static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_LONG).show(); }
 
     public static String date(long at) { return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(at)); }

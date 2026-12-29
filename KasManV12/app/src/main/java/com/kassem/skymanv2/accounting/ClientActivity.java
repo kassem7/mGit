@@ -97,6 +97,7 @@ public class ClientActivity extends AppCompatActivity {
         body.addView(account = Ui.column(this));
         body.addView(history = Ui.column(this));
         body.addView(Ui.soft(this, "🌐 " + Tr.name(), v -> Tr.choose(this)));
+        body.addView(Ui.legal(this));
         body.addView(Ui.button(this, t("تسجيل الخروج"), Ui.GREY, v -> Ui.confirm(this, t("تسجيل الخروج"),
                 t("الدخول مرة أخرى يحتاج إنترنت."), t("خروج"), () -> {
                     Session.signOut(this);

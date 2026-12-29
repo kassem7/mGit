@@ -708,7 +708,7 @@ private static String formatSecondsToReadable(long totalSeconds) {
 
 
     // تحويل الأرقام الطويلة إلى نص مقروء (مثلاً: 1024 يصبح 1 KB)
-   private static final ThreadLocal<java.text.DecimalFormat> SIZE = ThreadLocal.withInitial(() -> new java.text.DecimalFormat("#,##0.##"));
+   private static final ThreadLocal<java.text.DecimalFormat> SIZE = ThreadLocal.withInitial(() -> new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.US)));
 
    private static String formatBytes(long bytes) {
     if (bytes <= 0) return "0 B";

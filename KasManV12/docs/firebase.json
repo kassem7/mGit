@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "kasman-st7-accounting",
     "public": "site",
     "ignore": ["**/.*"]
   }

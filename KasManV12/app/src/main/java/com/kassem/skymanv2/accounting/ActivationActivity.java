@@ -22,6 +22,7 @@ import com.kassem.skymanv2.ActivationManager.Status;
 /** حالة الاشتراك وتفعيله: تلقائياً من الإنترنت، أو من رسالة منسوخة، أو بلصق الكود. */
 public class ActivationActivity extends Activity {
     private static final String OWNER = "967738732700";
+    private static final boolean PLAY = com.kassem.skymanv2.BuildConfig.PLAY;
     private LinearLayout head;
     private String tried = "";
     private final Runnable refresh = this::render;
@@ -33,7 +34,7 @@ public class ActivationActivity extends Activity {
 
         String device = LicenceCode.pretty(ActivationManager.device(this));
         LinearLayout c = Ui.card(this);
-        c.addView(Ui.text(this, t("1. أرسل كود جهازك"), 16, Ui.INK, true));
+        c.addView(Ui.text(this, PLAY ? t("كود جهازك") : t("1. أرسل كود جهازك"), 16, Ui.INK, true));
         TextView id = Ui.text(this, device, 22, Ui.BLUE, true);
         id.setTextDirection(View.TEXT_DIRECTION_LTR);
         id.setGravity(Gravity.CENTER);
@@ -42,14 +43,15 @@ public class ActivationActivity extends Activity {
         id.setContentDescription(t("كود الجهاز، اضغط للنسخ"));
         id.setOnClickListener(v -> copy(device));
         c.addView(id);
-        c.addView(Ui.row(this,
+        if (PLAY) c.addView(Ui.soft(this, t("نسخ الكود"), v -> copy(device)));
+        else c.addView(Ui.row(this,
                 Ui.button(this, t("إرسال بالواتساب"), Ui.GREEN, v -> whatsapp("أريد تفعيل تطبيق KasMan\nكود الجهاز: " + device)),
                 Ui.soft(this, t("نسخ الكود"), v -> copy(device))));
         body.addView(c);
 
         LinearLayout e = Ui.card(this);
-        e.addView(Ui.text(this, t("2. فعّل"), 16, Ui.INK, true));
-        e.addView(Ui.text(this, t("بعد أن يفعّلك المالك اضغط الزر، ولا حاجة إلى كتابة كود."), 14, Ui.GREY, false));
+        e.addView(Ui.text(this, PLAY ? t("لديك كود تفعيل؟") : t("2. فعّل"), 16, Ui.INK, true));
+        e.addView(Ui.text(this, PLAY ? t("إذا كان جهازك مفعّلاً فاضغط الزر، أو الصق كودك.") : t("بعد أن يفعّلك المالك اضغط الزر، ولا حاجة إلى كتابة كود."), 14, Ui.GREY, false));
         e.addView(Ui.button(this, t("تفعيل تلقائي من الإنترنت"), Ui.BLUE, v -> {
             v.setEnabled(false);
             ActivationManager.sync(this, true, ok -> {
@@ -82,8 +84,8 @@ public class ActivationActivity extends Activity {
             case ACTIVE: more = t("صالح حتى {0}", Ui.date(s.until - 1).substring(0, 10)); break;
             case TRIAL: more = t("كل المزايا متاحة في فترة التجربة."); break;
             case NEED_ONLINE: more = t("اتصل بالإنترنت مرة واحدة لإكمال أيام التجربة."); break;
-            case REVOKED: more = t("أوقف المالك تفعيل هذا الجهاز. تواصل معه."); break;
-            case FAKE: more = t("هذه النسخة عُدّلت بعد إصدارها. ثبّت النسخة الأصلية من المالك."); break;
+            case REVOKED: more = PLAY ? t("تفعيل هذا الجهاز موقوف.") : t("أوقف المالك تفعيل هذا الجهاز. تواصل معه."); break;
+            case FAKE: more = PLAY ? t("هذه النسخة عُدّلت بعد إصدارها. ثبّت النسخة الأصلية من Google Play.") : t("هذه النسخة عُدّلت بعد إصدارها. ثبّت النسخة الأصلية من المالك."); break;
             default: more = t("إنشاء الكروت وطباعتها متوقف حتى التفعيل. بقية الشاشات تعمل.");
         }
         c.addView(Ui.text(this, more, 14, Ui.GREY, false));

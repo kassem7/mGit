@@ -35,7 +35,10 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.layoutActivation).setOnClickListener(v -> ActivationManager.showActivationDialog(this));
         ((TextView) findViewById(R.id.tvLanguage)).setText(Tr.name());
         findViewById(R.id.layoutLanguage).setOnClickListener(v -> Tr.choose(this));
-        ((TextView) findViewById(R.id.tvVersion)).setText(t("KasMan Pro، الإصدار {0}\nتصميم وتطوير المهندس قاسم صالح مثنى المطّار\n738732700", BuildConfig.VERSION_NAME));
+        ((TextView) findViewById(R.id.tvVersion)).setText(BuildConfig.PLAY ? t("KasMan Pro، الإصدار {0}", BuildConfig.VERSION_NAME) : t("KasMan Pro، الإصدار {0}\nتصميم وتطوير المهندس قاسم صالح مثنى المطّار\n738732700", BuildConfig.VERSION_NAME));
+
+        TextView version = findViewById(R.id.tvVersion);
+        ((android.widget.LinearLayout) version.getParent()).addView(com.kassem.skymanv2.accounting.Ui.legal(this), ((android.widget.LinearLayout) version.getParent()).indexOfChild(version));
 
         View account = findViewById(R.id.accountBlock);
         account.setVisibility(Session.on() ? View.VISIBLE : View.GONE);

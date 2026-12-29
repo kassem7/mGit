@@ -54,6 +54,7 @@ public class AccountLoginActivity extends AppCompatActivity {
             body.addView(Ui.soft(this, t("متابعة بدون محاسبة"), v -> { Fire.auth().signOut(); open(); }));
             body.addView(Ui.soft(this, t("إنشاء شبكة أو استعادتها بحساب جوجل"), v -> startActivity(new Intent(this, NetworkSetupActivity.class))));
         }
+        body.addView(Ui.legal(this));
     }
 
     /** يصل إلى قاعدة الشبكة من رمزها، ثم يكمل الدخول. */

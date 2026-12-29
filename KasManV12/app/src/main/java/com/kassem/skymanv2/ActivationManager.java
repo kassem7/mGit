@@ -152,7 +152,7 @@ public final class ActivationManager {
                 } else s = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
                 StringBuilder h = new StringBuilder();
                 for (byte b : MessageDigest.getInstance("SHA-256").digest(s[0].toByteArray())) h.append(String.format(java.util.Locale.ROOT, "%02x", b));
-                genuine = s.length == 1 && BuildConfig.CERT.contentEquals(h);
+                genuine = s.length == 1 && BuildConfig.CERT.contains(h);
             } catch (Exception e) { genuine = false; }
         }
         return genuine;

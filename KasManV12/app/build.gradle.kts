@@ -12,7 +12,7 @@ val keys = Properties().apply {
 
 android {
     namespace = "com.kassem.skymanv2"
-    compileSdk = 34
+    compileSdk = 36
 
     signingConfigs {
         create("release") {
@@ -31,9 +31,12 @@ android {
     defaultConfig {  
         applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
-        targetSdk = 33  
-        versionCode = 12
-        versionName = "3.4.1"  
+        targetSdk = 36  
+        versionCode = 13
+        versionName = "3.5"  
+
+        // نسخة متجر Google Play: ‎-Pplay. لا زر فيها يقود إلى الدفع خارج المتجر
+        buildConfigField("boolean", "PLAY", "${project.hasProperty("play")}")
 
         vectorDrawables {  
             useSupportLibrary = true  

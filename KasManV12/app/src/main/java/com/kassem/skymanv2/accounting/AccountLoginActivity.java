@@ -55,6 +55,7 @@ public class AccountLoginActivity extends AppCompatActivity {
             body.addView(Ui.soft(this, t("إنشاء شبكة أو استعادتها بحساب جوجل"), v -> startActivity(new Intent(this, NetworkSetupActivity.class))));
         }
         body.addView(Ui.legal(this));
+        body.addView(Ui.about(this));
     }
 
     /** يصل إلى قاعدة الشبكة من رمزها، ثم يكمل الدخول. */

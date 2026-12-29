@@ -107,6 +107,7 @@ public class ClientActivity extends AppCompatActivity {
         TextView version = Ui.text(this, t("الإصدار {0}", com.kassem.skymanv2.BuildConfig.VERSION_NAME), 12, SLATE, false);
         version.setGravity(Gravity.CENTER);
         body.addView(version);
+        body.addView(Ui.about(this));
         Session.watch(refresh);
         reg = Live.on(Fire.col("ops").whereEqualTo("account", Session.me.id), (x, e) -> {
             if (x == null) return;

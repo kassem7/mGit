@@ -40,20 +40,24 @@ import java.util.List;
 public final class ActivationManager {
     private ActivationManager() {}
 
-    public enum State { FOREVER, ACTIVE, TRIAL, NEED_ONLINE, TRIAL_OVER, EXPIRED, REVOKED, FAKE }
+    public enum State { FOREVER, STORE, ACTIVE, TRIAL, NEED_ONLINE, TRIAL_OVER, EXPIRED, REVOKED, FAKE }
 
     public static final class Status {
         public final State state;
         public final int days;    // المتبقي
         public final long until;
         Status(State s, int days, long until) { state = s; this.days = days; this.until = until; }
-        public boolean allowed() { return state == State.FOREVER || state == State.ACTIVE || state == State.TRIAL; }
+        public boolean allowed() { return state == State.FOREVER || state == State.STORE || state == State.ACTIVE || state == State.TRIAL; }
+        /** لا يحتاج تنبيهاً: دائم، أو يتجدد من المتجر، أو باقٍ منه أكثر من days. */
+        public boolean calm(int days) { return state == State.FOREVER || state == State.STORE || state == State.ACTIVE && this.days > days; }
     }
 
     static final long DAY = 86_400_000L;
     static final int TRIAL_DAYS = 7;
     /** تجربة لم يؤكدها الخادم بعد. */
     static final int OFFLINE_DAYS = 1;
+    /** اشتراك المتجر يبقى يعمل هذه المدة دون أن نستطيع سؤال Google Play. */
+    static final int STORE_OFFLINE_DAYS = 14;
     private static final long SYNC_EVERY = 3_600_000L;
     static String base = "https://firestore.googleapis.com/v1/";
 
@@ -78,6 +82,8 @@ public final class ActivationManager {
         if (!genuine(c)) return new Status(State.FAKE, 0, 0);
         SharedPreferences p = prefs(c);
         long now = now(p);
+        long store = p.getLong("store", 0);
+        if (store > now) return p.getBoolean("storeRenews", false) ? new Status(State.STORE, 0, store) : new Status(State.ACTIVE, days(store - now), store);
         if (p.getBoolean("revoked", false)) return new Status(State.REVOKED, 0, 0);
         LicenceCode l = LicenceCode.find(p.getString("code", null), device(c));
         if (l != null) {
@@ -92,6 +98,12 @@ public final class ActivationManager {
         if (now >= end) return new Status(State.TRIAL_OVER, 0, end);
         if (!sure && now >= start + OFFLINE_DAYS * DAY) return new Status(State.NEED_ONLINE, 0, end);
         return new Status(State.TRIAL, days(end - now), end);
+    }
+
+    /** ما تسمح به مشتريات Google Play: 0 لا شيء. renews اشتراك يتجدد، وإلا فمدة تنتهي في until. */
+    static void store(Context c, long until, boolean renews) {
+        prefs(c).edit().putLong("store", until).putBoolean("storeRenews", renews).apply();
+        changed();
     }
 
     private static int days(long ms) { return ms <= 0 ? 0 : (int) ((ms + DAY - 1) / DAY); }
@@ -115,6 +127,7 @@ public final class ActivationManager {
         Status s = status(c);
         switch (s.state) {
             case FOREVER: return t("مفعّل دائماً");
+            case STORE: return t("اشتراكك فعّال");
             case ACTIVE: return t("مفعّل: باقي {0}", count(s.days));
             case TRIAL: return t("تجربة: باقي {0}", count(s.days));
             case NEED_ONLINE: return t("التجربة تحتاج إنترنت");
@@ -132,7 +145,7 @@ public final class ActivationManager {
         if (t == null) return;
         Status s = status(a);
         t.setText(getShortStatus(a));
-        t.setTextColor(!s.allowed() ? 0xFFFFD9D6 : s.state != State.FOREVER && s.days <= 3 ? 0xFFFFF1B8 : 0xFFE3F0FE);
+        t.setTextColor(!s.allowed() ? 0xFFFFD9D6 : !s.calm(3) && s.days <= 3 ? 0xFFFFF1B8 : 0xFFE3F0FE);
         t.setOnClickListener(v -> showActivationDialog(a));
     }
 

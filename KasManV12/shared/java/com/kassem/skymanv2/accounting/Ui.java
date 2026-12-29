@@ -181,6 +181,18 @@ public final class Ui {
         return row(a, soft(a, t("سياسة الخصوصية"), v -> browse(a, SITE + "privacy.html")), soft(a, t("حذف الحساب"), v -> browse(a, SITE + "delete.html")));
     }
 
+    /** المطور وحقوقه ورقمه. الضغط يفتح الاتصال به. */
+    public static TextView about(Activity a) {
+        TextView v = text(a, t("تصميم وتطوير المهندس قاسم صالح مثنى المطّار\n© 2026 جميع الحقوق محفوظة\n{0}", "\u2066+967 738 732 700\u2069"), 13, GREY, false);
+        v.setGravity(android.view.Gravity.CENTER);
+        v.setPadding(dp(a, 8), dp(a, 12), dp(a, 8), dp(a, 12));
+        v.setOnClickListener(x -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:+967738732700"))); }
+            catch (android.content.ActivityNotFoundException e) { toast(a, "+967738732700"); }
+        });
+        return v;
+    }
+
     private static void browse(Activity a, String url) {
         try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
         catch (android.content.ActivityNotFoundException e) { toast(a, url); }

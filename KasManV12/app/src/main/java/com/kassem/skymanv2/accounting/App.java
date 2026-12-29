@@ -32,7 +32,10 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Fire.init(this);
         Net.restore(this);
         Books.onError = m -> Ui.toast(this, m);
-        if (!Session.appRole.equals(Ledger.CLIENT)) ActivationManager.sync(this, false, null);
+        if (!Session.appRole.equals(Ledger.CLIENT)) {
+            ActivationManager.sync(this, false, null);
+            if (com.kassem.skymanv2.Store.ON) com.kassem.skymanv2.Store.refresh(this, null);
+        }
         registerActivityLifecycleCallbacks(this);
     }
 

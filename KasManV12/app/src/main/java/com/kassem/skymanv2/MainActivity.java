@@ -58,8 +58,9 @@ public class MainActivity extends Activity {
         ActivationManager.Status s = ActivationManager.status(this);
         TextView t = findViewById(R.id.tvMainActivationStatus);
         t.setText(ActivationManager.getShortStatus(this));
-        boolean calm = s.state == ActivationManager.State.FOREVER || s.state == ActivationManager.State.ACTIVE && s.days > 7;
+        boolean calm = s.calm(7);
         t.setTextColor(!s.allowed() ? 0xFFC62828 : calm ? 0xFF2E7D32 : 0xFF9A5B00);
+        if (Store.ON) ((TextView) findViewById(R.id.licenceAction)).setText(t("اشترك"));
         findViewById(R.id.licenceAction).setVisibility(calm ? View.GONE : View.VISIBLE);
     }
 

@@ -10,6 +10,8 @@ val keys = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+val play = project.hasProperty("play")
+
 android {
     namespace = "com.kassem.skymanv2"
     compileSdk = 36
@@ -32,11 +34,11 @@ android {
         applicationId = "com.kassem.kasmanpro"  
         minSdk = 26
         targetSdk = 36  
-        versionCode = 13
-        versionName = "3.5"  
+        versionCode = 14
+        versionName = "3.6"  
 
-        // نسخة متجر Google Play: ‎-Pplay. لا زر فيها يقود إلى الدفع خارج المتجر
-        buildConfigField("boolean", "PLAY", "${project.hasProperty("play")}")
+        // نسخة متجر Google Play: ‎-Pplay. الشراء فيها عبر Google Play بدل كود التفعيل
+        buildConfigField("boolean", "PLAY", "${play}")
 
         vectorDrawables {  
             useSupportLibrary = true  
@@ -85,6 +87,13 @@ android {
         }
     }
 
+    // الشراء عبر Google Play للمدير والموزع في نسخة المتجر فقط. العميل مجاني.
+    listOf("manager", "distributor", "client").forEach { f ->
+        val buys = play && f != "client"
+        sourceSets.getByName(f).java.srcDir(if (buys) "src/play/java" else "src/direct/java")
+        productFlavors.getByName(f).buildConfigField("String", "PLAY_KEY", "\"${keys.getProperty("playKey.$f", "")}\"")
+    }
+
     buildFeatures {  
         buildConfig = true
         viewBinding = true
@@ -119,6 +128,7 @@ implementation("com.google.firebase:firebase-auth")
 implementation("com.google.firebase:firebase-firestore")
 // إذن حساب جوجل لإنشاء قاعدة المدير
 implementation("com.google.android.gms:play-services-auth:21.2.0")
+if (play) for (f in listOf("manager", "distributor")) add("${f}Implementation", "com.android.billingclient:billing:8.3.0")
 testImplementation("junit:junit:4.13.2")
 
 implementation(files("libs/mikrotik-3.0.8-2.jar"))  
